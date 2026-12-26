@@ -158,11 +158,13 @@ class AgentOrchestrator:
             raise AgentOrchestratorError("Only queued tasks can be executed.")
 
         policy = classify_agent_task(task["category"])
-        if policy["approval_required"]:
+        if policy["approval_required"] and not task.get("approval_id"):
             raise AgentOrchestratorError(
                 "Approval-gated tasks require a validated approval before execution."
             )
 
+        # Only approve_task can move an approval-gated task from
+        # awaiting_approval to queued; execution remains a separate action.
         payload = validate_task_payload(task["payload"])
         running = self.store.transition(
             task_id, "queued", "running"
