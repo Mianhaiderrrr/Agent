@@ -39,7 +39,7 @@ class LegacyExecutorAdapter:
         if dispatch is not None and not callable(dispatch):
             raise LegacyExecutorAdapterError("Executor dispatch must be callable.")
         self.database_path = path
-        self._dispatch = dispatch or execute_registered
+        self._dispatch = execute_registered if dispatch is None else dispatch
 
     @staticmethod
     def _legacy_task_id(payload: Any) -> str:
