@@ -9,7 +9,7 @@ from app.agent_approval_bridge import (
     AgentApprovalBridge,
     AgentApprovalBridgeError,
 )
-from app.agent_orchestrator import AgentOrchestrator
+from app.agent_orchestrator import AgentOrchestrator, AgentOrchestratorError
 from app.agent_policy import AgentPolicyError
 from app.agent_task_store import AgentTaskStore
 
@@ -177,7 +177,7 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
             self.store,
             approval_validator=self.bridge.validate_agent_task_approval,
         )
-        with self.assertRaises(Exception):
+        with self.assertRaises(AgentOrchestratorError):
             orchestrator.reject_task(
                 task["task_id"], "human-reviewer", self.approval_id
             )
