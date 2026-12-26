@@ -1,0 +1,157 @@
+import hashlib
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from app.agent_approval_bridge import (
+    AgentApprovalBridge,
+    AgentApprovalBridgeError,
+)
+from app.agent_orchestrator import AgentOrchestrator
+from app.agent_task_store import AgentTaskStore
+
+
+class OrchestratorApprovalIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.legacy_db = root / "legacy.sqlite3"
+        self.agent_db = root / "agent.sqlite3"
+
+        self.legacy_task_id = "legacy-testing-1"
+        self.approval_id = "testing-approval-1"
+        self.detail = json.dumps(
+            {
+                "version": 1,
+                "status": "planned",
+                "category": "testing",
+                "title": "Run approved test suite",
+                "request": "Run the fixed approved test suite",
+                "steps": ["Run the approved test allowlist"],
+            },
+            separators=(",", ":"),
+        )
+        digest = hashlib.sha256(self.detail.encode("utf-8")).hexdigest()
+
+        with sqlite3.connect(self.legacy_db) as con:
+            con.executescript(
+                """
+                CREATE TABLE tasks (
+                    id TEXT PRIMARY KEY,
+                    status TEXT NOT NULL,
+                    detail TEXT NOT NULL
+                );
+                CREATE TABLE approvals (
+                    id TEXT PRIMARY KEY,
+                    action TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    payload TEXT NOT NULL
+                );
+                """
+            )
+            con.execute(
+                "INSERT INTO tasks(id,status,detail) VALUES(?,?,?)",
+                (self.legacy_task_id, "ready_for_execution", self.detail),
+            )
+            con.execute(
+                "INSERT INTO approvals(id,action,status,payload) VALUES(?,?,?,?)",
+                (
+                    self.approval_id,
+                    "testing_execution_authorization",
+                    "approved_for_test_execution",
+                    json.dumps(
+                        {
+                            "task_id": self.legacy_task_id,
+                            "category": "testing",
+                            "plan_sha256": digest,
+                            "scope": "approved_unittest_allowlist",
+                        }
+                    ),
+                ),
+            )
+
+        self.store = AgentTaskStore(self.agent_db)
+        self.bridge = AgentApprovalBridge(
+            lambda: sqlite3.connect(str(self.legacy_db))
+        )
+        self.orchestrator = AgentOrchestrator(
+            self.store,
+            approval_validator=self.bridge.validate_agent_task_approval,
+        )
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _submit(self, payload=None, approval_id=None):
+        return self.orchestrator.submit_task(
+            "agent-a",
+            "testing",
+            payload if payload is not None else {
+                "legacy_task_id": self.legacy_task_id,
+                "target": "approved_tests",
+            },
+            approval_id=approval_id or self.approval_id,
+        )
+
+    def test_approved_legacy_record_transitions_agent_task_to_queued(self):
+        task = self._submit()
+        result = self.orchestrator.approve_task(
+            task["task_id"], "human-reviewer", self.approval_id
+        )
+        self.assertEqual(result["status"], "queued")
+        self.assertEqual(result["approval_id"], self.approval_id)
+
+    def test_approval_validation_does_not_consume_legacy_approval(self):
+        task = self._submit()
+        self.orchestrator.approve_task(
+            task["task_id"], "human-reviewer", self.approval_id
+        )
+        with sqlite3.connect(self.legacy_db) as con:
+            approval_status = con.execute(
+                "SELECT status FROM approvals WHERE id=?",
+                (self.approval_id,),
+            ).fetchone()[0]
+            legacy_status = con.execute(
+                "SELECT status FROM tasks WHERE id=?",
+                (self.legacy_task_id,),
+            ).fetchone()[0]
+        self.assertEqual(approval_status, "approved_for_test_execution")
+        self.assertEqual(legacy_status, "ready_for_execution")
+
+    def test_wrong_legacy_task_binding_is_rejected(self):
+        task = self._submit({"legacy_task_id": "different-task"})
+        with self.assertRaises(AgentApprovalBridgeError):
+            self.orchestrator.approve_task(
+                task["task_id"], "human-reviewer", self.approval_id
+            )
+        self.assertEqual(
+            self.store.get_task(task["task_id"])["status"],
+            "awaiting_approval",
+        )
+
+    def test_missing_legacy_task_binding_is_rejected(self):
+        task = self._submit({"target": "approved_tests"})
+        with self.assertRaises(AgentApprovalBridgeError):
+            self.orchestrator.approve_task(
+                task["task_id"], "human-reviewer", self.approval_id
+            )
+
+    def test_mismatched_agent_approval_reference_is_rejected(self):
+        task = self._submit()
+        with self.assertRaises(AgentApprovalBridgeError):
+            self.orchestrator.approve_task(
+                task["task_id"], "human-reviewer", "another-approval"
+            )
+
+    def test_agent_cannot_approve_its_own_task_through_bridge(self):
+        task = self._submit()
+        with self.assertRaises(AgentApprovalBridgeError):
+            self.orchestrator.approve_task(
+                task["task_id"], "agent-a", self.approval_id
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
