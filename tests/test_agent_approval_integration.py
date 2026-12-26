@@ -171,6 +171,10 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
                 "UPDATE approvals SET status='rejected' WHERE id=?",
                 (self.approval_id,),
             )
+            con.execute(
+                "UPDATE tasks SET status='rejected' WHERE id=?",
+                (self.legacy_task_id,),
+            )
         result = self.orchestrator.reject_task(
             task["task_id"], "human-reviewer", self.approval_id
         )
