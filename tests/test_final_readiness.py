@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import json
 import re
 import unittest
@@ -76,9 +77,16 @@ class FinalReadinessContractTests(unittest.TestCase):
 
     def test_project_workflows_expose_only_supported_categories(self):
         workflows = source("app/project_workflow.py")
-        categories = re.search(r"EXECUTION_WORKFLOWS\s*=\s*\{(.*?)^\}", workflows, re.S | re.M)
-        self.assertIsNotNone(categories)
-        found = set(re.findall(r'^\s*"([a-z_]+)"\s*:', categories.group(1), re.M))
+        tree = ast.parse(workflows)
+        assignment = next(
+            node for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name) and target.id == "EXECUTION_WORKFLOWS"
+                for target in node.targets
+            )
+        )
+        found = set(ast.literal_eval(assignment.value))
         self.assertEqual(found, {"project_search", "project_analysis", "testing", "file_change"})
         self.assertIn("protected_change_setup", workflows)
         self.assertIn("awaiting_execution_approval", workflows)
