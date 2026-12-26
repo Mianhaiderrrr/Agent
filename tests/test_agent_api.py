@@ -27,7 +27,8 @@ class AgentApiTests(unittest.TestCase):
         self.actor = "principal-a"
         app = FastAPI()
         app.include_router(create_agent_router(
-            self.orchestrator, lambda request: self.actor
+            self.orchestrator, lambda request: self.actor,
+            approver_resolver=lambda request: "human-reviewer",
         ))
         self.client = TestClient(app)
 
@@ -117,6 +118,22 @@ class AgentApiTests(unittest.TestCase):
         client = TestClient(app)
         response = client.get("/api/agent/tasks")
         self.assertEqual(response.status_code, 401)
+
+
+    def test_approval_fails_closed_without_separate_reviewer_resolver(self):
+        task = self.store.create_task(
+            "principal-a", "testing", {}, awaiting_approval=True,
+            approval_id="approval-no-reviewer",
+        )
+        app = FastAPI()
+        app.include_router(create_agent_router(
+            self.orchestrator, lambda request: "principal-a"
+        ))
+        response = TestClient(app).post(
+            f"/api/agent/tasks/{task['task_id']}/approve",
+            json={"approval_id": "approval-no-reviewer"},
+        )
+        self.assertEqual(response.status_code, 403)
 
     def test_actor_resolver_exception_fails_closed(self):
         app = FastAPI()
