@@ -241,8 +241,14 @@ class AgentApprovalBridge:
             if task is None:
                 raise AgentApprovalBridgeError("Legacy task not found.")
 
-            if self._row_value(task, "status") != "ready_for_execution":
-                raise AgentApprovalBridgeError("Legacy task is not approved for execution.")
+            expected_task_status = (
+                "rejected" if decision_status == "rejected"
+                else "ready_for_execution"
+            )
+            if self._row_value(task, "status") != expected_task_status:
+                raise AgentApprovalBridgeError(
+                    "Legacy task status does not match the approval decision."
+                )
 
             detail = self._row_value(task, "detail")
             if not isinstance(detail, str):
