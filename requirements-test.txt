@@ -1,0 +1,3 @@
+# Test-only dependencies for the FastAPI/Starlette API suite.
+-r requirements.txt
+httpx2>=2,<3
