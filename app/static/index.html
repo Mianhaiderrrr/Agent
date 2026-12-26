@@ -41,6 +41,7 @@ style="width:100%;padding:10px;margin:6px 0 12px">
 <div class="response" id="response">Assalam-o-alaikum. I'm Jarvis. My safe local foundation is online. / میں حاضر ہوں۔</div>
 </section>
 <section class="panel"><h2>System status</h2><div id="system" class="muted">Loading…</div></section>
+<section class="panel wide"><h2>Project Workflow Hub</h2><p class="muted">Create a plan, review it, then progress through separate approval and execution stages. No task runs when a plan is created.</p><textarea id="workflowRequest" placeholder="Describe a project search, analysis, test request, or proposed file change…"></textarea><div class="actions"><button id="createWorkflowPlan" type="button">Create project plan</button><button id="refreshWorkflows" class="secondary" type="button">Refresh workflows</button></div><div id="workflowPlan" class="response">Your new plan will appear here for review.</div><h3>Existing project workflows</h3><div id="projectWorkflows" class="muted">Loading workflows…</div></section>
 <section class="panel wide"><h2>Agent Management</h2><div class="actions"><button id="agentRefresh" class="secondary" type="button">Refresh agent tasks</button><select id="agentStatus" style="background:#0d0d17;color:white;border:1px solid var(--line);border-radius:8px;padding:8px"><option value="">All statuses</option><option>queued</option><option>awaiting_approval</option><option>running</option><option>succeeded</option><option>failed</option><option>cancelled</option></select></div><div id="agentSummary" class="muted">Loading agent management…</div><div id="agentTasks"></div><p class="muted">Execution, background scheduling, and automatic recovery are not enabled in this interface. Pending tasks can be cancelled; running tasks cannot.</p></section>
 <section class="panel"><h2>Tasks</h2><div id="tasks" class="muted">No tasks yet.</div></section>
 <section class="panel"><h2>Approval / review queue</h2><div id="approvals" class="muted">No pending reviews.</div></section>
@@ -100,11 +101,46 @@ async function refresh(){
  $("health").textContent=s.project_exists?"LOCAL · ONLINE":"PROJECT NOT FOUND";
  $("system").innerHTML=`<div class="item">Project: ${esc(s.project_root)}</div><div class="item">Whisper Python: ${s.asr_python_exists?"available":"missing"}</div><div class="item">ASR model: ${esc(s.asr_model)} (first use may download it)</div><div class="item">LLM brain: ${s.llm_enabled?"enabled":"not connected yet"}</div><div class="item">${esc(s.safety)}</div>`;
  $("tasks").innerHTML=t.length?t.map(x=>`<div class="item"><b>${esc(x.title)}</b><br><span class="tag">${esc(x.status)} · ${esc(x.created_at)}</span><br>${esc(x.detail)}</div>`).join(""):"No tasks yet.";
- $("approvals").innerHTML=a.filter(x=>x.status==="pending").map(x=>`<div class="item"><b>${esc(x.action)}</b><br>${esc(x.note)}<br><button onclick="review('${x.id}','approve_for_manual_work')">Approve for manual planning</button> <button class="secondary" onclick="review('${x.id}','reject')">Reject</button></div>`).join("")||"No pending reviews.";
+ $("approvals").innerHTML=a.filter(x=>x.status==="pending").map(x=>{const routes={project_search_execution_authorization:["/api/project-search-approvals/","approve_read_only_execution","Approve read-only search"],project_analysis_execution_authorization:["/api/project-analysis-approvals/","approve_read_only_execution","Approve read-only analysis"],testing_execution_authorization:["/api/testing-approvals/","approve_test_execution","Approve test run"],file_change_execution_authorization:["/api/file-change-approvals/","approve_file_change_execution","Approve protected change"]};const route=routes[x.action];return `<div class="item"><b>${esc(x.action)}</b><br>${esc(x.note)}<br>${route?`<button onclick="reviewExecutionApproval('${esc(x.id)}','${route[0]}','${route[1]}')">${route[2]}</button> <button class="secondary" onclick="reviewExecutionApproval('${esc(x.id)}','${route[0]}','reject')">Reject</button>`:`<button onclick="review('${esc(x.id)}','approve_for_manual_work')">Approve for manual planning</button> <button class="secondary" onclick="review('${esc(x.id)}','reject')">Reject</button>`}</div>`}).join("")||"No pending reviews.";
  $("events").innerHTML=e.map(x=>`<div class="item"><span class="tag">${esc(x.level)} · ${esc(x.created_at)}</span><br>${esc(x.message)}</div>`).join("")||"No activity yet.";
  refreshAgentManagement();
+ refreshProjectWorkflows();
  }catch(err){$("health").textContent="OFFLINE";$("system").textContent=err.message}
 }
+async function createWorkflowPlan(){
+ const message=$("workflowRequest").value.trim();
+ if(!message){$("workflowPlan").textContent="Enter a project request first.";return}
+ const button=$("createWorkflowPlan");button.disabled=true;
+ $("workflowPlan").textContent="Creating a plan…";
+ try{
+  const result=await api("/api/plans",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+  const p=result.plan;
+  $("workflowPlan").innerHTML=`<b>${esc(p.title)}</b><br>Category: ${esc(p.category)} · Task: ${esc(result.task_id)}<ol>${p.steps.map(step=>`<li>${esc(step)}</li>`).join("")}</ol><b>Next:</b> Review the new plan in the approval queue. Execution performed: no. Files modified: no.`;
+  $("workflowRequest").value="";
+  await refresh();
+ }catch(e){$("workflowPlan").textContent="Plan creation failed: "+e.message}
+ finally{button.disabled=false}
+}
+async function refreshProjectWorkflows(){
+ try{
+  const workflows=await api("/api/workflows");
+  $("projectWorkflows").innerHTML=workflows.length?workflows.map(w=>`<div class="item"><b>${esc(w.title)}</b> · ${esc(w.category)}<br><span class="tag">${esc(w.status)} · ${esc(w.stage)}</span><br>${esc(w.next_action)}<br><small>Task: ${esc(w.task_id)}${w.execution_scope?" · Scope: "+esc(w.execution_scope):""}</small>${w.approval_endpoint?`<div class="actions"><button class="secondary" onclick="requestWorkflowExecutionApproval('${esc(w.task_id)}','${esc(w.approval_endpoint)}')">Request separate execution approval</button></div>`:""}${w.execute_endpoint?`<div class="actions"><button onclick="executeProjectWorkflow('${esc(w.task_id)}','${esc(w.execute_endpoint)}')">Execute approved task</button></div>`:""}</div>`).join(""):"No project workflows yet.";
+ }catch(e){$("projectWorkflows").textContent="Workflow list unavailable: "+e.message}
+}
+async function requestWorkflowExecutionApproval(taskId,endpoint){
+ if(!confirm("Request a separate execution approval for this task?"))return;
+ try{await api(endpoint,{method:"POST"});await refresh();}catch(e){alert("Execution approval request failed: "+e.message)}
+}
+async function executeProjectWorkflow(taskId,endpoint){
+ if(!confirm("Run this task now? Its separate execution approval has already been validated."))return;
+ try{const result=await api(endpoint,{method:"POST"});alert("Task result: "+(result.status||"returned"));await refresh();}catch(e){alert("Execution failed: "+e.message);await refresh()}
+}
+async function reviewExecutionApproval(id,prefix,decision){
+ try{await api(prefix+encodeURIComponent(id)+"/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision})});await refresh()}catch(e){alert("Approval decision failed: "+e.message)}
+}
+$("createWorkflowPlan").onclick=createWorkflowPlan;
+$("refreshWorkflows").onclick=refreshProjectWorkflows;
+
 async function refreshAgentManagement(){
  try{
   const status=$("agentStatus")?.value||"";
