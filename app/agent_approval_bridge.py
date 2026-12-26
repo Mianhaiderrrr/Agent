@@ -70,7 +70,7 @@ class AgentApprovalBridge:
         except (KeyError, IndexError, TypeError):
             return None
 
-    def _validate_protected_change(self, con, execution_payload):
+    def _validate_protected_change(self, con, execution_payload, decision_status=None):
         protected_id = execution_payload.get("protected_change_approval_id")
         staged_hash = execution_payload.get("staged_payload_sha256")
 
@@ -91,9 +91,12 @@ class AgentApprovalBridge:
         if protected_row is None:
             raise AgentApprovalBridgeError("Protected change approval not found.")
 
+        expected_protected_status = (
+            "rejected" if decision_status == "rejected" else "pending"
+        )
         if (
             self._row_value(protected_row, "action") != "protected_file_change"
-            or self._row_value(protected_row, "status") != "pending"
+            or self._row_value(protected_row, "status") != expected_protected_status
         ):
             raise AgentApprovalBridgeError("Protected change approval binding mismatch.")
 
@@ -272,7 +275,9 @@ class AgentApprovalBridge:
                 raise AgentApprovalBridgeError("Legacy task category mismatch.")
 
             if category == "file_change":
-                self._validate_protected_change(con, payload)
+                self._validate_protected_change(
+                    con, payload, decision_status=decision_status
+                )
 
             return True
 
