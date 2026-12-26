@@ -881,6 +881,15 @@ def get_project_intelligence():
 
 
 
+@app.get("/api/workflows")
+def get_project_workflows():
+    from app.project_workflow import list_project_workflows
+    try:
+        return list_project_workflows(DB_PATH, limit=100)
+    except (ValueError, sqlite3.Error) as exc:
+        raise HTTPException(503, "Project workflow state is unavailable.") from exc
+
+
 @app.post("/api/plans")
 
 def create_project_plan(body: dict):
