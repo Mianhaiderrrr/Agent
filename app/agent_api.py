@@ -25,6 +25,7 @@ class AgentDecisionIn(BaseModel):
 def create_agent_router(
     orchestrator: AgentOrchestrator,
     actor_resolver: Callable[[Request], str | None | Any],
+    approver_resolver: Callable[[Request], str | None | Any] | None = None,
 ) -> APIRouter:
     """Build an authenticated API router without coupling it to main.py.
 
@@ -39,18 +40,26 @@ def create_agent_router(
 
     router = APIRouter(prefix="/api/agent", tags=["agent"])
 
-    async def authenticated_actor(request: Request) -> str:
+    async def resolve_principal(request: Request, resolver, label: str) -> str:
         try:
-            actor = actor_resolver(request)
+            actor = resolver(request)
             if inspect.isawaitable(actor):
                 actor = await actor
         except HTTPException:
             raise
         except Exception as exc:
-            raise HTTPException(401, "Authentication required.") from exc
+            raise HTTPException(401, f"{label} authentication required.") from exc
         if not isinstance(actor, str) or not actor.strip():
-            raise HTTPException(401, "Authentication required.")
+            raise HTTPException(401, f"{label} authentication required.")
         return actor.strip()
+
+    async def authenticated_actor(request: Request) -> str:
+        return await resolve_principal(request, actor_resolver, "Agent")
+
+    async def authenticated_approver(request: Request) -> str:
+        if approver_resolver is None:
+            raise HTTPException(403, "A separate trusted human approver is not configured.")
+        return await resolve_principal(request, approver_resolver, "Approver")
 
     def owned_task(task_id: str, actor: str) -> dict[str, Any]:
         try:
@@ -98,9 +107,16 @@ def create_agent_router(
     async def approve_task(
         task_id: str,
         body: AgentDecisionIn,
-        actor: str = Depends(authenticated_actor),
+        actor: str = Depends(authenticated_approver),
     ):
-        owned_task(task_id, actor)
+        # Ownership is checked against the authenticated task owner separately.
+        # Approval identity must come from a distinct trusted reviewer resolver.
+        try:
+            task = orchestrator.get_task(task_id)
+        except TaskNotFound as exc:
+            raise HTTPException(404, "Agent task not found.") from exc
+        if not isinstance(task, dict):
+            raise HTTPException(404, "Agent task not found.")
         try:
             return orchestrator.approve_task(task_id, actor, body.approval_id)
         except (AgentOrchestratorError, AgentPolicyError, TaskStoreError) as exc:
@@ -110,9 +126,14 @@ def create_agent_router(
     async def reject_task(
         task_id: str,
         body: AgentDecisionIn,
-        actor: str = Depends(authenticated_actor),
+        actor: str = Depends(authenticated_approver),
     ):
-        owned_task(task_id, actor)
+        try:
+            task = orchestrator.get_task(task_id)
+        except TaskNotFound as exc:
+            raise HTTPException(404, "Agent task not found.") from exc
+        if not isinstance(task, dict):
+            raise HTTPException(404, "Agent task not found.")
         try:
             return orchestrator.reject_task(task_id, actor, body.approval_id)
         except (AgentOrchestratorError, AgentPolicyError, TaskStoreError) as exc:
