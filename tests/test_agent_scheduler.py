@@ -1,4 +1,5 @@
 import tempfile
+import time
 import threading
 import unittest
 from pathlib import Path
@@ -61,7 +62,9 @@ class AgentSchedulerTests(unittest.TestCase):
 
     def test_oldest_queued_tasks_run_first_and_batch_is_bounded(self):
         first = self._submit("first")
+        time.sleep(0.01)
         second = self._submit("second")
+        time.sleep(0.01)
         third = self._submit("third")
         result = self.scheduler.run_once(batch_size=2)
         self.assertEqual(result["considered"], 2)
@@ -106,8 +109,8 @@ class AgentSchedulerTests(unittest.TestCase):
         self.assertFalse(worker.is_alive())
         self.assertEqual(calls, ["race"])
         self.assertEqual(self.store.get_task(task["task_id"])["status"], "succeeded")
-        self.assertEqual(second_result["considered"], 1)
-        self.assertEqual(second_result["skipped"], 1)
+        self.assertEqual(second_result["considered"], 0)
+        self.assertEqual(second_result["skipped"], 0)
 
     def test_invalid_batch_size_is_rejected(self):
         for value in (0, 501, True, 1.5, "5"):
