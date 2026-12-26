@@ -1,0 +1,1027 @@
+
+======================================================================
+app/main.py
+======================================================================
+def execute_approved_project_search(task_id: str):
+
+    from app.executor_registry import execute_project_search
+    from app.task_executor import TaskExecutionError
+
+    try:
+
+        return execute_project_search(DB_PATH, task_id)
+
+    except TaskExecutionError as exc:
+
+        raise HTTPException(exc.status_code, str(exc))
+def decide_task_governance_approval(approval_id: str, body: ApprovalIn):
+
+    from app.task_governance import task_status_after_decision, GovernanceError
+
+
+
+    try:
+
+        next_status = task_status_after_decision(body.decision)
+
+    except GovernanceError as exc:
+
+        raise HTTPException(400, str(exc))
+
+
+
+    with db() as con:
+
+        row = con.execute(
+
+            "SELECT * FROM approvals WHERE id=?", (approval_id,)
+
+        ).fetchone()
+
+
+
+        if not row:
+
+            raise HTTPException(404, "Approval not found.")
+
+
+
+        if row["action"] != "task_execution_authorization":
+
+            raise HTTPException(400, "Not a task governance approval.")
+
+
+
+        if row["status"] != "pending":
+
+            raise HTTPException(409, "Approval has already been reviewed.")
+
+
+
+        try:
+
+            payload = json.loads(row["payload"])
+
+        except (ValueError, TypeError):
+
+            raise HTTPException(422, "Approval payload is invalid.")
+
+
+
+        task_id = payload.get("task_id")
+
+        task_row = con.execute(
+
+            "SELECT * FROM tasks WHERE id=?", (task_id,)
+
+        ).fetchone()
+
+
+
+        if not task_row or task_row["status"] != "awaiting_approval":
+
+            raise HTTPException(409, "Task is no longer awaiting approval.")
+
+
+
+        import hashlib
+
+        current_hash = hashlib.sha256(
+
+            task_row["detail"].encode("utf-8")
+
+        ).hexdigest()
+
+
+
+        if current_hash != payload.get("plan_sha256"):
+
+            raise HTTPException(409, "Task plan changed after approval was requested.")
+
+
+
+        approval_status = (
+
+            "approved_for_manual_work"
+
+            if body.decision == "approve_for_manual_work"
+
+            else "rejected"
+
+        )
+
+
+
+        updated_approval = con.execute(
+
+            "UPDATE approvals SET status=?, note=? WHERE id=? AND status='pending'",
+
+            (
+
+                approval_status,
+
+                "Reviewed by user. No automatic task execution performed.",
+
+                approval_id,
+
+            ),
+
+        )
+
+
+
+        updated_task = con.execute(
+
+            "UPDATE tasks SET status=?, result=? WHERE id=? AND status='awaiting_approval'",
+
+            (
+
+                next_status,
+
+                "Manual work authorized; no actions executed."
+
+                if next_status == "approved_not_executed"
+
+                else "Task approval rejected; no actions executed.",
+
+                task_id,
+
+            ),
+
+        )
+
+
+
+        if updated_approval.rowcount != 1 or updated_task.rowcount != 1:
+
+            raise HTTPException(409, "Concurrent approval change detected.")
+
+
+
+        con.execute(
+
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+
+            (now(), "info", f"Task approval reviewed: {task_id} ({next_status})"),
+
+        )
+
+
+
+    return {
+
+        "task_id": task_id,
+
+        "task_status": next_status,
+
+        "approval_status": approval_status,
+
+        "execution_performed": False,
+
+    }
+def execute_approved_project_analysis(task_id: str):
+    from app.executor_registry import execute_project_analysis, ProjectAnalysisError
+    try:
+        return execute_project_analysis(DB_PATH, task_id)
+    except ProjectAnalysisError as exc:
+        raise HTTPException(exc.status_code, str(exc))
+def execute_approved_tests(task_id: str):
+    from app.executor_registry import execute_testing_task, TestingExecutionError
+    try:
+        return execute_testing_task(DB_PATH, task_id)
+    except TestingExecutionError as exc:
+        raise HTTPException(exc.status_code, str(exc))
+def execute_approved_file_change(task_id: str):
+    from app.executor_registry import execute_file_change_task
+    from app.file_change_executor import FileChangeExecutionError
+
+    try:
+        return execute_file_change_task(DB_PATH, task_id)
+    except FileChangeExecutionError as exc:
+        raise HTTPException(exc.status_code, str(exc))
+
+======================================================================
+app/testing_executor.py
+======================================================================
+def execute_testing(db_path, task_id, runner=None):
+    root = _root(db_path)
+    for module in TEST_MODULES:
+        path = (root / Path(*module.split(".")).with_suffix(".py")).resolve()
+        try:
+            path.relative_to(root)
+        except ValueError:
+            raise TestingExecutionError(500, "Invalid test module path.")
+        if not path.is_file():
+            raise TestingExecutionError(500, f"Missing approved module: {module}")
+
+    if runner is None:
+        runner = subprocess.run
+
+    con = sqlite3.connect(str(db_path), timeout=15)
+    con.row_factory = sqlite3.Row
+    try:
+        con.execute("BEGIN IMMEDIATE")
+        task = con.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+        if task is None:
+            raise TestingExecutionError(404, "Task not found.")
+        if task["status"] != "ready_for_execution":
+            raise TestingExecutionError(409, "Task is not ready or already executed.")
+
+        from app.task_governance import validate_plan_detail, GovernanceError
+        try:
+            plan = validate_plan_detail(task["detail"])
+        except GovernanceError as exc:
+            raise TestingExecutionError(422, str(exc))
+        if plan.get("category") != "testing":
+            raise TestingExecutionError(403, "Only testing tasks are permitted.")
+
+        digest = hashlib.sha256(task["detail"].encode()).hexdigest()
+        rows = con.execute("SELECT * FROM approvals WHERE action=?", (ACTION,)).fetchall()
+        approval = None
+        for item in rows:
+            try:
+                payload = json.loads(item["payload"])
+            except Exception:
+                continue
+            if payload.get("task_id") == task_id:
+                approval = item
+                break
+
+        if approval is None or approval["status"] != APPROVED:
+            raise TestingExecutionError(403, "Explicit test approval required.")
+        payload = json.loads(approval["payload"])
+        if (payload.get("plan_sha256") != digest
+                or payload.get("category") != "testing"
+                or payload.get("scope") != "approved_unittest_allowlist"):
+            raise TestingExecutionError(409, "Approval does not match plan.")
+
+        claimed = con.execute(
+            "UPDATE tasks SET status='executing',result=? WHERE id=? AND status='ready_for_execution'",
+            ("Approved tests claimed.", task_id))
+        if claimed.rowcount != 1:
+            raise TestingExecutionError(409, "Task already claimed.")
+        consumed = con.execute(
+            "UPDATE approvals SET status='consumed',note=? WHERE id=? AND status=?",
+            ("Consumed by approved test execution.", approval["id"], APPROVED))
+        if consumed.rowcount != 1:
+            raise TestingExecutionError(409, "Approval already consumed.")
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
+
+    command = [sys.executable, "-m", "unittest", *TEST_MODULES]
+    try:
+        result = runner(command, cwd=str(root), capture_output=True,
+                        text=True, timeout=180, check=False)
+        code = int(result.returncode)
+        response = {
+            "task_id": task_id,
+            "status": "completed" if code == 0 else "failed",
+            "category": "testing",
+            "return_code": code,
+            "timed_out": False,
+            "modules": list(TEST_MODULES),
+            "stdout": str(result.stdout or "")[-2000:],
+            "stderr": str(result.stderr or "")[-2000:],
+            "execution": {"performed": True, "files_modified": False,
+                          "commands_executed": True,
+                          "scope": "fixed_approved_unittest_allowlist"}
+        }
+    except subprocess.TimeoutExpired as exc:
+        response = {
+            "task_id": task_id, "status": "failed", "category": "testing",
+            "return_code": None, "timed_out": True,
+            "modules": list(TEST_MODULES),
+            "stdout": str(exc.stdout or "")[-1500:],
+            "stderr": str(exc.stderr or "")[-1500:],
+            "execution": {"performed": True, "files_modified": False,
+                          "commands_executed": True,
+                          "scope": "fixed_approved_unittest_allowlist"}
+        }
+    except Exception as exc:
+        response = {
+            "task_id": task_id, "status": "failed", "category": "testing",
+            "error": f"{type(exc).__name__}: {exc}"[:500],
+            "execution": {"performed": True, "files_modified": False,
+                          "commands_executed": True,
+                          "scope": "fixed_approved_unittest_allowlist"}
+        }
+
+    stored = json.dumps(response, ensure_ascii=False, default=str)[:3900]
+    with closing(sqlite3.connect(str(db_path), timeout=15)) as out:
+        updated = out.execute(
+            "UPDATE tasks SET status=?,result=? WHERE id=? AND status='executing'",
+            (response["status"], stored, task_id))
+        if updated.rowcount != 1:
+            raise TestingExecutionError(409, "Test result persistence failed.")
+        out.commit()
+    return response
+
+======================================================================
+app/file_change_executor.py
+======================================================================
+def execute_file_change(db_path, task_id, protection_manager=None,
+                        change_fn=None):
+    if change_fn is None:
+        change_fn = execute_approved_change
+
+    with closing(sqlite3.connect(str(db_path), timeout=20)) as con:
+        con.row_factory = sqlite3.Row
+
+        try:
+            con.execute("BEGIN IMMEDIATE")
+
+            task = con.execute(
+                "SELECT * FROM tasks WHERE id=?", (task_id,)
+            ).fetchone()
+
+            if task is None:
+                raise FileChangeExecutionError(404, "Task not found.")
+
+            if task["status"] != "ready_for_execution":
+                raise FileChangeExecutionError(
+                    409, "Task is not ready or was already executed."
+                )
+
+            try:
+                plan = validate_plan_detail(task["detail"])
+            except GovernanceError as exc:
+                raise FileChangeExecutionError(422, str(exc))
+
+            if plan.get("category") != "file_change":
+                raise FileChangeExecutionError(
+                    403, "Only file_change tasks are permitted."
+                )
+
+            plan_hash = hashlib.sha256(
+                task["detail"].encode("utf-8")
+            ).hexdigest()
+
+            rows = con.execute(
+                "SELECT * FROM approvals WHERE action=?", (ACTION,)
+            ).fetchall()
+
+            task_approval = None
+
+            for row in rows:
+                try:
+                    data = json.loads(row["payload"])
+                except Exception:
+                    continue
+
+                if data.get("task_id") == task_id:
+                    task_approval = row
+                    break
+
+            if task_approval is None or task_approval["status"] != APPROVED:
+                raise FileChangeExecutionError(
+                    403, "Explicit file-change execution approval required."
+                )
+
+            approval_data = json.loads(task_approval["payload"])
+
+            if approval_data.get("plan_sha256") != plan_hash:
+                raise FileChangeExecutionError(
+                    409, "Approved task plan has changed."
+                )
+
+            protected_id = approval_data.get(
+                "protected_change_approval_id"
+            )
+
+            if not isinstance(protected_id, str) or not protected_id:
+                raise FileChangeExecutionError(
+                    422, "Protected change approval reference missing."
+                )
+
+            protected = con.execute(
+                "SELECT * FROM approvals WHERE id=?", (protected_id,)
+            ).fetchone()
+
+            if protected is None or protected["action"] != PROTECTED_ACTION:
+                raise FileChangeExecutionError(
+                    404, "Protected change approval not found."
+                )
+
+            if protected["status"] != "pending":
+                raise FileChangeExecutionError(
+                    409, "Protected change is no longer pending."
+                )
+
+            try:
+                staged = json.loads(protected["payload"])
+            except Exception:
+                raise FileChangeExecutionError(
+                    422, "Staged change payload is invalid."
+                )
+
+            if not isinstance(staged, dict) or not all(
+                isinstance(staged.get(k), str)
+                for k in ("path", "content", "original_sha256")
+            ):
+                raise FileChangeExecutionError(
+                    422, "Staged change fields are invalid."
+                )
+
+            staged_hash = hashlib.sha256(
+                protected["payload"].encode("utf-8")
+            ).hexdigest()
+
+            if approval_data.get("staged_payload_sha256") != staged_hash:
+                raise FileChangeExecutionError(
+                    409, "Staged content changed after approval."
+                )
+
+            # Reserve both approvals and the task in one transaction.
+            a = con.execute(
+                """UPDATE approvals SET status=?, note=?
+                   WHERE id=? AND status=?""",
+                (
+                    "consumed",
+                    "Reserved by protected file-change executor.",
+                    task_approval["id"],
+                    APPROVED,
+                ),
+            )
+
+            p = con.execute(
+                """UPDATE approvals SET status=?, note=?
+                   WHERE id=? AND status='pending'""",
+                (
+                    "executing",
+                    "Reserved for approved task execution.",
+                    protected_id,
+                ),
+            )
+
+            t = con.execute(
+                """UPDATE tasks SET status=?, result=?
+                   WHERE id=? AND status='ready_for_execution'""",
+                (
+                    "executing",
+                    "Protected file change reserved for execution.",
+                    task_id,
+                ),
+            )
+
+            if a.rowcount != 1 or p.rowcount != 1 or t.rowcount != 1:
+                raise FileChangeExecutionError(
+                    409, "Concurrent execution reservation failed."
+                )
+
+            con.commit()
+
+        except Exception:
+            con.rollback()
+            raise
+
+    # The existing protection service remains the only writer.
+    try:
+        kwargs = {}
+        if protection_manager is not None:
+            kwargs["protection_manager"] = protection_manager
+
+        result = change_fn(staged, **kwargs)
+
+        if not isinstance(result, dict) or result.get("status") != "applied":
+            raise RuntimeError(
+                "Protected service did not report a verified applied result."
+            )
+
+        response = {
+            "task_id": task_id,
+            "status": "completed",
+            "protected_change_approval_id": protected_id,
+            "execution": result,
+            "execution_performed": True,
+        }
+
+        final_status = "completed"
+        protected_status = "executed"
+        note = json.dumps(result, ensure_ascii=False, default=str)[:2000]
+
+    except Exception as exc:
+        response = {
+            "task_id": task_id,
+            "status": "failed",
+            "protected_change_approval_id": protected_id,
+            "error": f"{type(exc).__name__}: {exc}"[:1500],
+            "execution_performed": True,
+        }
+
+        final_status = "failed"
+        protected_status = "failed"
+        note = response["error"]
+
+    stored = json.dumps(
+        response, ensure_ascii=False, default=str
+    )[:3900]
+
+    with closing(sqlite3.connect(str(db_path), timeout=20)) as con:
+        con.execute("BEGIN IMMEDIATE")
+
+        updated = con.execute(
+            """UPDATE tasks SET status=?, result=?
+               WHERE id=? AND status='executing'""",
+            (final_status, stored, task_id),
+        )
+
+        protected_update = con.execute(
+            """UPDATE approvals SET status=?, note=?
+               WHERE id=? AND status='executing'""",
+            (protected_status, note, protected_id),
+        )
+
+        if updated.rowcount != 1 or protected_update.rowcount != 1:
+            con.rollback()
+            raise FileChangeExecutionError(
+                409, "Execution result persistence failed."
+            )
+
+        con.commit()
+
+    if final_status != "completed":
+        raise FileChangeExecutionError(422, note)
+
+    return response
+
+======================================================================
+tests/test_permission_engine.py
+======================================================================
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+from app.permission_engine import (
+    ApprovalRequired,
+    PermissionDenied,
+    audit_history,
+    authorize_action,
+    classify_action,
+    init_permission_db,
+    issue_approval,
+)
+
+class PermissionEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "permission.sqlite3"
+        init_permission_db(self.db)
+        self.details = {"target": "sample.txt", "operation": "modify"}
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_read_allowed_without_approval(self):
+        self.assertTrue(
+            authorize_action(self.db, "inspect", "read", self.details)["authorized"]
+        )
+
+    def test_write_requires_approval(self):
+        with self.assertRaises(ApprovalRequired):
+            authorize_action(self.db, "modify", "local_write", self.details)
+
+    def test_exact_details_binding(self):
+        approval = issue_approval(
+            self.db, "modify", "local_write", self.details
+        )
+        with self.assertRaises(PermissionDenied):
+            authorize_action(
+                self.db, "modify", "local_write",
+                {"target": "other.txt"}, approval["approval_id"]
+            )
+
+    def test_approval_is_single_use(self):
+        approval = issue_approval(
+            self.db, "modify", "local_write", self.details
+        )
+        authorize_action(
+            self.db, "modify", "local_write",
+            self.details, approval["approval_id"]
+        )
+        with self.assertRaises(PermissionDenied):
+            authorize_action(
+                self.db, "modify", "local_write",
+                self.details, approval["approval_id"]
+            )
+
+    def test_expired_approval_rejected(self):
+        approval = issue_approval(
+            self.db, "modify", "local_write", self.details, ttl=1
+        )
+        time.sleep(1.1)
+        with self.assertRaises(PermissionDenied):
+            authorize_action(
+                self.db, "modify", "local_write",
+                self.details, approval["approval_id"]
+            )
+
+    def test_external_and_system_denied(self):
+        for category in ("external", "system"):
+            with self.assertRaises(PermissionDenied):
+                authorize_action(self.db, "execute", category, self.details)
+
+    def test_unknown_category_denied(self):
+        with self.assertRaises(PermissionDenied):
+            classify_action("unknown")
+
+    def test_concurrent_approval_consumed_once(self):
+        approval = issue_approval(
+            self.db, "modify", "local_write", self.details
+        )
+        barrier = threading.Barrier(8)
+        results = []
+        lock = threading.Lock()
+
+        def worker():
+            barrier.wait()
+            try:
+                authorize_action(
+                    self.db, "modify", "local_write",
+                    self.details, approval["approval_id"]
+                )
+                value = "approved"
+            except PermissionDenied:
+                value = "denied"
+            with lock:
+                results.append(value)
+
+        threads = [threading.Thread(target=worker) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        self.assertEqual(results.count("approved"), 1)
+        self.assertEqual(results.count("denied"), 7)
+
+    def test_audit_records_decisions(self):
+        authorize_action(self.db, "inspect", "read", self.details)
+        with self.assertRaises(ApprovalRequired):
+            authorize_action(self.db, "modify", "local_write", self.details)
+        history = audit_history(self.db)
+        self.assertTrue(any(x["decision"] == "approved" for x in history))
+        self.assertTrue(any(x["decision"] == "approval_required" for x in history))
+
+    def test_audit_limit_is_bounded(self):
+        for index in range(4):
+            authorize_action(
+                self.db, f"inspect-{index}", "read", self.details
+            )
+        self.assertEqual(len(audit_history(self.db, 2)), 2)
+
+if __name__ == "__main__":
+    unittest.main()
+
+======================================================================
+tests/test_testing_executor.py
+======================================================================
+import hashlib
+import json
+import sqlite3
+import subprocess
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+from app.testing_executor import execute_testing, TestingExecutionError, TEST_MODULES
+
+class TestingExecutorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "app").mkdir()
+        (self.root / "tests").mkdir()
+        for module in TEST_MODULES:
+            p = self.root / Path(*module.split(".")).with_suffix(".py")
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("# test fixture\n", encoding="utf-8")
+        self.db = self.root / "test.sqlite3"
+        self.tid = "testing-task"
+        self.plan = {
+            "version": 1, "status": "planned", "category": "testing",
+            "title": "Run tests", "request": "run approved tests",
+            "steps": ["Run approved unittest modules"],
+            "requires_user_approval": True,
+            "execution": {"performed": False, "commands_executed": False,
+                          "files_modified": False}
+        }
+        self.detail = json.dumps(self.plan)
+        payload = {
+            "task_id": self.tid,
+            "plan_sha256": hashlib.sha256(self.detail.encode()).hexdigest(),
+            "category": "testing", "scope": "approved_unittest_allowlist"
+        }
+        with closing(sqlite3.connect(self.db)) as con:
+            con.executescript("""
+                CREATE TABLE tasks(id TEXT PRIMARY KEY,created_at TEXT,status TEXT,title TEXT,detail TEXT,result TEXT);
+                CREATE TABLE approvals(id TEXT PRIMARY KEY,created_at TEXT,status TEXT,action TEXT,payload TEXT,note TEXT);
+            """)
+            con.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?)",
+                        (self.tid, "now", "ready_for_execution",
+                         "Run tests", self.detail, ""))
+            con.execute("INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+                        ("a1", "now", "approved_for_test_execution",
+                         "testing_execution_authorization", json.dumps(payload), "ok"))
+            con.commit()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def read(self, sql):
+        with closing(sqlite3.connect(self.db)) as con:
+            return con.execute(sql).fetchone()
+
+    def test_approved_suite_executes_and_persists(self):
+        runner = Mock(return_value=SimpleNamespace(returncode=0, stdout="OK", stderr=""))
+        result = execute_testing(self.db, self.tid, runner)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(self.read("SELECT status FROM tasks")[0], "completed")
+        self.assertEqual(self.read("SELECT status FROM approvals")[0], "consumed")
+        args, kwargs = runner.call_args
+        self.assertEqual(tuple(args[0][3:]), TEST_MODULES)
+        self.assertEqual(kwargs["timeout"], 180)
+        self.assertNotIn("shell", kwargs)
+
+    def test_nonzero_exit_is_failed(self):
+        runner = Mock(return_value=SimpleNamespace(returncode=1, stdout="FAIL", stderr=""))
+        result = execute_testing(self.db, self.tid, runner)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(self.read("SELECT status FROM tasks")[0], "failed")
+
+    def test_timeout_is_recorded(self):
+        runner = Mock(side_effect=subprocess.TimeoutExpired("unittest", 180))
+        result = execute_testing(self.db, self.tid, runner)
+        self.assertTrue(result["timed_out"])
+        self.assertEqual(self.read("SELECT status FROM tasks")[0], "failed")
+
+    def test_wrong_hash_rejected(self):
+        with closing(sqlite3.connect(self.db)) as con:
+            con.execute("UPDATE tasks SET detail=?", (self.detail + " ",))
+            con.commit()
+        with self.assertRaises(TestingExecutionError):
+            execute_testing(self.db, self.tid, Mock())
+
+    def test_unapproved_rejected(self):
+        with closing(sqlite3.connect(self.db)) as con:
+            con.execute("UPDATE approvals SET status='pending'")
+            con.commit()
+        with self.assertRaises(TestingExecutionError):
+            execute_testing(self.db, self.tid, Mock())
+
+    def test_duplicate_execution_rejected(self):
+        runner = Mock(return_value=SimpleNamespace(returncode=0, stdout="OK", stderr=""))
+        execute_testing(self.db, self.tid, runner)
+        with self.assertRaises(TestingExecutionError):
+            execute_testing(self.db, self.tid, runner)
+        self.assertEqual(runner.call_count, 1)
+
+    def test_missing_task_rejected(self):
+        with self.assertRaises(TestingExecutionError):
+            execute_testing(self.db, "missing", Mock())
+
+if __name__ == "__main__":
+    unittest.main()
+
+======================================================================
+tests/test_file_change_executor.py
+======================================================================
+import hashlib
+import json
+import sqlite3
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+
+from app.file_change_executor import (
+    execute_file_change, FileChangeExecutionError, ACTION, APPROVED
+)
+from app.critical_protection import ProtectionManager
+from app.protected_change_service import inspect_target
+
+
+class FileChangeExecutorTests(unittest.TestCase):
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.target = self.root / "sample.py"
+        self.target.write_text("VALUE = 1\n", encoding="utf-8")
+
+        self.manager = ProtectionManager(root=self.root)
+        self.db = self.root / "test.sqlite3"
+
+        self.task_id = "file-task"
+        self.protected_id = "protected-1"
+        self.task_approval_id = "task-approval-1"
+
+        self.detail = json.dumps({
+            "version": 1,
+            "status": "planned",
+            "category": "file_change",
+            "title": "Update sample",
+            "request": "Update sample Python file",
+            "requires_user_approval": True,
+            "requires_protected_change_approval": True,
+            "steps": ["Review change", "Apply approved change"],
+            "execution": {
+                "performed": False,
+                "commands_executed": False,
+                "files_modified": False,
+            },
+        })
+
+        info = inspect_target("sample.py", self.manager)
+
+        self.staged = {
+            "path": "sample.py",
+            "content": "VALUE = 2\n",
+            "original_sha256": info["sha256"],
+        }
+
+        self.staged_json = json.dumps(self.staged)
+
+        task_payload = {
+            "task_id": self.task_id,
+            "plan_sha256": hashlib.sha256(
+                self.detail.encode()
+            ).hexdigest(),
+            "protected_change_approval_id": self.protected_id,
+            "staged_payload_sha256": hashlib.sha256(
+                self.staged_json.encode()
+            ).hexdigest(),
+        }
+
+        with closing(sqlite3.connect(self.db)) as con:
+            con.executescript("""
+                CREATE TABLE tasks(
+                    id TEXT PRIMARY KEY,
+                    created_at TEXT,
+                    status TEXT,
+                    title TEXT,
+                    detail TEXT,
+                    result TEXT
+                );
+                CREATE TABLE approvals(
+                    id TEXT PRIMARY KEY,
+                    created_at TEXT,
+                    status TEXT,
+                    action TEXT,
+                    payload TEXT,
+                    note TEXT
+                );
+            """)
+
+            con.execute(
+                "INSERT INTO tasks VALUES(?,?,?,?,?,?)",
+                (
+                    self.task_id, "now", "ready_for_execution",
+                    "Update sample", self.detail, "",
+                ),
+            )
+
+            con.execute(
+                "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+                (
+                    self.protected_id, "now", "pending",
+                    "protected_file_change", self.staged_json, "Pending",
+                ),
+            )
+
+            con.execute(
+                "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+                (
+                    self.task_approval_id, "now", APPROVED,
+                    ACTION, json.dumps(task_payload), "Approved",
+                ),
+            )
+
+            con.commit()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def read(self, sql):
+        with closing(sqlite3.connect(self.db)) as con:
+            return con.execute(sql).fetchone()
+
+    def test_approved_change_applies_and_persists(self):
+        result = execute_file_change(
+            self.db, self.task_id,
+            protection_manager=self.manager,
+        )
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(
+            self.target.read_text(encoding="utf-8"),
+            "VALUE = 2\n",
+        )
+        self.assertEqual(
+            self.read("SELECT status FROM tasks")[0],
+            "completed",
+        )
+        self.assertEqual(
+            self.read(
+                "SELECT status FROM approvals WHERE id='protected-1'"
+            )[0],
+            "executed",
+        )
+
+    def test_duplicate_execution_rejected(self):
+        execute_file_change(
+            self.db, self.task_id,
+            protection_manager=self.manager,
+        )
+
+        with self.assertRaises(FileChangeExecutionError):
+            execute_file_change(
+                self.db, self.task_id,
+                protection_manager=self.manager,
+            )
+
+    def test_stale_file_hash_does_not_overwrite(self):
+        self.target.write_text("VALUE = 99\n", encoding="utf-8")
+
+        with self.assertRaises(FileChangeExecutionError):
+            execute_file_change(
+                self.db, self.task_id,
+                protection_manager=self.manager,
+            )
+
+        self.assertEqual(
+            self.target.read_text(encoding="utf-8"),
+            "VALUE = 99\n",
+        )
+
+    def test_missing_execution_approval_rejected(self):
+        with closing(sqlite3.connect(self.db)) as con:
+            con.execute(
+                "UPDATE approvals SET status='pending' WHERE id=?",
+                (self.task_approval_id,),
+            )
+            con.commit()
+
+        with self.assertRaises(FileChangeExecutionError):
+            execute_file_change(
+                self.db, self.task_id,
+                protection_manager=self.manager,
+            )
+
+    def test_changed_plan_hash_rejected(self):
+        with closing(sqlite3.connect(self.db)) as con:
+            row = json.loads(
+                con.execute(
+                    "SELECT payload FROM approvals WHERE id=?",
+                    (self.task_approval_id,),
+                ).fetchone()[0]
+            )
+            row["plan_sha256"] = "0" * 64
+            con.execute(
+                "UPDATE approvals SET payload=? WHERE id=?",
+                (json.dumps(row), self.task_approval_id),
+            )
+            con.commit()
+
+        with self.assertRaises(FileChangeExecutionError):
+            execute_file_change(
+                self.db, self.task_id,
+                protection_manager=self.manager,
+            )
+
+    def test_failed_write_is_persisted(self):
+        def fail(payload, **kwargs):
+            raise RuntimeError("Injected failure")
+
+        with self.assertRaises(FileChangeExecutionError):
+            execute_file_change(
+                self.db, self.task_id,
+                protection_manager=self.manager,
+                change_fn=fail,
+            )
+
+        self.assertEqual(
+            self.read("SELECT status FROM tasks")[0],
+            "failed",
+        )
+        self.assertEqual(
+            self.read(
+                "SELECT status FROM approvals WHERE id='protected-1'"
+            )[0],
+            "failed",
+        )
+        self.assertEqual(
+            self.target.read_text(encoding="utf-8"),
+            "VALUE = 1\n",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

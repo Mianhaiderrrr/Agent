@@ -1,0 +1,39 @@
+test_agent_filter (tests.test_agent_events.AgentEventTests.test_agent_filter) ... FAIL
+test_append_and_read (tests.test_agent_events.AgentEventTests.test_append_and_read) ... ok
+test_empty_agent_rejected (tests.test_agent_events.AgentEventTests.test_empty_agent_rejected) ... ok
+test_invalid_level_rejected (tests.test_agent_events.AgentEventTests.test_invalid_level_rejected) ... ok
+test_invalid_limit_rejected (tests.test_agent_events.AgentEventTests.test_invalid_limit_rejected) ... ok
+test_level_filter (tests.test_agent_events.AgentEventTests.test_level_filter) ... ERROR
+test_non_json_metadata_rejected (tests.test_agent_events.AgentEventTests.test_non_json_metadata_rejected) ... ok
+test_oversized_message_rejected (tests.test_agent_events.AgentEventTests.test_oversized_message_rejected) ... ok
+test_task_filter (tests.test_agent_events.AgentEventTests.test_task_filter) ... FAIL
+
+======================================================================
+ERROR: test_level_filter (tests.test_agent_events.AgentEventTests.test_level_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\tests\test_agent_events.py", line 43, in test_level_filter
+    self.store.list_events(level="error")[0]["message"], "two"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+FAIL: test_agent_filter (tests.test_agent_events.AgentEventTests.test_agent_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\tests\test_agent_events.py", line 37, in test_agent_filter
+    self.assertEqual(len(self.store.list_events(agent_id="a")), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_task_filter (tests.test_agent_events.AgentEventTests.test_task_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\tests\test_agent_events.py", line 31, in test_task_filter
+    self.assertEqual(len(rows), 1)
+AssertionError: 0 != 1
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.387s
+
+FAILED (failures=2, errors=1)

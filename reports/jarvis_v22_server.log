@@ -1,0 +1,17 @@
+INFO:     127.0.0.1:64940 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64940 - "GET /api/dependencies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64940 - "GET /api/dependencies/graph HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64940 - "GET /api/dependencies/cycles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64940 - "GET /api/dependencies/risk?path=frontend%2Fsrc%2Fapi.ts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64940 - "GET /api/dependencies/impact?path=frontend%2Fsrc%2Fapi.ts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64946 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64946 - "GET /api/dependencies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64966 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64966 - "GET /api/dependencies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64966 - "GET /api/dependencies/graph HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64966 - "GET /api/dependencies/cycles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64966 - "GET /api/dependencies/risk?path=frontend/src/api.ts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64966 - "GET /api/dependencies/impact?path=frontend/src/api.ts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "POST /api/protected-changes/request HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:65301 - "GET /openapi.json HTTP/1.1" 200 OK

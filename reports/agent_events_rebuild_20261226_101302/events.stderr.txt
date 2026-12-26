@@ -1,0 +1,14 @@
+test_agent_filter (tests.test_agent_events.AgentEventTests.test_agent_filter) ... ok
+test_append_and_read (tests.test_agent_events.AgentEventTests.test_append_and_read) ... ok
+test_empty_agent_rejected (tests.test_agent_events.AgentEventTests.test_empty_agent_rejected) ... ok
+test_invalid_level_rejected (tests.test_agent_events.AgentEventTests.test_invalid_level_rejected) ... ok
+test_invalid_limit_rejected (tests.test_agent_events.AgentEventTests.test_invalid_limit_rejected) ... ok
+test_level_filter (tests.test_agent_events.AgentEventTests.test_level_filter) ... ok
+test_non_json_metadata_rejected (tests.test_agent_events.AgentEventTests.test_non_json_metadata_rejected) ... ok
+test_oversized_message_rejected (tests.test_agent_events.AgentEventTests.test_oversized_message_rejected) ... ok
+test_task_filter (tests.test_agent_events.AgentEventTests.test_task_filter) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.456s
+
+OK

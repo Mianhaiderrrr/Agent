@@ -1,0 +1,42 @@
+EXISTING_ROUTES 39
+SCHEMA_DECLARATIONS 3
+INTEGRATION_MAP=C:\CreatorStudioAI\agent\reports\agent_integration_build_20261226_101339\integration_map.json
+startup line 197
+get_auth_status line 220
+post_auth_setup line 224
+post_auth_login line 232
+post_auth_logout line 247
+home line 256
+status line 264
+get_tasks line 296
+get_approvals line 308
+get_events line 326
+start_project_index line 442
+project_index_status line 452
+project_index_search line 462
+dependency_report line 476
+dependency_impact line 486
+chat line 506
+voice_transcribe line 520
+decide_approval line 580
+dependency_graph_v22 line 614
+dependency_cycles_v22 line 626
+dependency_risk_v22 line 638
+request_protected_change line 658
+decide_protected_change line 716
+get_project_intelligence line 859
+create_project_plan line 867
+request_project_search_execution_approval line 921
+decide_project_search_execution_approval line 1017
+execute_approved_project_search line 1115
+validate_task_for_governance line 1135
+decide_task_governance_approval line 1263
+request_project_analysis_execution_approval line 1432
+decide_project_analysis_execution_approval line 1484
+execute_approved_project_analysis line 1544
+request_testing_execution_approval line 1552
+decide_testing_execution_approval line 1597
+execute_approved_tests line 1642
+request_file_change_execution_approval line 1650
+decide_file_change_execution_approval line 1757
+execute_approved_file_change line 1881

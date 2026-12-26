@@ -1,0 +1,107 @@
+﻿from collections import defaultdict, deque
+from pathlib import PurePosixPath
+import sqlite3
+
+_HISTORY_MARKERS = ("_before_", ".backup", "_backup", "backup_")
+
+
+def _active(path):
+    p = path.replace("\\", "/").lower()
+    return not any(marker in p for marker in _HISTORY_MARKERS) and "frontend_review/" not in p and not p.startswith("frontend_review/")
+
+
+def _python_targets(module, source):
+    module = (module or "").strip()
+    if not module:
+        return []
+    src = PurePosixPath(source)
+    dots = len(module) - len(module.lstrip("."))
+    tail = module[dots:]
+    if dots:
+        base = src.parent
+        for _ in range(max(0, dots - 1)):
+            base = base.parent
+        stem = base.joinpath(*tail.split(".")) if tail else base
+    else:
+        stem = PurePosixPath(*module.split("."))
+    candidates = [str(stem) + ".py", str(stem / "__init__.py")]
+    return candidates
+
+
+def _ts_targets(module, source):
+    if not module or not module.startswith("."):
+        return []
+    base = PurePosixPath(source).parent.joinpath(module)
+    parts = []
+    for part in base.parts:
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if parts:
+                parts.pop()
+        else:
+            parts.append(part)
+    stem = PurePosixPath(*parts)
+    exts = (".ts", ".tsx", ".js", ".jsx", ".css")
+    return [str(stem) + ext for ext in exts] + [str(stem / ("index" + ext)) for ext in (".ts", ".tsx", ".js", ".jsx")]
+
+
+def _load(db_path):
+    con = sqlite3.connect(str(db_path))
+    try:
+        files = {r[0] for r in con.execute("SELECT path FROM project_files") if _active(r[0])}
+        imports = con.execute("SELECT path, imported_module, line FROM project_imports").fetchall()
+    finally:
+        con.close()
+    edges, unresolved = [], []
+    for source, module, line in imports:
+        if source not in files:
+            continue
+        source_lower = source.lower()
+        is_python = source_lower.endswith(".py")
+        candidates = _python_targets(module, source) if is_python else _ts_targets(module, source)
+        target = next((c for c in candidates if c in files), None)
+        if target and target != source:
+            edges.append({"source": source, "target": target, "line": line, "import": module, "confidence": "confirmed_static_import"})
+        elif not is_python and module and not module.startswith("."):
+            continue
+        elif module:
+            unresolved.append({"source": source, "line": line, "import": module, "status": "external_or_unresolved"})
+    return files, edges, unresolved
+
+
+def build_report(db_path):
+    files, edges, unresolved = _load(db_path)
+    return {
+        "status": "ok",
+        "active_file_count": len(files),
+        "confirmed_static_import_edges": len(edges),
+        "unresolved_import_count": len(unresolved),
+        "edges": edges,
+        "unresolved": unresolved[:500],
+        "scope": "Indexed project files only; historical backups and frontend_review are excluded.",
+        "limitations": ["Dynamic imports, reflection, runtime plugin loading, and constructed paths may be missed.", "External packages are not resolved.", "Frontend/backend API relationships are not asserted as confirmed dependency edges."]
+    }
+
+
+def impact_report(db_path, path):
+    if not isinstance(path, str) or not path or len(path) > 500 or "\x00" in path or ":" in path or path.startswith(("/", "\\")) or ".." in PurePosixPath(path.replace("\\", "/")).parts:
+        raise ValueError("Provide a safe project-relative path without '..' or an absolute path.")
+    path = path.replace("\\", "/").strip("/")
+    files, edges, unresolved = _load(db_path)
+    if path not in files:
+        return {"status": "not_found_or_excluded", "path": path, "direct_dependents": [], "transitive_dependents": [], "message": "Path is not present in the active indexed project."}
+    reverse = defaultdict(list)
+    for edge in edges:
+        reverse[edge["target"]].append(edge)
+    distances, queue = {}, deque([(path, 0)])
+    while queue:
+        node, distance = queue.popleft()
+        for edge in reverse.get(node, []):
+            parent = edge["source"]
+            if parent == path or parent not in distances:
+                distances[parent] = distance + 1
+                queue.append((parent, distance + 1))
+    direct = sorted(p for p, d in distances.items() if d == 1)
+    transitive = [{"path": p, "distance": d} for p, d in sorted(distances.items(), key=lambda item: (item[1], item[0])) if d > 1]
+    return {"status": "ok", "path": path, "direct_dependents": direct, "transitive_dependents": transitive, "dependent_count": len(distances), "confidence": "confirmed_static_imports_only", "limitations": ["Dynamic imports, reflection, runtime plugin loading, and constructed paths may be missed.", "Only indexed active files are considered."]}

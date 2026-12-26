@@ -1,0 +1,192 @@
+[
+  {
+    "file": "test_critical_protection.py",
+    "tests": 6,
+    "names": [
+      "test_critical_write_requires_approval",
+      "test_successful_write_creates_verified_backup",
+      "test_failed_validation_rolls_back",
+      "test_new_file_is_removed_on_validation_failure",
+      "test_path_traversal_is_rejected",
+      "test_manual_rollback_restores_backup"
+    ]
+  },
+  {
+    "file": "test_executor_registry.py",
+    "tests": 11,
+    "names": [
+      "test_project_search_is_registered",
+      "test_file_change_is_registered",
+      "test_testing_is_registered",
+      "test_project_analysis_is_registered",
+      "test_other_categories_remain_disabled",
+      "test_unknown_category_rejected",
+      "test_unregistered_category_rejected",
+      "test_invalid_handler_rejected"
+    ]
+  },
+  {
+    "file": "test_file_change_executor.py",
+    "tests": 6,
+    "names": [
+      "test_approved_change_applies_and_persists",
+      "test_duplicate_execution_rejected",
+      "test_stale_file_hash_does_not_overwrite",
+      "test_missing_execution_approval_rejected",
+      "test_changed_plan_hash_rejected",
+      "test_failed_write_is_persisted"
+    ]
+  },
+  {
+    "file": "test_local_auth.py",
+    "tests": 8,
+    "names": [
+      "test_setup_one_time",
+      "test_password_hash_only",
+      "test_session_expiry_and_revoke",
+      "test_rate_limit_and_window_reset",
+      "test_success_clears_failed_attempts",
+      "test_short_password_rejected",
+      "test_middleware_headers_bytes_and_strings",
+      "test_browser_middleware_registered_last"
+    ]
+  },
+  {
+    "file": "test_local_security.py",
+    "tests": 5,
+    "names": [
+      "test_localhost",
+      "test_ipv4_loopback",
+      "test_ipv6_loopback",
+      "test_remote_rejected",
+      "test_invalid_rejected"
+    ]
+  },
+  {
+    "file": "test_permission_engine.py",
+    "tests": 10,
+    "names": [
+      "test_read_allowed_without_approval",
+      "test_write_requires_approval",
+      "test_exact_details_binding",
+      "test_approval_is_single_use",
+      "test_expired_approval_rejected",
+      "test_external_and_system_denied",
+      "test_unknown_category_denied",
+      "test_concurrent_approval_consumed_once"
+    ]
+  },
+  {
+    "file": "test_permission_executor_bridge.py",
+    "tests": 5,
+    "names": [
+      "test_existing_read_approval_and_audit",
+      "test_payload_mismatch_rejected",
+      "test_external_category_denied",
+      "test_related_approval_is_bound",
+      "test_related_payload_mismatch_rejected"
+    ]
+  },
+  {
+    "file": "test_project_analysis_executor.py",
+    "tests": 6,
+    "names": [
+      "test_analysis_and_persistence",
+      "test_duplicate_execution_blocked",
+      "test_missing_task",
+      "test_unapproved_task_blocked",
+      "test_wrong_category_blocked",
+      "test_report_failure_persisted"
+    ]
+  },
+  {
+    "file": "test_project_intelligence.py",
+    "tests": 3,
+    "names": [
+      "test_combines_existing_intelligence",
+      "test_reports_attention_when_index_is_empty",
+      "test_reports_attention_when_dependency_analysis_fails"
+    ]
+  },
+  {
+    "file": "test_protected_change_recovery.py",
+    "tests": 3,
+    "names": [
+      "test_post_write_corruption_is_rolled_back_and_verified",
+      "test_rollback_failure_is_reported_truthfully",
+      "test_stale_hash_still_prevents_write"
+    ]
+  },
+  {
+    "file": "test_protected_change_regression.py",
+    "tests": 2,
+    "names": [
+      "test_critical_policies_use_fixed_test_modules",
+      "test_regression_failure_restores_original_file"
+    ]
+  },
+  {
+    "file": "test_protected_change_service.py",
+    "tests": 5,
+    "names": [
+      "test_applies_valid_change_and_creates_backup",
+      "test_stale_hash_rejected_without_write",
+      "test_invalid_python_rejected_without_write",
+      "test_non_python_target_rejected",
+      "test_path_traversal_rejected"
+    ]
+  },
+  {
+    "file": "test_task_executor.py",
+    "tests": 6,
+    "names": [
+      "test_search_and_persist",
+      "test_duplicate_blocked",
+      "test_failure_persisted",
+      "test_unapproved_blocked",
+      "test_wrong_category_blocked",
+      "test_stale_hash_blocked"
+    ]
+  },
+  {
+    "file": "test_task_governance.py",
+    "tests": 11,
+    "names": [
+      "test_valid_plan",
+      "test_invalid_json",
+      "test_reject_non_object",
+      "test_reject_unknown_category",
+      "test_reject_missing_approval",
+      "test_reject_claimed_execution",
+      "test_file_change_requires_protection",
+      "test_reject_invalid_steps"
+    ]
+  },
+  {
+    "file": "test_task_planner.py",
+    "tests": 11,
+    "names": [
+      "test_creates_development_plan",
+      "test_file_changes_require_protected_approval",
+      "test_analysis_plan",
+      "test_testing_plan",
+      "test_search_plan",
+      "test_search_priority_with_development_keyword",
+      "test_unknown_request_is_general",
+      "test_empty_request_rejected"
+    ]
+  },
+  {
+    "file": "test_testing_executor.py",
+    "tests": 7,
+    "names": [
+      "test_approved_suite_executes_and_persists",
+      "test_nonzero_exit_is_failed",
+      "test_timeout_is_recorded",
+      "test_wrong_hash_rejected",
+      "test_unapproved_rejected",
+      "test_duplicate_execution_rejected",
+      "test_missing_task_rejected"
+    ]
+  }
+]

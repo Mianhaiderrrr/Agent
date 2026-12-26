@@ -1,0 +1,509 @@
+
+--- protected_change_service.py:execute_approved_change lines 141-334 ---
+def execute_approved_change(payload: dict, protection_manager=manager) -> dict:
+    if not isinstance(payload, dict):
+        raise ProtectedChangeError("Invalid staged change.")
+
+    relative_path = payload.get("path")
+    content = payload.get("content")
+    expected_hash = payload.get("original_sha256")
+
+    if not isinstance(content, str):
+        raise ProtectedChangeError("Staged content must be text.")
+
+    encoded = content.encode("utf-8")
+
+    if len(encoded) > MAX_CONTENT_BYTES:
+        raise ProtectedChangeError("Staged content exceeds the 300 KB limit.")
+
+    if not isinstance(expected_hash, str) or len(expected_hash) != 64:
+        raise ProtectedChangeError("Original file hash is missing or invalid.")
+
+    target, relative = _target(relative_path, protection_manager)
+
+    try:
+        compile(content, str(target), "exec")
+    except SyntaxError as exc:
+        raise ProtectedChangeError(
+            f"Python syntax validation failed: {exc}"
+        ) from exc
+
+    # Serialize changes to the same file within this process.
+    # Recheck the original hash while holding the lock.
+    with _path_lock(relative):
+        current_hash = hashlib.sha256(target.read_bytes()).hexdigest()
+
+        if current_hash.lower() != expected_hash.lower():
+            raise ProtectedChangeError(
+                "File changed after approval was requested. Create a new request."
+            )
+
+        try:
+            result = protection_manager.write_text(
+                relative,
+                content,
+                approved=True,
+            )
+        except Exception as exc:
+            # The protection manager attempts its own rollback on write failure.
+            # Verify its actual outcome rather than assuming it succeeded.
+            try:
+                actual_hash = hashlib.sha256(target.read_bytes()).hexdigest()
+                restored = actual_hash.lower() == current_hash.lower()
+            except Exception:
+                actual_hash = None
+                restored = False
+
+            audit_error = _audit(protection_manager, {
+                "event": "protected_change_write_failure",
+                "path": relative,
+                "original_sha256": current_hash,
+                "actual_sha256": actual_hash,
+                "original_state_verified": restored,
+                "reason": str(exc),
+            })
+
+            detail = (
+                "Original file state verified."
+                if restored
+                else "WARNING: original file state could NOT be verified."
+            )
+
+            if audit_error:
+                detail += f" Audit recording failed: {audit_error}"
+
+            raise ProtectedChangeError(
+                f"Protected write failed. {detail} Cause: {exc}"
+            ) from exc
+
+        backup_value = result.get("backup")
+        backup_path = None
+        regression_result = None
+
+        try:
+            saved = target.read_bytes()
+
+            if saved != encoded:
+                raise RuntimeError("Saved bytes do not match approved content.")
+
+            saved_text = saved.decode("utf-8")
+            compile(saved_text, str(target), "exec")
+
+            regression_result = _run_regressions(
+                relative, Path(protection_manager.root)
+            )
+
+            new_hash = hashlib.sha256(saved).hexdigest()
+
+            audit_error = _audit(protection_manager, {
+                "event": "protected_change_validation_success",
+                "path": relative,
+                "original_sha256": current_hash,
+                "new_sha256": new_hash,
+                "backup": backup_value,
+                "byte_match": True,
+                "python_compile": True,
+                "regression": regression_result,
+            })
+
+            if audit_error:
+                raise RuntimeError(
+                    f"Validation passed, but audit recording failed: {audit_error}"
+                )
+
+            return {
+                "status": "applied",
+                "path": relative,
+                "backup": backup_value,
+                "original_sha256": current_hash,
+                "new_sha256": new_hash,
+                "bytes": len(saved),
+                "validation": {
+                    "byte_match": True,
+                    "python_compile": True,
+                    "regression": regression_result,
+                    "audit_recorded": True,
+                },
+            }
+
+        except Exception as validation_error:
+            rollback_error = None
+            restored = False
+            restored_hash = None
+
+            try:
+                if not backup_value:
+                    raise RuntimeError("No verified backup path was returned.")
+
+                backup_path = Path(backup_value)
+
+                if not backup_path.is_absolute():
+                    backup_path = (
+                        Path(protection_manager.root) / backup_path
+                    ).resolve()
+
+                protection_manager.rollback(
+                    relative,
+                    backup_path,
+                    approved=True,
+                )
+
+                restored_hash = hashlib.sha256(
+                    target.read_bytes()
+                ).hexdigest()
+
+                restored = restored_hash.lower() == current_hash.lower()
+
+                if not restored:
+                    raise RuntimeError(
+                        "Rollback completed but restored SHA256 does not match "
+                        "the original SHA256."
+                    )
+
+            except Exception as exc:
+                rollback_error = str(exc)
+
+            audit_error = _audit(protection_manager, {
+                "event": "protected_change_recovery",
+                "path": relative,
+                "original_sha256": current_hash,
+                "restored_sha256": restored_hash,
+                "backup": backup_value,
+                "validation_error": str(validation_error),
+                "rollback_verified": restored,
+                "rollback_error": rollback_error,
+            })
+
+            if restored:
+                message = (
+                    "Post-write validation failed. Original file was restored "
+                    "and its SHA256 was verified."
+                )
+            else:
+                message = (
+                    "CRITICAL: post-write validation failed AND rollback "
+                    "could not be verified. Inspect the file immediately."
+                )
+
+            if rollback_error:
+                message += f" Rollback error: {rollback_error}"
+
+            if audit_error:
+                message += f" Audit recording failed: {audit_error}"
+
+            raise ProtectedChangeError(
+                f"{message} Validation error: {validation_error}"
+            ) from validation_error
+
+===== RELEVANT EXISTING TESTS =====
+
+--- test_critical_protection.py:test_successful_write_creates_verified_backup lines 30-45 ---
+def test_successful_write_creates_verified_backup(self):
+        target = self.root / "app/main.py"
+        target.parent.mkdir()
+        target.write_text("original", encoding="utf-8")
+
+        result = self.manager.write_text(
+            "app/main.py", "updated", approved=True
+        )
+
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(target.read_text(encoding="utf-8"), "updated")
+        backup = self.root / result["backup"]
+        self.assertEqual(backup.read_text(encoding="utf-8"), "original")
+        self.assertEqual(result["original_sha256"],
+                         result["new_sha256"] if False else
+                         __import__("hashlib").sha256(b"original").hexdigest())
+
+--- test_critical_protection.py:test_manual_rollback_restores_backup lines 76-90 ---
+def test_manual_rollback_restores_backup(self):
+        target = self.root / "app/main.py"
+        target.parent.mkdir()
+        target.write_text("original", encoding="utf-8")
+
+        result = self.manager.write_text(
+            "app/main.py", "updated", approved=True
+        )
+        self.manager.rollback(
+            "app/main.py",
+            self.root / result["backup"],
+            approved=True,
+        )
+
+        self.assertEqual(target.read_text(encoding="utf-8"), "original")
+
+--- test_local_auth.py:test_session_expiry_and_revoke lines 43-62 ---
+def test_session_expiry_and_revoke(self):
+        self.configure()
+        token = create_session(self.db, self.password, "client")
+        self.assertTrue(verify_session(self.db, token))
+        con = sqlite3.connect(self.db)
+        try:
+            self.assertEqual(con.execute("SELECT token_hash FROM auth_sessions").fetchone()[0], _token_hash(token))
+            con.execute("UPDATE auth_sessions SET expires_at=?", (time.time()-1,))
+            con.commit()
+        finally:
+            con.close()
+        self.assertFalse(verify_session(self.db, token))
+        con = sqlite3.connect(self.db)
+        try:
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM auth_sessions").fetchone()[0], 0)
+        finally:
+            con.close()
+        token = create_session(self.db, self.password, "client")
+        revoke_session(self.db, token)
+        self.assertFalse(verify_session(self.db, token))
+
+--- test_permission_engine.py:test_read_allowed_without_approval lines 27-30 ---
+def test_read_allowed_without_approval(self):
+        self.assertTrue(
+            authorize_action(self.db, "inspect", "read", self.details)["authorized"]
+        )
+
+--- test_permission_engine.py:test_write_requires_approval lines 32-34 ---
+def test_write_requires_approval(self):
+        with self.assertRaises(ApprovalRequired):
+            authorize_action(self.db, "modify", "local_write", self.details)
+
+--- test_permission_engine.py:test_exact_details_binding lines 36-44 ---
+def test_exact_details_binding(self):
+        approval = issue_approval(
+            self.db, "modify", "local_write", self.details
+        )
+        with self.assertRaises(PermissionDenied):
+            authorize_action(
+                self.db, "modify", "local_write",
+                {"target": "other.txt"}, approval["approval_id"]
+            )
+
+--- test_permission_engine.py:test_approval_is_single_use lines 46-58 ---
+def test_approval_is_single_use(self):
+        approval = issue_approval(
+            self.db, "modify", "local_write", self.details
+        )
+        authorize_action(
+            self.db, "modify", "local_write",
+            self.details, approval["approval_id"]
+        )
+        with self.assertRaises(PermissionDenied):
+            authorize_action(
+                self.db, "modify", "local_write",
+                self.details, approval["approval_id"]
+            )
+
+--- test_permission_engine.py:test_expired_approval_rejected lines 60-69 ---
+def test_expired_approval_rejected(self):
+        approval = issue_approval(
+            self.db, "modify", "local_write", self.details, ttl=1
+        )
+        time.sleep(1.1)
+        with self.assertRaises(PermissionDenied):
+            authorize_action(
+                self.db, "modify", "local_write",
+                self.details, approval["approval_id"]
+            )
+
+--- test_permission_engine.py:test_external_and_system_denied lines 71-74 ---
+def test_external_and_system_denied(self):
+        for category in ("external", "system"):
+            with self.assertRaises(PermissionDenied):
+                authorize_action(self.db, "execute", category, self.details)
+
+--- test_permission_engine.py:test_concurrent_approval_consumed_once lines 80-108 ---
+def test_concurrent_approval_consumed_once(self):
+        approval = issue_approval(
+            self.db, "modify", "local_write", self.details
+        )
+        barrier = threading.Barrier(8)
+        results = []
+        lock = threading.Lock()
+
+        def worker():
+            barrier.wait()
+            try:
+                authorize_action(
+                    self.db, "modify", "local_write",
+                    self.details, approval["approval_id"]
+                )
+                value = "approved"
+            except PermissionDenied:
+                value = "denied"
+            with lock:
+                results.append(value)
+
+        threads = [threading.Thread(target=worker) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        self.assertEqual(results.count("approved"), 1)
+        self.assertEqual(results.count("denied"), 7)
+
+--- test_permission_engine.py:test_audit_records_decisions lines 110-116 ---
+def test_audit_records_decisions(self):
+        authorize_action(self.db, "inspect", "read", self.details)
+        with self.assertRaises(ApprovalRequired):
+            authorize_action(self.db, "modify", "local_write", self.details)
+        history = audit_history(self.db)
+        self.assertTrue(any(x["decision"] == "approved" for x in history))
+        self.assertTrue(any(x["decision"] == "approval_required" for x in history))
+
+--- test_permission_engine.py:test_audit_limit_is_bounded lines 118-123 ---
+def test_audit_limit_is_bounded(self):
+        for index in range(4):
+            authorize_action(
+                self.db, f"inspect-{index}", "read", self.details
+            )
+        self.assertEqual(len(audit_history(self.db, 2)), 2)
+
+--- test_permission_executor_bridge.py:test_payload_mismatch_rejected lines 72-82 ---
+def test_payload_mismatch_rejected(self):
+        with sqlite3.connect(self.db) as con:
+            con.row_factory = sqlite3.Row
+            con.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(PermissionDenied):
+                authorize_existing_approval(
+                    con, "search", "read", {"task_id":"wrong"},
+                    "a1", "search_approval", "approved",
+                    {"task_id":"wrong"}
+                )
+            con.rollback()
+
+--- test_permission_executor_bridge.py:test_external_category_denied lines 84-93 ---
+def test_external_category_denied(self):
+        with sqlite3.connect(self.db) as con:
+            con.row_factory = sqlite3.Row
+            con.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(PermissionDenied):
+                authorize_existing_approval(
+                    con, "external", "external", {"x":1},
+                    "a1", "search_approval", "approved", {"task_id":"t1"}
+                )
+            con.rollback()
+
+--- test_permission_executor_bridge.py:test_related_approval_is_bound lines 95-113 ---
+def test_related_approval_is_bound(self):
+        with sqlite3.connect(self.db) as con:
+            con.row_factory = sqlite3.Row
+            con.execute("BEGIN IMMEDIATE")
+            result = authorize_existing_approval(
+                con, "file-change", "protected_write",
+                {"task":{"task_id":"t1"}}, "a1",
+                "search_approval", "approved",
+                {"task_id":"t1","category":"project_search"},
+                related_approval={
+                    "id":"p1",
+                    "action":"protected_file_change",
+                    "status":"pending",
+                    "payload":{"path":"x.txt","content":"new",
+                               "original_sha256":"abc"}
+                }
+            )
+            self.assertTrue(result["authorized"])
+            con.commit()
+
+--- test_permission_executor_bridge.py:test_related_payload_mismatch_rejected lines 115-132 ---
+def test_related_payload_mismatch_rejected(self):
+        with sqlite3.connect(self.db) as con:
+            con.row_factory = sqlite3.Row
+            con.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(PermissionDenied):
+                authorize_existing_approval(
+                    con, "file-change", "protected_write",
+                    {"task":{"task_id":"t1"}}, "a1",
+                    "search_approval", "approved",
+                    {"task_id":"t1","category":"project_search"},
+                    related_approval={
+                        "id":"p1",
+                        "action":"protected_file_change",
+                        "status":"pending",
+                        "payload":{"path":"other.txt"}
+                    }
+                )
+            con.rollback()
+
+--- test_project_analysis_executor.py:test_analysis_and_persistence lines 76-89 ---
+def test_analysis_and_persistence(self):
+        result = execute_project_analysis(self.db, self.task_id, self.report)
+        self.assertEqual(result["status"], "completed")
+        self.assertFalse(result["execution"]["files_modified"])
+        with closing(sqlite3.connect(self.db)) as con:
+            task = con.execute(
+                "SELECT status,result FROM tasks WHERE id=?", (self.task_id,)
+            ).fetchone()
+            approval = con.execute(
+                "SELECT status FROM approvals WHERE id='approval-1'"
+            ).fetchone()
+        self.assertEqual(task[0], "completed")
+        self.assertIn("indexed_files", task[1])
+        self.assertEqual(approval[0], "consumed")
+
+--- test_protected_change_recovery.py:test_rollback_failure_is_reported_truthfully lines 66-77 ---
+def test_rollback_failure_is_reported_truthfully(self):
+        manager = FaultInjectingManager(
+            self.root,
+            fail_rollback=True,
+        )
+
+        with self.assertRaises(ProtectedChangeError) as caught:
+            execute_approved_change(self.payload(), manager)
+
+        self.assertIn("could not be verified", str(caught.exception))
+        self.assertIn("Injected rollback failure", str(caught.exception))
+        self.assertNotEqual(self.target.read_bytes(), self.original)
+
+--- test_protected_change_regression.py:test_regression_failure_restores_original_file lines 40-59 ---
+def test_regression_failure_restores_original_file(self):
+        info = inspect_target("sample.py", self.manager)
+        payload = {
+            "path": "sample.py",
+            "content": "VALUE = 2\n",
+            "original_sha256": info["sha256"],
+        }
+
+        with patch.dict(
+            _REGRESSION_POLICIES,
+            {"sample.py": _REGRESSION_TEST_MODULES},
+        ):
+            with patch(
+                "app.protected_change_service._run_regressions",
+                side_effect=RuntimeError("Injected regression failure."),
+            ):
+                with self.assertRaises(ProtectedChangeError):
+                    execute_approved_change(payload, self.manager)
+
+        self.assertEqual(self.target.read_bytes(), self.original)
+
+--- test_task_executor.py:test_search_and_persist lines 54-61 ---
+def test_search_and_persist(self):
+        calls = []
+        result = execute_project_search(self.db, self.tid,
+            lambda db, q: calls.append(q) or "app/task_planner.py:1")
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(calls, ["task planner"])
+        self.assertEqual(self.read("SELECT status FROM tasks")[0], "completed")
+        self.assertEqual(self.read("SELECT status FROM approvals")[0], "consumed")
+
+--- test_testing_executor.py:test_approved_suite_executes_and_persists lines 61-70 ---
+def test_approved_suite_executes_and_persists(self):
+        runner = Mock(return_value=SimpleNamespace(returncode=0, stdout="OK", stderr=""))
+        result = execute_testing(self.db, self.tid, runner)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(self.read("SELECT status FROM tasks")[0], "completed")
+        self.assertEqual(self.read("SELECT status FROM approvals")[0], "consumed")
+        args, kwargs = runner.call_args
+        self.assertEqual(tuple(args[0][3:]), TEST_MODULES)
+        self.assertEqual(kwargs["timeout"], 180)
+        self.assertNotIn("shell", kwargs)
+
+--- test_testing_executor.py:test_timeout_is_recorded lines 78-82 ---
+def test_timeout_is_recorded(self):
+        runner = Mock(side_effect=subprocess.TimeoutExpired("unittest", 180))
+        result = execute_testing(self.db, self.tid, runner)
+        self.assertTrue(result["timed_out"])
+        self.assertEqual(self.read("SELECT status FROM tasks")[0], "failed")
+
+===== PERMISSION ENGINE TEST FILES =====
+tests\test_permission_engine.py
+tests\test_permission_executor_bridge.py

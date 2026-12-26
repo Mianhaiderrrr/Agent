@@ -1,0 +1,79 @@
+﻿PAPERCLIP-INSPIRED CREATORSTUDIO INTEGRATION DESIGN
+===================================================
+
+CONSTRAINTS
+- Python/FastAPI; local-first; free by default.
+- Keep all existing CreatorStudio modules.
+- Do not install or copy Paperclip wholesale.
+- Existing executor registry remains the execution boundary.
+- Existing approval and protected-write controls remain authoritative.
+- No agent may directly execute arbitrary shell commands or write files.
+- Model providers are optional adapters; local/no-provider operation remains supported.
+
+PROPOSED MODULES (NEW FILES ONLY)
+1. app/agent_orchestrator.py
+   - Create/list/pause/resume agents.
+   - Assign tasks to registered executor categories.
+   - Track queued/running/completed/failed/cancelled states.
+   - Dispatch only through executor_registry.
+2. app/agent_task_store.py
+   - SQLite persistence.
+   - Task ownership, status, timestamps, retry count, result summary.
+   - Atomic task claiming and state transitions.
+3. app/agent_scheduler.py
+   - Local polling scheduler.
+   - Single-process lock initially; no external queue dependency.
+   - Bounded concurrency and graceful shutdown.
+4. app/agent_policy.py
+   - Map agent identity and task category to existing permission checks.
+   - Require approval for protected or file-changing actions.
+   - Never create or self-approve approvals.
+5. app/agent_events.py
+   - Append-only local event history.
+   - Record task assignment, dispatch, approval reference, result and failure.
+6. app/agent_api.py
+   - Local authenticated API routes.
+   - Agent/task status and manual assignment.
+   - No unauthenticated control endpoints.
+
+TASK LIFECYCLE
+created -> queued -> awaiting_approval -> running -> succeeded
+                                      \-> failed
+                                      \-> cancelled
+
+SECURITY CONTRACT
+- Authenticate every API request using existing local auth.
+- Enforce existing security middleware.
+- Validate executor category against registry allowlist.
+- Check permission before dispatch.
+- Protected changes must use existing approval flow.
+- Never allow an agent to approve its own task.
+- Use atomic SQLite state transitions to prevent duplicate execution.
+- Persist hashes and audit references for protected changes.
+- Bound task input/output sizes and execution time.
+- Do not expose arbitrary command execution.
+
+IMPLEMENTATION ORDER
+Phase 1: inspect exact existing APIs and database conventions.
+Phase 2: implement task store and unit tests only.
+Phase 3: implement orchestrator against registry with fake handlers in tests.
+Phase 4: add policy/approval bridge and security tests.
+Phase 5: add scheduler with concurrency and restart-recovery tests.
+Phase 6: add authenticated API routes.
+Phase 7: full regression and security audit.
+
+NOT IN FIRST RELEASE
+- Browser automation.
+- Autonomous code modification.
+- Cloud agents or hosted services.
+- Mandatory paid model APIs.
+- Paperclip database/schema imports.
+- Replacing CreatorStudio dashboard or existing executors.
+
+ACCEPTANCE
+- Existing regression suite remains green.
+- No existing module removed or overwritten.
+- Duplicate task claims are prevented.
+- Unauthorized and unapproved tasks never dispatch.
+- Restart recovers queued tasks safely.
+- Scheduler cannot bypass executor registry or permission checks.

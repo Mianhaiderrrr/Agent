@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\module18_agent_approval_bridge_20261226_103239\repair_bridge.py", line 44, in <module>
+    raise RuntimeError("Expected task binding block not found.")
+RuntimeError: Expected task binding block not found.

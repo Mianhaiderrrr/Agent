@@ -1,0 +1,13 @@
+test_approval_consumption_is_transactional (__main__.Stage17QAudit.test_approval_consumption_is_transactional) ... ok
+test_approval_validator_checks_identity_state_and_payload (__main__.Stage17QAudit.test_approval_validator_checks_identity_state_and_payload) ... ok
+test_authentication_and_security_controls_exist (__main__.Stage17QAudit.test_authentication_and_security_controls_exist) ... ok
+test_executor_entrypoints_exist (__main__.Stage17QAudit.test_executor_entrypoints_exist) ... ok
+test_protected_writer_has_hash_lock_and_recovery (__main__.Stage17QAudit.test_protected_writer_has_hash_lock_and_recovery) ... ok
+test_registry_dispatch_is_explicit (__main__.Stage17QAudit.test_registry_dispatch_is_explicit) ... ok
+test_routes_use_registry_dispatch (__main__.Stage17QAudit.test_routes_use_registry_dispatch) ... ok
+test_security_sources_parse_and_hash (__main__.Stage17QAudit.test_security_sources_parse_and_hash) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.081s
+
+OK

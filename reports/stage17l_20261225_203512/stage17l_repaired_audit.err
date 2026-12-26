@@ -1,0 +1,12 @@
+test_all_security_sources_parse_and_hash (__main__.Stage17LAudit.test_all_security_sources_parse_and_hash) ... ok
+test_executor_governance_bridge (__main__.Stage17LAudit.test_executor_governance_bridge) ... ok
+test_main_routes_use_registry_dispatch (__main__.Stage17LAudit.test_main_routes_use_registry_dispatch) ... ok
+test_permission_bridge_validates_approval_identity (__main__.Stage17LAudit.test_permission_bridge_validates_approval_identity) ... ok
+test_protected_writer_preserves_hash_rollback_controls (__main__.Stage17LAudit.test_protected_writer_preserves_hash_rollback_controls) ... ok
+test_registry_has_all_execution_dispatches (__main__.Stage17LAudit.test_registry_has_all_execution_dispatches) ... ok
+test_registry_routes_to_expected_executors (__main__.Stage17LAudit.test_registry_routes_to_expected_executors) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.041s
+
+OK

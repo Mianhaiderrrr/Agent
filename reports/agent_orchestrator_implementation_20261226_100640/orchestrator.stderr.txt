@@ -1,0 +1,15 @@
+test_agent_cannot_approve_itself (__main__.OrchestratorTests.test_agent_cannot_approve_itself) ... ok
+test_approval_does_not_execute_task (__main__.OrchestratorTests.test_approval_does_not_execute_task) ... ok
+test_approval_reference_must_match (__main__.OrchestratorTests.test_approval_reference_must_match) ... ok
+test_blocked_categories_rejected (__main__.OrchestratorTests.test_blocked_categories_rejected) ... ok
+test_executor_failure_marks_task_failed (__main__.OrchestratorTests.test_executor_failure_marks_task_failed) ... ok
+test_file_change_requires_approval (__main__.OrchestratorTests.test_file_change_requires_approval) ... ok
+test_missing_executor_fails_closed (__main__.OrchestratorTests.test_missing_executor_fails_closed) ... ok
+test_no_approval_validator_means_fail_closed (__main__.OrchestratorTests.test_no_approval_validator_means_fail_closed) ... ok
+test_read_task_submit_and_execute (__main__.OrchestratorTests.test_read_task_submit_and_execute) ... ok
+test_testing_task_waits_for_approval (__main__.OrchestratorTests.test_testing_task_waits_for_approval) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.246s
+
+OK

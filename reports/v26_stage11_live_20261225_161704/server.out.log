@@ -1,0 +1,9 @@
+INFO:     127.0.0.1:51678 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51678 - "POST /api/protected-changes/request HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51678 - "POST /api/plans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51678 - "POST /api/tasks/1759e795-65e2-4853-9d81-8680eb4aff81/validate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51678 - "POST /api/task-approvals/b8c84ad3-6f2f-4047-a2da-77d1c246bc98/decision HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51678 - "POST /api/tasks/1759e795-65e2-4853-9d81-8680eb4aff81/file-change-execution-approval HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51678 - "POST /api/file-change-approvals/7ce7523e-6b12-4925-817f-cf347e855305/decision HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51678 - "POST /api/tasks/1759e795-65e2-4853-9d81-8680eb4aff81/execute-file-change HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51678 - "POST /api/tasks/1759e795-65e2-4853-9d81-8680eb4aff81/execute-file-change HTTP/1.1" 409 Conflict

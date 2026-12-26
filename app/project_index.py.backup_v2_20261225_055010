@@ -1,0 +1,491 @@
+﻿from __future__ import annotations
+
+import ast
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+
+TEXT_EXTS = {
+    ".py", ".js", ".jsx", ".ts", ".tsx", ".css", ".html",
+    ".json", ".md", ".txt", ".yml", ".yaml", ".toml",
+    ".ps1", ".bat", ".ini", ".cfg", ".sh"
+}
+
+SKIP_DIRS = {
+    ".git", ".venv", "video_env", "vision_env", "node_modules",
+    "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
+    "dist", "build", "coverage", ".next",
+    "media", "01_raw_data", "03_edited_videos", "04_shorts",
+    "08_archive", "09_archive", "backups",
+    "03_ai_models", "models", "adobe premiere pro auto-save"
+}
+
+MAX_INDEX_BYTES = 2 * 1024 * 1024
+CHUNK_LINES = 45
+CHUNK_OVERLAP = 5
+
+_thread_lock = threading.Lock()
+_index_thread = None
+
+
+def utcnow():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def connect(db_path):
+    con = sqlite3.connect(str(db_path), timeout=30)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA busy_timeout=30000")
+    return con
+
+
+def init_index_db(db_path):
+    with connect(db_path) as con:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS project_files(
+                path TEXT PRIMARY KEY,
+                extension TEXT,
+                size INTEGER,
+                mtime_ns INTEGER,
+                sha256 TEXT,
+                indexed_at TEXT
+            )
+        """)
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS project_chunks(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                path TEXT NOT NULL,
+                start_line INTEGER NOT NULL,
+                end_line INTEGER NOT NULL,
+                content TEXT NOT NULL
+            )
+        """)
+        con.execute("""
+            CREATE INDEX IF NOT EXISTS idx_project_chunks_path
+            ON project_chunks(path)
+        """)
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS project_symbols(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                path TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                name TEXT NOT NULL,
+                line INTEGER,
+                signature TEXT
+            )
+        """)
+        con.execute("""
+            CREATE INDEX IF NOT EXISTS idx_project_symbols_name
+            ON project_symbols(name)
+        """)
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS index_runs(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                started_at TEXT,
+                finished_at TEXT,
+                status TEXT,
+                files_seen INTEGER DEFAULT 0,
+                files_indexed INTEGER DEFAULT 0,
+                files_skipped INTEGER DEFAULT 0,
+                error TEXT
+            )
+        """)
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS project_junctions(
+                path TEXT PRIMARY KEY,
+                target TEXT,
+                recorded_at TEXT
+            )
+        """)
+
+
+def is_junction(path):
+    try:
+        return path.is_symlink() or (
+            hasattr(path, "is_junction") and path.is_junction()
+        )
+    except OSError:
+        return True
+
+
+def ignored_filename(name):
+    low = name.casefold()
+    if low.endswith((".bak", ".tmp", ".pyc", ".pyo", ".old")):
+        return True
+    if ".backup" in low or ".previous" in low:
+        return True
+    if "backup_" in low or "_backup" in low:
+        return True
+    return False
+
+
+def discover_files(project, db_path):
+    files = []
+    junctions = []
+
+    for base, dirs, names in os.walk(project, topdown=True, followlinks=False):
+        base_path = Path(base)
+        kept = []
+
+        for dirname in dirs:
+            child = base_path / dirname
+            if dirname.casefold() in SKIP_DIRS:
+                continue
+
+            if dirname.casefold() != ".claude" and dirname.startswith("."):
+                continue
+
+            if is_junction(child):
+                try:
+                    target = os.readlink(str(child))
+                except OSError:
+                    target = "Junction target not resolved"
+                junctions.append((
+                    child.relative_to(project).as_posix(),
+                    target
+                ))
+                continue
+
+            kept.append(dirname)
+
+        dirs[:] = kept
+
+        for name in names:
+            if ignored_filename(name):
+                continue
+
+            path = base_path / name
+            if path.suffix.casefold() not in TEXT_EXTS:
+                continue
+
+            try:
+                if is_junction(path) or not path.is_file():
+                    continue
+                stat = path.stat()
+                if stat.st_size > MAX_INDEX_BYTES:
+                    continue
+                if stat.st_size == 0:
+                    continue
+                files.append(path)
+            except OSError:
+                continue
+
+    return files, junctions
+
+
+def extract_symbols(path, content):
+    found = []
+    suffix = path.suffix.casefold()
+
+    if suffix == ".py":
+        try:
+            tree = ast.parse(content)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ClassDef):
+                    found.append(("class", node.name, node.lineno, ""))
+                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    args = [a.arg for a in node.args.args]
+                    signature = f"{node.name}({', '.join(args)})"
+                    found.append((
+                        "function", node.name, node.lineno, signature
+                    ))
+        except (SyntaxError, ValueError):
+            pass
+
+    if suffix in {".ts", ".tsx", ".js", ".jsx"}:
+        patterns = [
+            ("export", r"^\s*export\s+(?:default\s+)?(?:async\s+)?(?:function|class|const|let|var|interface|type|enum)\s+([A-Za-z_$][\w$]*)"),
+            ("component", r"^\s*(?:function|const)\s+([A-Z][A-Za-z0-9_$]*)\s*(?:[=(])"),
+        ]
+        for line_no, line in enumerate(content.splitlines(), 1):
+            for kind, pattern in patterns:
+                match = re.search(pattern, line)
+                if match:
+                    found.append((
+                        kind, match.group(1), line_no, line.strip()[:300]
+                    ))
+
+    if suffix in {".py", ".ts", ".tsx", ".js", ".jsx"}:
+        route_pattern = re.compile(
+            r"""@\w+\.(get|post|put|patch|delete)\s*\(\s*["']([^"']+)"""
+            r"""|(?:app|router)\.(get|post|put|patch|delete)\s*\(\s*["']([^"']+)"""
+        )
+        for line_no, line in enumerate(content.splitlines(), 1):
+            match = route_pattern.search(line)
+            if match:
+                method = (match.group(1) or match.group(3)).upper()
+                route = match.group(2) or match.group(4)
+                found.append((
+                    "api_route", f"{method} {route}", line_no, line.strip()[:300]
+                ))
+
+    return found
+
+
+def make_chunks(content):
+    lines = content.splitlines()
+    if not lines:
+        return []
+
+    chunks = []
+    start = 0
+
+    while start < len(lines):
+        end = min(start + CHUNK_LINES, len(lines))
+        text = "\n".join(lines[start:end])
+
+        if text.strip():
+            chunks.append((start + 1, end, text))
+
+        if end >= len(lines):
+            break
+
+        start = end - CHUNK_OVERLAP
+
+    return chunks
+
+
+def index_file(con, project, path):
+    relative = path.relative_to(project).as_posix()
+
+    try:
+        raw = path.read_bytes()
+        stat = path.stat()
+        digest = hashlib.sha256(raw).hexdigest()
+        content = raw.decode("utf-8", errors="replace")
+    except OSError:
+        return False
+
+    old = con.execute(
+        "SELECT sha256 FROM project_files WHERE path=?", (relative,)
+    ).fetchone()
+
+    if old and old["sha256"] == digest:
+        con.execute(
+            "UPDATE project_files SET size=?,mtime_ns=? WHERE path=?",
+            (stat.st_size, stat.st_mtime_ns, relative)
+        )
+        return False
+
+    con.execute("DELETE FROM project_chunks WHERE path=?", (relative,))
+    con.execute("DELETE FROM project_symbols WHERE path=?", (relative,))
+
+    con.execute("""
+        INSERT OR REPLACE INTO project_files
+        (path,extension,size,mtime_ns,sha256,indexed_at)
+        VALUES(?,?,?,?,?,?)
+    """, (
+        relative, path.suffix.casefold(), stat.st_size,
+        stat.st_mtime_ns, digest, utcnow()
+    ))
+
+    con.executemany("""
+        INSERT INTO project_chunks(path,start_line,end_line,content)
+        VALUES(?,?,?,?)
+    """, [
+        (relative, start, end, chunk)
+        for start, end, chunk in make_chunks(content)
+    ])
+
+    con.executemany("""
+        INSERT INTO project_symbols(path,kind,name,line,signature)
+        VALUES(?,?,?,?,?)
+    """, [
+        (relative, kind, name, line, signature)
+        for kind, name, line, signature in extract_symbols(path, content)
+    ])
+
+    return True
+
+
+def run_index(project, db_path, run_id):
+    seen = 0
+    indexed = 0
+    skipped = 0
+
+    try:
+        project = Path(project).resolve()
+        files, junctions = discover_files(project, db_path)
+        seen = len(files)
+        current_paths = set()
+
+        with connect(db_path) as con:
+            for relative, target in junctions:
+                con.execute("""
+                    INSERT OR REPLACE INTO project_junctions
+                    (path,target,recorded_at) VALUES(?,?,?)
+                """, (relative, target, utcnow()))
+
+            for path in files:
+                relative = path.relative_to(project).as_posix()
+                current_paths.add(relative)
+                try:
+                    if index_file(con, project, path):
+                        indexed += 1
+                    else:
+                        skipped += 1
+                except Exception:
+                    skipped += 1
+
+            # Remove entries for files that no longer exist or are now excluded.
+            existing = con.execute(
+                "SELECT path FROM project_files"
+            ).fetchall()
+
+            for row in existing:
+                if row["path"] not in current_paths:
+                    con.execute(
+                        "DELETE FROM project_chunks WHERE path=?",
+                        (row["path"],)
+                    )
+                    con.execute(
+                        "DELETE FROM project_symbols WHERE path=?",
+                        (row["path"],)
+                    )
+                    con.execute(
+                        "DELETE FROM project_files WHERE path=?",
+                        (row["path"],)
+                    )
+
+            con.execute("""
+                UPDATE index_runs
+                SET finished_at=?,status='completed',
+                    files_seen=?,files_indexed=?,files_skipped=?,error=''
+                WHERE id=?
+            """, (utcnow(), seen, indexed, skipped, run_id))
+
+    except Exception as exc:
+        with connect(db_path) as con:
+            con.execute("""
+                UPDATE index_runs
+                SET finished_at=?,status='failed',
+                    files_seen=?,files_indexed=?,files_skipped=?,error=?
+                WHERE id=?
+            """, (utcnow(), seen, indexed, skipped, str(exc)[:2000], run_id))
+
+
+def start_indexing(project, db_path):
+    global _index_thread
+
+    with _thread_lock:
+        if _index_thread is not None and _index_thread.is_alive():
+            return {"status": "already_running"}
+
+        init_index_db(db_path)
+
+        with connect(db_path) as con:
+            row = con.execute("""
+                SELECT status FROM index_runs ORDER BY id DESC LIMIT 1
+            """).fetchone()
+
+            if row and row["status"] == "running":
+                con.execute("""
+                    UPDATE index_runs SET status='interrupted',
+                    finished_at=?,error='Previous process ended before completion.'
+                    WHERE id=(SELECT MAX(id) FROM index_runs)
+                """, (utcnow(),))
+
+            cursor = con.execute("""
+                INSERT INTO index_runs(started_at,status)
+                VALUES(?,'running')
+            """, (utcnow(),))
+            run_id = cursor.lastrowid
+
+        _index_thread = threading.Thread(
+            target=run_index,
+            args=(str(project), str(db_path), run_id),
+            daemon=True,
+            name="JarvisProjectIndexer"
+        )
+        _index_thread.start()
+
+        return {"status": "started", "run_id": run_id}
+
+
+def get_index_status(db_path):
+    init_index_db(db_path)
+
+    with connect(db_path) as con:
+        run = con.execute("""
+            SELECT * FROM index_runs ORDER BY id DESC LIMIT 1
+        """).fetchone()
+
+        counts = {
+            "files": con.execute(
+                "SELECT COUNT(*) FROM project_files"
+            ).fetchone()[0],
+            "chunks": con.execute(
+                "SELECT COUNT(*) FROM project_chunks"
+            ).fetchone()[0],
+            "symbols": con.execute(
+                "SELECT COUNT(*) FROM project_symbols"
+            ).fetchone()[0],
+            "junctions": con.execute(
+                "SELECT COUNT(*) FROM project_junctions"
+            ).fetchone()[0],
+        }
+
+    return {
+        "run": dict(run) if run else None,
+        "counts": counts
+    }
+
+
+def search_index(db_path, term):
+    term = term.strip()
+    if len(term) < 2:
+        return "Please provide at least 2 characters."
+
+    init_index_db(db_path)
+
+    with connect(db_path) as con:
+        total = con.execute(
+            "SELECT COUNT(*) FROM project_files"
+        ).fetchone()[0]
+
+        if total == 0:
+            return "The project index is empty. Start indexing at /api/index/start."
+
+        rows = con.execute("""
+            SELECT path,start_line,end_line,content
+            FROM project_chunks
+            WHERE content LIKE ?
+            LIMIT 250
+        """, (f"%{term}%",)).fetchall()
+
+        symbol_rows = con.execute("""
+            SELECT path,kind,name,line,signature
+            FROM project_symbols
+            WHERE name LIKE ?
+            LIMIT 40
+        """, (f"%{term}%",)).fetchall()
+
+    results = []
+    needle = term.casefold()
+
+    for row in rows:
+        for offset, line in enumerate(row["content"].splitlines()):
+            if needle in line.casefold():
+                line_no = row["start_line"] + offset
+                results.append(
+                    f'{row["path"]}:{line_no}: {line.strip()[:240]}'
+                )
+                if len(results) >= 40:
+                    break
+        if len(results) >= 40:
+            break
+
+    if symbol_rows:
+        results.append("\nMatching code symbols:")
+        for row in symbol_rows:
+            results.append(
+                f'{row["path"]}:{row["line"]}: '
+                f'{row["kind"]} {row["signature"] or row["name"]}'
+            )
+
+    return "\n".join(results) if results else "No matches found in the project index."

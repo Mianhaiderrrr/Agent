@@ -1,0 +1,11 @@
+INFO:     Started server process [22032]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8770 (Press CTRL+C to quit)
+INFO:     127.0.0.1:51292 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51296 - "POST /api/plans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51297 - "POST /api/tasks/23b86187-de58-4742-8a32-a23cfacff300/validate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51298 - "POST /api/task-approvals/dad7cb15-fea8-4b9b-a0fc-38d01df9df51/decision HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51299 - "POST /api/tasks/23b86187-de58-4742-8a32-a23cfacff300/analysis-execution-approval HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51300 - "POST /api/project-analysis-approvals/1824ed36-6639-4634-a45d-fd2e512a96cb/decision HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51301 - "POST /api/tasks/23b86187-de58-4742-8a32-a23cfacff300/execute-analysis HTTP/1.1" 200 OK

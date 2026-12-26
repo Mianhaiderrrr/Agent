@@ -1,0 +1,26 @@
+test_all_security_sources_parse_and_hash (__main__.Stage17VAudit.test_all_security_sources_parse_and_hash) ... ok
+test_approval_consumption_is_atomic_and_conditional (__main__.Stage17VAudit.test_approval_consumption_is_atomic_and_conditional) ... ok
+test_approval_validator_audits_denials_before_raising (__main__.Stage17VAudit.test_approval_validator_audits_denials_before_raising) ... ok
+test_approval_validator_checks_primary_and_related_records (__main__.Stage17VAudit.test_approval_validator_checks_primary_and_related_records) ... ok
+test_authentication_and_security_middleware_exist (__main__.Stage17VAudit.test_authentication_and_security_middleware_exist) ... ok
+test_executor_functions_exist (__main__.Stage17VAudit.test_executor_functions_exist) ... ok
+test_executor_registry_rejects_unknown_categories (__main__.Stage17VAudit.test_executor_registry_rejects_unknown_categories) ... FAIL
+test_main_routes_dispatch_via_registry (__main__.Stage17VAudit.test_main_routes_dispatch_via_registry) ... ok
+test_protected_route_validates_before_execution (__main__.Stage17VAudit.test_protected_route_validates_before_execution) ... ok
+test_protected_writer_hash_lock_and_recovery (__main__.Stage17VAudit.test_protected_writer_hash_lock_and_recovery) ... ok
+test_protected_writer_verifies_backup_and_saved_content (__main__.Stage17VAudit.test_protected_writer_verifies_backup_and_saved_content) ... ok
+test_registry_dispatch_surface_is_explicit (__main__.Stage17VAudit.test_registry_dispatch_surface_is_explicit) ... ok
+test_security_modules_do_not_import_http_client (__main__.Stage17VAudit.test_security_modules_do_not_import_http_client) ... ok
+
+======================================================================
+FAIL: test_executor_registry_rejects_unknown_categories (__main__.Stage17VAudit.test_executor_registry_rejects_unknown_categories)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17v_20261226_094703\stage17v_audit.py", line 124, in test_executor_registry_rejects_unknown_categories
+    self.assertTrue(
+AssertionError: False is not true : Registry should explicitly reject unsupported dispatch categories.
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.092s
+
+FAILED (failures=1)

@@ -1,0 +1,11 @@
+{
+  "project_root": "C:\\CreatorStudioAI",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "asr_python": "C:\\CreatorStudioAI\\video_env\\Scripts\\python.exe",
+  "asr_model": "small",
+  "llm_enabled": false,
+  "llm_base_url": "http://127.0.0.1:11434",
+  "llm_model": "",
+  "max_upload_mb": 20
+}

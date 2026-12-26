@@ -1,0 +1,4078 @@
+{
+  "files": {
+    "app/permission_engine.py": {
+      "sha256": "870f970a3a0ad6e2bf6be5887295eaaaab92da3b5f53b35f6fbd3f754d25a143",
+      "line_count": 253,
+      "definitions": [
+        {
+          "name": "PermissionDenied",
+          "kind": "ClassDef",
+          "line": 21,
+          "signature": "class PermissionDenied(RuntimeError):",
+          "decorators": []
+        },
+        {
+          "name": "ApprovalRequired",
+          "kind": "ClassDef",
+          "line": 24,
+          "signature": "class ApprovalRequired(PermissionDenied):",
+          "decorators": []
+        },
+        {
+          "name": "_connect",
+          "kind": "FunctionDef",
+          "line": 28,
+          "signature": "def _connect(db_path):",
+          "decorators": [
+            "contextmanager"
+          ]
+        },
+        {
+          "name": "init_permission_db",
+          "kind": "FunctionDef",
+          "line": 40,
+          "signature": "def init_permission_db(db_path):",
+          "decorators": []
+        },
+        {
+          "name": "_details_hash",
+          "kind": "FunctionDef",
+          "line": 63,
+          "signature": "def _details_hash(details):",
+          "decorators": []
+        },
+        {
+          "name": "classify_action",
+          "kind": "FunctionDef",
+          "line": 75,
+          "signature": "def classify_action(category):",
+          "decorators": []
+        },
+        {
+          "name": "_audit",
+          "kind": "FunctionDef",
+          "line": 85,
+          "signature": "def _audit(con, action, category, policy, decision, approval_id, digest, now):",
+          "decorators": []
+        },
+        {
+          "name": "issue_approval",
+          "kind": "FunctionDef",
+          "line": 96,
+          "signature": "def issue_approval(db_path, action, category, details, ttl=300):",
+          "decorators": []
+        },
+        {
+          "name": "authorize_action",
+          "kind": "FunctionDef",
+          "line": 125,
+          "signature": "def authorize_action(db_path, action, category, details, approval_id=None):",
+          "decorators": []
+        },
+        {
+          "name": "authorize_existing_approval",
+          "kind": "FunctionDef",
+          "line": 177,
+          "signature": "def authorize_existing_approval(",
+          "decorators": []
+        },
+        {
+          "name": "audit_history",
+          "kind": "FunctionDef",
+          "line": 244,
+          "signature": "def audit_history(db_path, limit=100):",
+          "decorators": []
+        },
+        {
+          "name": "validate",
+          "kind": "FunctionDef",
+          "line": 198,
+          "signature": "def validate(reference, action_name, status_name, fields):",
+          "decorators": []
+        }
+      ],
+      "relevant_lines": [
+        {
+          "line": 4,
+          "text": "import sqlite3"
+        },
+        {
+          "line": 14,
+          "text": "\"read\": {\"approval\": False, \"allowed\": True},"
+        },
+        {
+          "line": 15,
+          "text": "\"local_write\": {\"approval\": True, \"allowed\": True},"
+        },
+        {
+          "line": 16,
+          "text": "\"protected_write\": {\"approval\": True, \"allowed\": True},"
+        },
+        {
+          "line": 17,
+          "text": "\"external\": {\"approval\": True, \"allowed\": False},"
+        },
+        {
+          "line": 18,
+          "text": "\"system\": {\"approval\": True, \"allowed\": False},"
+        },
+        {
+          "line": 24,
+          "text": "class ApprovalRequired(PermissionDenied):"
+        },
+        {
+          "line": 28,
+          "text": "def _connect(db_path):"
+        },
+        {
+          "line": 29,
+          "text": "con = sqlite3.connect(str(db_path), timeout=15)"
+        },
+        {
+          "line": 30,
+          "text": "con.row_factory = sqlite3.Row"
+        },
+        {
+          "line": 40,
+          "text": "def init_permission_db(db_path):"
+        },
+        {
+          "line": 41,
+          "text": "with _connect(db_path) as con:"
+        },
+        {
+          "line": 43,
+          "text": "CREATE TABLE IF NOT EXISTS permission_audit ("
+        },
+        {
+          "line": 46,
+          "text": "decision TEXT NOT NULL, approval_id TEXT,"
+        },
+        {
+          "line": 51,
+          "text": "CREATE TABLE IF NOT EXISTS permission_approvals ("
+        },
+        {
+          "line": 59,
+          "text": "CREATE INDEX IF NOT EXISTS idx_permission_audit_created"
+        },
+        {
+          "line": 60,
+          "text": "ON permission_audit(created_at)"
+        },
+        {
+          "line": 81,
+          "text": "\"approval_required\": POLICIES[category][\"approval\"],"
+        },
+        {
+          "line": 85,
+          "text": "def _audit(con, action, category, policy, decision, approval_id, digest, now):"
+        },
+        {
+          "line": 87,
+          "text": "INSERT INTO permission_audit"
+        },
+        {
+          "line": 89,
+          "text": "approval_id, details_hash, created_at)"
+        },
+        {
+          "line": 93,
+          "text": "decision, approval_id, digest, now"
+        },
+        {
+          "line": 96,
+          "text": "def issue_approval(db_path, action, category, details, ttl=300):"
+        },
+        {
+          "line": 100,
+          "text": "if not policy[\"approval_required\"]:"
+        },
+        {
+          "line": 101,
+          "text": "raise PermissionDenied(\"Approval is unnecessary.\")"
+        },
+        {
+          "line": 105,
+          "text": "raise ValueError(\"Approval lifetime must be 1\u2013900 seconds.\")"
+        },
+        {
+          "line": 109,
+          "text": "approval_id = str(uuid.uuid4())"
+        },
+        {
+          "line": 112,
+          "text": "with _connect(db_path) as con:"
+        },
+        {
+          "line": 114,
+          "text": "INSERT INTO permission_approvals"
+        },
+        {
+          "line": 117,
+          "text": "\"\"\", (approval_id, action, category, digest, now, expires))"
+        },
+        {
+          "line": 120,
+          "text": "\"approval_id\": approval_id, \"action\": action,"
+        },
+        {
+          "line": 125,
+          "text": "def authorize_action(db_path, action, category, details, approval_id=None):"
+        },
+        {
+          "line": 131,
+          "text": "# A write lock serializes approval consumption across concurrent callers."
+        },
+        {
+          "line": 132,
+          "text": "with _connect(db_path) as con:"
+        },
+        {
+          "line": 137,
+          "text": "elif policy[\"approval_required\"] and not approval_id:"
+        },
+        {
+          "line": 138,
+          "text": "decision = \"approval_required\""
+        },
+        {
+          "line": 139,
+          "text": "elif policy[\"approval_required\"]:"
+        },
+        {
+          "line": 141,
+          "text": "SELECT * FROM permission_approvals WHERE id = ?"
+        },
+        {
+          "line": 142,
+          "text": "\"\"\", (approval_id,)).fetchone()"
+        },
+        {
+          "line": 153,
+          "text": "UPDATE permission_approvals"
+        },
+        {
+          "line": 156,
+          "text": "\"\"\", (approval_id, now)).rowcount"
+        },
+        {
+          "line": 161,
+          "text": "_audit("
+        },
+        {
+          "line": 163,
+          "text": "approval_id, digest, now"
+        },
+        {
+          "line": 166,
+          "text": "if decision == \"approval_required\":"
+        },
+        {
+          "line": 167,
+          "text": "raise ApprovalRequired(\"Explicit approval is required.\")"
+        },
+        {
+          "line": 177,
+          "text": "def authorize_existing_approval("
+        },
+        {
+          "line": 178,
+          "text": "con, action, category, details, approval_id,"
+        },
+        {
+          "line": 179,
+          "text": "expected_action, expected_status, expected_payload,"
+        },
+        {
+          "line": 180,
+          "text": "related_approval=None"
+        },
+        {
+          "line": 182,
+          "text": "\"\"\"Validate existing execution consent and audit inside its transaction.\"\"\""
+        },
+        {
+          "line": 185,
+          "text": "if not isinstance(approval_id, str) or not approval_id:"
+        },
+        {
+          "line": 186,
+          "text": "raise ApprovalRequired(\"Existing approval reference is required.\")"
+        },
+        {
+          "line": 188,
+          "text": "raise PermissionDenied(\"Invalid expected approval action.\")"
+        },
+        {
+          "line": 189,
+          "text": "if not isinstance(expected_status, str) or not expected_status:"
+        },
+        {
+          "line": 190,
+          "text": "raise PermissionDenied(\"Invalid expected approval status.\")"
+        },
+        {
+          "line": 192,
+          "text": "raise PermissionDenied(\"Expected approval payload must be an object.\")"
+        },
+        {
+          "line": 198,
+          "text": "def validate(reference, action_name, status_name, fields):"
+        },
+        {
+          "line": 200,
+          "text": "\"SELECT id, action, status, payload FROM approvals WHERE id=?\","
+        },
+        {
+          "line": 205,
+          "text": "if row[\"status\"] != status_name:"
+        },
+        {
+          "line": 216,
+          "text": "approval_id, expected_action, expected_status, expected_payload"
+        },
+        {
+          "line": 219,
+          "text": "if related_approval is not None:"
+        },
+        {
+          "line": 220,
+          "text": "if not isinstance(related_approval, dict):"
+        },
+        {
+          "line": 224,
+          "text": "related_approval.get(\"id\"),"
+        },
+        {
+          "line": 225,
+          "text": "related_approval.get(\"action\"),"
+        },
+        {
+          "line": 226,
+          "text": "related_approval.get(\"status\"),"
+        },
+        {
+          "line": 227,
+          "text": "related_approval.get(\"payload\")"
+        },
+        {
+          "line": 231,
+          "text": "_audit(con, action, category, policy, decision, approval_id, digest, now)"
+        },
+        {
+          "line": 234,
+          "text": "raise PermissionDenied(\"Existing execution approval validation failed.\")"
+        },
+        {
+          "line": 244,
+          "text": "def audit_history(db_path, limit=100):"
+        },
+        {
+          "line": 246,
+          "text": "with _connect(db_path) as con:"
+        },
+        {
+          "line": 249,
+          "text": "approval_id, details_hash, created_at"
+        },
+        {
+          "line": 250,
+          "text": "FROM permission_audit"
+        }
+      ]
+    },
+    "app/executor_registry.py": {
+      "sha256": "0af9a5306665478c823a5462979b003c4544e29e6fdf0317530d0bd5145d7538",
+      "line_count": 93,
+      "definitions": [
+        {
+          "name": "ExecutorRegistryError",
+          "kind": "ClassDef",
+          "line": 18,
+          "signature": "class ExecutorRegistryError(Exception):",
+          "decorators": []
+        },
+        {
+          "name": "register_executor",
+          "kind": "FunctionDef",
+          "line": 50,
+          "signature": "def register_executor(category: str, handler: Callable[..., Any]) -> None:",
+          "decorators": []
+        },
+        {
+          "name": "registered_executors",
+          "kind": "FunctionDef",
+          "line": 62,
+          "signature": "def registered_executors() -> tuple[str, ...]:",
+          "decorators": []
+        },
+        {
+          "name": "execute_registered",
+          "kind": "FunctionDef",
+          "line": 67,
+          "signature": "def execute_registered(category: str, *args: Any, **kwargs: Any) -> Any:",
+          "decorators": []
+        },
+        {
+          "name": "execute_project_search",
+          "kind": "FunctionDef",
+          "line": 80,
+          "signature": "def execute_project_search(db_path: Any, task_id: str) -> Any:",
+          "decorators": []
+        },
+        {
+          "name": "execute_project_analysis",
+          "kind": "FunctionDef",
+          "line": 84,
+          "signature": "def execute_project_analysis(db_path: Any, task_id: str) -> Any:",
+          "decorators": []
+        },
+        {
+          "name": "execute_testing_task",
+          "kind": "FunctionDef",
+          "line": 88,
+          "signature": "def execute_testing_task(db_path: Any, task_id: str) -> Any:",
+          "decorators": []
+        },
+        {
+          "name": "execute_file_change_task",
+          "kind": "FunctionDef",
+          "line": 92,
+          "signature": "def execute_file_change_task(db_path: Any, task_id: str) -> Any:",
+          "decorators": []
+        }
+      ],
+      "relevant_lines": [
+        {
+          "line": 22,
+          "text": "ALLOWED_CATEGORIES = frozenset({"
+        },
+        {
+          "line": 50,
+          "text": "def register_executor(category: str, handler: Callable[..., Any]) -> None:"
+        },
+        {
+          "line": 51,
+          "text": "if not isinstance(category, str) or category not in ALLOWED_CATEGORIES:"
+        },
+        {
+          "line": 67,
+          "text": "def execute_registered(category: str, *args: Any, **kwargs: Any) -> Any:"
+        },
+        {
+          "line": 68,
+          "text": "if not isinstance(category, str) or category not in ALLOWED_CATEGORIES:"
+        },
+        {
+          "line": 80,
+          "text": "def execute_project_search(db_path: Any, task_id: str) -> Any:"
+        },
+        {
+          "line": 81,
+          "text": "return execute_registered(\"project_search\", db_path, task_id)"
+        },
+        {
+          "line": 84,
+          "text": "def execute_project_analysis(db_path: Any, task_id: str) -> Any:"
+        },
+        {
+          "line": 85,
+          "text": "return execute_registered(\"project_analysis\", db_path, task_id)"
+        },
+        {
+          "line": 88,
+          "text": "def execute_testing_task(db_path: Any, task_id: str) -> Any:"
+        },
+        {
+          "line": 89,
+          "text": "return execute_registered(\"testing\", db_path, task_id)"
+        },
+        {
+          "line": 92,
+          "text": "def execute_file_change_task(db_path: Any, task_id: str) -> Any:"
+        },
+        {
+          "line": 93,
+          "text": "return execute_registered(\"file_change\", db_path, task_id)"
+        }
+      ]
+    },
+    "app/main.py": {
+      "sha256": "05adb43777d61c724a38ed6b3f4288c6f82e91a0fe1fb5d085f4d9b5716e20ad",
+      "line_count": 1888,
+      "definitions": [
+        {
+          "name": "now",
+          "kind": "FunctionDef",
+          "line": 75,
+          "signature": "def now():",
+          "decorators": []
+        },
+        {
+          "name": "db",
+          "kind": "FunctionDef",
+          "line": 81,
+          "signature": "def db():",
+          "decorators": []
+        },
+        {
+          "name": "init_db",
+          "kind": "FunctionDef",
+          "line": 91,
+          "signature": "def init_db():",
+          "decorators": []
+        },
+        {
+          "name": "event",
+          "kind": "FunctionDef",
+          "line": 115,
+          "signature": "def event(level, message):",
+          "decorators": []
+        },
+        {
+          "name": "safe_path",
+          "kind": "FunctionDef",
+          "line": 125,
+          "signature": "def safe_path(raw: str) -> Path:",
+          "decorators": []
+        },
+        {
+          "name": "task",
+          "kind": "FunctionDef",
+          "line": 141,
+          "signature": "def task(title, detail=\"\", status=\"queued\", result=\"\"):",
+          "decorators": []
+        },
+        {
+          "name": "approval",
+          "kind": "FunctionDef",
+          "line": 157,
+          "signature": "def approval(action, payload, note):",
+          "decorators": []
+        },
+        {
+          "name": "ChatIn",
+          "kind": "ClassDef",
+          "line": 173,
+          "signature": "class ChatIn(BaseModel):",
+          "decorators": []
+        },
+        {
+          "name": "ApprovalIn",
+          "kind": "ClassDef",
+          "line": 179,
+          "signature": "class ApprovalIn(BaseModel):",
+          "decorators": []
+        },
+        {
+          "name": "ProtectedChangeIn",
+          "kind": "ClassDef",
+          "line": 187,
+          "signature": "class ProtectedChangeIn(BaseModel):",
+          "decorators": []
+        },
+        {
+          "name": "startup",
+          "kind": "FunctionDef",
+          "line": 197,
+          "signature": "def startup():",
+          "decorators": [
+            "app.on_event(\"startup\")"
+          ]
+        },
+        {
+          "name": "AuthSetupIn",
+          "kind": "ClassDef",
+          "line": 212,
+          "signature": "class AuthSetupIn(BaseModel):",
+          "decorators": []
+        },
+        {
+          "name": "AuthLoginIn",
+          "kind": "ClassDef",
+          "line": 216,
+          "signature": "class AuthLoginIn(BaseModel):",
+          "decorators": []
+        },
+        {
+          "name": "get_auth_status",
+          "kind": "FunctionDef",
+          "line": 220,
+          "signature": "def get_auth_status():",
+          "decorators": [
+            "app.get(\"/api/auth/status\")"
+          ]
+        },
+        {
+          "name": "post_auth_setup",
+          "kind": "FunctionDef",
+          "line": 224,
+          "signature": "def post_auth_setup(body: AuthSetupIn):",
+          "decorators": [
+            "app.post(\"/api/auth/setup\")"
+          ]
+        },
+        {
+          "name": "post_auth_login",
+          "kind": "FunctionDef",
+          "line": 232,
+          "signature": "def post_auth_login(body: AuthLoginIn, request: Request, response: Response):",
+          "decorators": [
+            "app.post(\"/api/auth/login\")"
+          ]
+        },
+        {
+          "name": "post_auth_logout",
+          "kind": "FunctionDef",
+          "line": 247,
+          "signature": "def post_auth_logout(request: Request, response: Response):",
+          "decorators": [
+            "app.post(\"/api/auth/logout\")"
+          ]
+        },
+        {
+          "name": "home",
+          "kind": "FunctionDef",
+          "line": 256,
+          "signature": "def home():",
+          "decorators": [
+            "app.get(\"/\", response_class=HTMLResponse)"
+          ]
+        },
+        {
+          "name": "status",
+          "kind": "FunctionDef",
+          "line": 264,
+          "signature": "def status():",
+          "decorators": [
+            "app.get(\"/api/status\")"
+          ]
+        },
+        {
+          "name": "get_tasks",
+          "kind": "FunctionDef",
+          "line": 296,
+          "signature": "def get_tasks():",
+          "decorators": [
+            "app.get(\"/api/tasks\")"
+          ]
+        },
+        {
+          "name": "get_approvals",
+          "kind": "FunctionDef",
+          "line": 308,
+          "signature": "def get_approvals():",
+          "decorators": [
+            "app.get(\"/api/approvals\")"
+          ]
+        },
+        {
+          "name": "get_events",
+          "kind": "FunctionDef",
+          "line": 326,
+          "signature": "def get_events():",
+          "decorators": [
+            "app.get(\"/api/events\")"
+          ]
+        },
+        {
+          "name": "inspect_project",
+          "kind": "FunctionDef",
+          "line": 336,
+          "signature": "def inspect_project():",
+          "decorators": []
+        },
+        {
+          "name": "search_project",
+          "kind": "FunctionDef",
+          "line": 358,
+          "signature": "def search_project(term: str):",
+          "decorators": []
+        },
+        {
+          "name": "read_project_file",
+          "kind": "FunctionDef",
+          "line": 366,
+          "signature": "def read_project_file(rel: str):",
+          "decorators": []
+        },
+        {
+          "name": "respond",
+          "kind": "FunctionDef",
+          "line": 380,
+          "signature": "def respond(message: str):",
+          "decorators": []
+        },
+        {
+          "name": "start_project_index",
+          "kind": "FunctionDef",
+          "line": 442,
+          "signature": "def start_project_index():",
+          "decorators": [
+            "app.post(\"/api/index/start\")"
+          ]
+        },
+        {
+          "name": "project_index_status",
+          "kind": "FunctionDef",
+          "line": 452,
+          "signature": "def project_index_status():",
+          "decorators": [
+            "app.get(\"/api/index/status\")"
+          ]
+        },
+        {
+          "name": "project_index_search",
+          "kind": "FunctionDef",
+          "line": 462,
+          "signature": "def project_index_search(q: str):",
+          "decorators": [
+            "app.get(\"/api/index/search\")"
+          ]
+        },
+        {
+          "name": "dependency_report",
+          "kind": "FunctionDef",
+          "line": 476,
+          "signature": "def dependency_report():",
+          "decorators": [
+            "app.get(\"/api/dependencies\")"
+          ]
+        },
+        {
+          "name": "dependency_impact",
+          "kind": "FunctionDef",
+          "line": 486,
+          "signature": "def dependency_impact(path: str):",
+          "decorators": [
+            "app.get(\"/api/dependencies/impact\")"
+          ]
+        },
+        {
+          "name": "chat",
+          "kind": "FunctionDef",
+          "line": 506,
+          "signature": "def chat(body: ChatIn):",
+          "decorators": [
+            "app.post(\"/api/chat\")"
+          ]
+        },
+        {
+          "name": "voice_transcribe",
+          "kind": "AsyncFunctionDef",
+          "line": 520,
+          "signature": "async def voice_transcribe(audio: UploadFile = File(...)):",
+          "decorators": [
+            "app.post(\"/api/voice/transcribe\")"
+          ]
+        },
+        {
+          "name": "decide_approval",
+          "kind": "FunctionDef",
+          "line": 580,
+          "signature": "def decide_approval(approval_id: str, body: ApprovalIn):",
+          "decorators": [
+            "app.post(\"/api/approvals/{approval_id}\")"
+          ]
+        },
+        {
+          "name": "dependency_graph_v22",
+          "kind": "FunctionDef",
+          "line": 614,
+          "signature": "def dependency_graph_v22():",
+          "decorators": [
+            "app.get(\"/api/dependencies/graph\")"
+          ]
+        },
+        {
+          "name": "dependency_cycles_v22",
+          "kind": "FunctionDef",
+          "line": 626,
+          "signature": "def dependency_cycles_v22():",
+          "decorators": [
+            "app.get(\"/api/dependencies/cycles\")"
+          ]
+        },
+        {
+          "name": "dependency_risk_v22",
+          "kind": "FunctionDef",
+          "line": 638,
+          "signature": "def dependency_risk_v22(path: str):",
+          "decorators": [
+            "app.get(\"/api/dependencies/risk\")"
+          ]
+        },
+        {
+          "name": "request_protected_change",
+          "kind": "FunctionDef",
+          "line": 658,
+          "signature": "def request_protected_change(body: ProtectedChangeIn):",
+          "decorators": [
+            "app.post(\"/api/protected-changes/request\")"
+          ]
+        },
+        {
+          "name": "decide_protected_change",
+          "kind": "FunctionDef",
+          "line": 716,
+          "signature": "def decide_protected_change(approval_id: str, body: ApprovalIn):",
+          "decorators": [
+            "app.post(\"/api/protected-changes/{approval_id}/decision\")"
+          ]
+        },
+        {
+          "name": "get_project_intelligence",
+          "kind": "FunctionDef",
+          "line": 859,
+          "signature": "def get_project_intelligence():",
+          "decorators": [
+            "app.get(\"/api/intelligence\")"
+          ]
+        },
+        {
+          "name": "create_project_plan",
+          "kind": "FunctionDef",
+          "line": 867,
+          "signature": "def create_project_plan(body: dict):",
+          "decorators": [
+            "app.post(\"/api/plans\")"
+          ]
+        },
+        {
+          "name": "request_project_search_execution_approval",
+          "kind": "FunctionDef",
+          "line": 921,
+          "signature": "def request_project_search_execution_approval(task_id: str):",
+          "decorators": [
+            "app.post(\"/api/tasks/{task_id}/execution-approval\")"
+          ]
+        },
+        {
+          "name": "decide_project_search_execution_approval",
+          "kind": "FunctionDef",
+          "line": 1017,
+          "signature": "def decide_project_search_execution_approval(approval_id: str, body: ApprovalIn):",
+          "decorators": [
+            "app.post(\"/api/project-search-approvals/{approval_id}/decision\")"
+          ]
+        },
+        {
+          "name": "execute_approved_project_search",
+          "kind": "FunctionDef",
+          "line": 1115,
+          "signature": "def execute_approved_project_search(task_id: str):",
+          "decorators": [
+            "app.post(\"/api/tasks/{task_id}/execute\")"
+          ]
+        },
+        {
+          "name": "validate_task_for_governance",
+          "kind": "FunctionDef",
+          "line": 1135,
+          "signature": "def validate_task_for_governance(task_id: str):",
+          "decorators": [
+            "app.post('/api/tasks/{task_id}/validate')"
+          ]
+        },
+        {
+          "name": "decide_task_governance_approval",
+          "kind": "FunctionDef",
+          "line": 1263,
+          "signature": "def decide_task_governance_approval(approval_id: str, body: ApprovalIn):",
+          "decorators": [
+            "app.post(\"/api/task-approvals/{approval_id}/decision\")"
+          ]
+        },
+        {
+          "name": "request_project_analysis_execution_approval",
+          "kind": "FunctionDef",
+          "line": 1432,
+          "signature": "def request_project_analysis_execution_approval(task_id: str):",
+          "decorators": [
+            "app.post(\"/api/tasks/{task_id}/analysis-execution-approval\")"
+          ]
+        },
+        {
+          "name": "decide_project_analysis_execution_approval",
+          "kind": "FunctionDef",
+          "line": 1484,
+          "signature": "def decide_project_analysis_execution_approval(approval_id: str, body: ApprovalIn):",
+          "decorators": [
+            "app.post(\"/api/project-analysis-approvals/{approval_id}/decision\")"
+          ]
+        },
+        {
+          "name": "execute_approved_project_analysis",
+          "kind": "FunctionDef",
+          "line": 1544,
+          "signature": "def execute_approved_project_analysis(task_id: str):",
+          "decorators": [
+            "app.post(\"/api/tasks/{task_id}/execute-analysis\")"
+          ]
+        },
+        {
+          "name": "request_testing_execution_approval",
+          "kind": "FunctionDef",
+          "line": 1552,
+          "signature": "def request_testing_execution_approval(task_id: str):",
+          "decorators": [
+            "app.post(\"/api/tasks/{task_id}/testing-execution-approval\")"
+          ]
+        },
+        {
+          "name": "decide_testing_execution_approval",
+          "kind": "FunctionDef",
+          "line": 1597,
+          "signature": "def decide_testing_execution_approval(approval_id: str, body: ApprovalIn):",
+          "decorators": [
+            "app.post(\"/api/testing-approvals/{approval_id}/decision\")"
+          ]
+        },
+        {
+          "name": "execute_approved_tests",
+          "kind": "FunctionDef",
+          "line": 1642,
+          "signature": "def execute_approved_tests(task_id: str):",
+          "decorators": [
+            "app.post(\"/api/tasks/{task_id}/execute-tests\")"
+          ]
+        },
+        {
+          "name": "request_file_change_execution_approval",
+          "kind": "FunctionDef",
+          "line": 1650,
+          "signature": "def request_file_change_execution_approval(task_id: str, body: dict):",
+          "decorators": [
+            "app.post(\"/api/tasks/{task_id}/file-change-execution-approval\")"
+          ]
+        },
+        {
+          "name": "decide_file_change_execution_approval",
+          "kind": "FunctionDef",
+          "line": 1757,
+          "signature": "def decide_file_change_execution_approval(approval_id: str, body: ApprovalIn):",
+          "decorators": [
+            "app.post(\"/api/file-change-approvals/{approval_id}/decision\")"
+          ]
+        },
+        {
+          "name": "execute_approved_file_change",
+          "kind": "FunctionDef",
+          "line": 1881,
+          "signature": "def execute_approved_file_change(task_id: str):",
+          "decorators": [
+            "app.post(\"/api/tasks/{task_id}/execute-file-change\")"
+          ]
+        }
+      ],
+      "relevant_lines": [
+        {
+          "line": 3,
+          "text": "import json, os, re, sqlite3, subprocess, tempfile, uuid"
+        },
+        {
+          "line": 11,
+          "text": "import requests"
+        },
+        {
+          "line": 15,
+          "text": "from app.project_index import init_index_db, start_indexing, get_index_status, search_index"
+        },
+        {
+          "line": 19,
+          "text": "from fastapi import FastAPI, File, HTTPException, UploadFile, Request, Response"
+        },
+        {
+          "line": 30,
+          "text": "from app.local_security import LocalBrowserSecurityMiddleware"
+        },
+        {
+          "line": 31,
+          "text": "from app.local_auth import (LocalAuthenticationMiddleware, init_auth, auth_status, setup_account, create_session, revoke_session, COOKIE_NAME)"
+        },
+        {
+          "line": 32,
+          "text": "from app.permission_engine import init_permission_db, authorize_existing_approval, PermissionDenied"
+        },
+        {
+          "line": 46,
+          "text": "DB_PATH = ROOT / \"jarvis.sqlite3\""
+        },
+        {
+          "line": 67,
+          "text": "app.add_middleware(LocalAuthenticationMiddleware, db_path=DB_PATH)"
+        },
+        {
+          "line": 69,
+          "text": "app.add_middleware(LocalBrowserSecurityMiddleware)"
+        },
+        {
+          "line": 83,
+          "text": "con = sqlite3.connect(DB_PATH)"
+        },
+        {
+          "line": 85,
+          "text": "con.row_factory = sqlite3.Row"
+        },
+        {
+          "line": 95,
+          "text": "con.execute(\"\"\"CREATE TABLE IF NOT EXISTS tasks("
+        },
+        {
+          "line": 97,
+          "text": "id TEXT PRIMARY KEY, created_at TEXT, status TEXT, title TEXT,"
+        },
+        {
+          "line": 101,
+          "text": "con.execute(\"\"\"CREATE TABLE IF NOT EXISTS approvals("
+        },
+        {
+          "line": 103,
+          "text": "id TEXT PRIMARY KEY, created_at TEXT, status TEXT, action TEXT,"
+        },
+        {
+          "line": 107,
+          "text": "con.execute(\"\"\"CREATE TABLE IF NOT EXISTS events("
+        },
+        {
+          "line": 141,
+          "text": "def task(title, detail=\"\", status=\"queued\", result=\"\"):"
+        },
+        {
+          "line": 149,
+          "text": "(tid, now(), status, title[:200], detail[:4000], result[:4000]))"
+        },
+        {
+          "line": 157,
+          "text": "def approval(action, payload, note):"
+        },
+        {
+          "line": 163,
+          "text": "con.execute(\"INSERT INTO approvals VALUES(?,?,?,?,?,?)\","
+        },
+        {
+          "line": 167,
+          "text": "event(\"warning\", f\"Approval requested: {action}\")"
+        },
+        {
+          "line": 179,
+          "text": "class ApprovalIn(BaseModel):"
+        },
+        {
+          "line": 195,
+          "text": "@app.on_event(\"startup\")"
+        },
+        {
+          "line": 197,
+          "text": "def startup():"
+        },
+        {
+          "line": 201,
+          "text": "init_auth(DB_PATH, AUTH_KEY_PATH)"
+        },
+        {
+          "line": 202,
+          "text": "init_permission_db(DB_PATH)"
+        },
+        {
+          "line": 204,
+          "text": "init_index_db(DB_PATH)"
+        },
+        {
+          "line": 219,
+          "text": "@app.get(\"/api/auth/status\")"
+        },
+        {
+          "line": 220,
+          "text": "def get_auth_status():"
+        },
+        {
+          "line": 221,
+          "text": "return auth_status(DB_PATH, AUTH_KEY_PATH)"
+        },
+        {
+          "line": 226,
+          "text": "setup_account(DB_PATH, AUTH_KEY_PATH, body.setup_key, body.password)"
+        },
+        {
+          "line": 227,
+          "text": "return {\"status\": \"configured\"}"
+        },
+        {
+          "line": 232,
+          "text": "def post_auth_login(body: AuthLoginIn, request: Request, response: Response):"
+        },
+        {
+          "line": 233,
+          "text": "client_key = request.client.host if request.client else \"local\""
+        },
+        {
+          "line": 235,
+          "text": "token = create_session(DB_PATH, body.password, client_key)"
+        },
+        {
+          "line": 244,
+          "text": "return {\"status\": \"authenticated\"}"
+        },
+        {
+          "line": 247,
+          "text": "def post_auth_logout(request: Request, response: Response):"
+        },
+        {
+          "line": 248,
+          "text": "token = request.cookies.get(COOKIE_NAME)"
+        },
+        {
+          "line": 249,
+          "text": "revoke_session(DB_PATH, token)"
+        },
+        {
+          "line": 251,
+          "text": "return {\"status\": \"logged_out\"}"
+        },
+        {
+          "line": 262,
+          "text": "@app.get(\"/api/status\")"
+        },
+        {
+          "line": 264,
+          "text": "def status():"
+        },
+        {
+          "line": 306,
+          "text": "@app.get(\"/api/approvals\")"
+        },
+        {
+          "line": 308,
+          "text": "def get_approvals():"
+        },
+        {
+          "line": 312,
+          "text": "rows = con.execute(\"SELECT * FROM approvals ORDER BY created_at DESC LIMIT 50\").fetchall()"
+        },
+        {
+          "line": 360,
+          "text": "return search_index(DB_PATH, term)"
+        },
+        {
+          "line": 388,
+          "text": "if any(x in low for x in [\"inspect project\", \"project status\", \"show project\", \"project mein kya\", \"project check\"]):"
+        },
+        {
+          "line": 422,
+          "text": "aid = approval(\"manual_review\", {\"request\": m},"
+        },
+        {
+          "line": 424,
+          "text": "\"This request needs a reviewed implementation plan. No change has been made.\")"
+        },
+        {
+          "line": 426,
+          "text": "return f\"I've placed this request in the approval/review queue. No files were changed. Approval reference: {aid}\""
+        },
+        {
+          "line": 428,
+          "text": "tid = task(\"Conversation / planning request\", m, \"needs_planning\","
+        },
+        {
+          "line": 430,
+          "text": "\"No local language model is connected yet. Request saved for the next AI-brain integration.\")"
+        },
+        {
+          "line": 432,
+          "text": "return (\"I understood the request, but my local reasoning model is not connected yet. \""
+        },
+        {
+          "line": 444,
+          "text": "return start_indexing(PROJECT, DB_PATH)"
+        },
+        {
+          "line": 450,
+          "text": "@app.get(\"/api/index/status\")"
+        },
+        {
+          "line": 452,
+          "text": "def project_index_status():"
+        },
+        {
+          "line": 454,
+          "text": "return get_index_status(DB_PATH)"
+        },
+        {
+          "line": 468,
+          "text": "return {\"query\": q, \"results\": search_index(DB_PATH, q)}"
+        },
+        {
+          "line": 478,
+          "text": "return build_report(DB_PATH)"
+        },
+        {
+          "line": 490,
+          "text": "raise HTTPException(status_code=400, detail=\"Invalid project-relative path\")"
+        },
+        {
+          "line": 494,
+          "text": "return impact_report(DB_PATH, path)"
+        },
+        {
+          "line": 498,
+          "text": "raise HTTPException(status_code=400, detail=str(exc))"
+        },
+        {
+          "line": 512,
+          "text": "event(\"info\", \"Chat request processed.\")"
+        },
+        {
+          "line": 578,
+          "text": "@app.post(\"/api/approvals/{approval_id}\")"
+        },
+        {
+          "line": 580,
+          "text": "def decide_approval(approval_id: str, body: ApprovalIn):"
+        },
+        {
+          "line": 588,
+          "text": "row = con.execute(\"SELECT * FROM approvals WHERE id=?\", (approval_id,)).fetchone()"
+        },
+        {
+          "line": 590,
+          "text": "if not row: raise HTTPException(404, \"Approval not found.\")"
+        },
+        {
+          "line": 592,
+          "text": "if row[\"status\"] != \"pending\": raise HTTPException(409, \"Already reviewed.\")"
+        },
+        {
+          "line": 594,
+          "text": "# Phase 1 approval records consent for planning only; it never runs arbitrary commands."
+        },
+        {
+          "line": 596,
+          "text": "con.execute(\"UPDATE approvals SET status=?, note=? WHERE id=?\","
+        },
+        {
+          "line": 600,
+          "text": "\"Reviewed by user. Phase 1 does not execute arbitrary actions.\", approval_id))"
+        },
+        {
+          "line": 602,
+          "text": "event(\"info\", f\"Approval reviewed: {approval_id}\")"
+        },
+        {
+          "line": 604,
+          "text": "return {\"status\": \"recorded\", \"execution\": \"not_performed_in_phase_1\"}"
+        },
+        {
+          "line": 618,
+          "text": "return graph_report(DB_PATH)"
+        },
+        {
+          "line": 630,
+          "text": "return cycle_report(DB_PATH)"
+        },
+        {
+          "line": 644,
+          "text": "return risk_report(DB_PATH, path)"
+        },
+        {
+          "line": 648,
+          "text": "raise HTTPException(status_code=400, detail=str(exc))"
+        },
+        {
+          "line": 656,
+          "text": "@app.post(\"/api/protected-changes/request\")"
+        },
+        {
+          "line": 658,
+          "text": "def request_protected_change(body: ProtectedChangeIn):"
+        },
+        {
+          "line": 678,
+          "text": "\"requested_at\": now(),"
+        },
+        {
+          "line": 682,
+          "text": "approval_id = approval("
+        },
+        {
+          "line": 688,
+          "text": "\"Protected Python file change. Explicit approval is required before writing.\","
+        },
+        {
+          "line": 694,
+          "text": "\"status\": \"pending_approval\","
+        },
+        {
+          "line": 696,
+          "text": "\"approval_id\": approval_id,"
+        },
+        {
+          "line": 714,
+          "text": "@app.post(\"/api/protected-changes/{approval_id}/decision\")"
+        },
+        {
+          "line": 716,
+          "text": "def decide_protected_change(approval_id: str, body: ApprovalIn):"
+        },
+        {
+          "line": 728,
+          "text": "\"SELECT * FROM approvals WHERE id=?\","
+        },
+        {
+          "line": 730,
+          "text": "(approval_id,),"
+        },
+        {
+          "line": 738,
+          "text": "raise HTTPException(404, \"Approval not found.\")"
+        },
+        {
+          "line": 744,
+          "text": "raise HTTPException(400, \"This approval is not a protected file change.\")"
+        },
+        {
+          "line": 748,
+          "text": "if row[\"status\"] != \"pending\":"
+        },
+        {
+          "line": 750,
+          "text": "raise HTTPException(409, \"Approval has already been reviewed or processed.\")"
+        },
+        {
+          "line": 760,
+          "text": "\"UPDATE approvals SET status=?, note=? WHERE id=? AND status='pending'\","
+        },
+        {
+          "line": 762,
+          "text": "(\"rejected\", \"Protected file change rejected by user.\", approval_id),"
+        },
+        {
+          "line": 768,
+          "text": "# Reserve the approval before writing to prevent duplicate concurrent execution."
+        },
+        {
+          "line": 773,
+          "text": "authorize_existing_approval("
+        },
+        {
+          "line": 778,
+          "text": "approval_id,"
+        },
+        {
+          "line": 788,
+          "text": "\"UPDATE approvals SET status=?, note=? WHERE id=? AND status='pending'\","
+        },
+        {
+          "line": 790,
+          "text": "(\"executing\", \"Explicit approval received; protected write in progress.\", approval_id),"
+        },
+        {
+          "line": 796,
+          "text": "raise HTTPException(409, \"Approval is no longer pending.\")"
+        },
+        {
+          "line": 803,
+          "text": "# Log only after the approval transaction has closed."
+        },
+        {
+          "line": 805,
+          "text": "event(\"warning\", f\"Protected file change rejected: {approval_id}\")"
+        },
+        {
+          "line": 807,
+          "text": "return {\"status\": \"rejected\", \"execution\": \"not_performed\"}"
+        },
+        {
+          "line": 823,
+          "text": "\"UPDATE approvals SET status=?, note=? WHERE id=?\","
+        },
+        {
+          "line": 825,
+          "text": "(\"failed\", str(exc)[:2000], approval_id),"
+        },
+        {
+          "line": 829,
+          "text": "event(\"error\", f\"Protected file change failed: {approval_id}\")"
+        },
+        {
+          "line": 839,
+          "text": "\"UPDATE approvals SET status=?, note=? WHERE id=?\","
+        },
+        {
+          "line": 841,
+          "text": "(\"executed\", json.dumps(result)[:2000], approval_id),"
+        },
+        {
+          "line": 847,
+          "text": "event(\"info\", f\"Protected file change applied: {approval_id}\")"
+        },
+        {
+          "line": 849,
+          "text": "return {\"status\": \"executed\", \"execution\": result}"
+        },
+        {
+          "line": 861,
+          "text": "return intelligence_report(DB_PATH)"
+        },
+        {
+          "line": 889,
+          "text": "task_id = task("
+        },
+        {
+          "line": 895,
+          "text": "status=\"queued\","
+        },
+        {
+          "line": 905,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 907,
+          "text": "\"task_status\": \"queued\","
+        },
+        {
+          "line": 919,
+          "text": "@app.post(\"/api/tasks/{task_id}/execution-approval\")"
+        },
+        {
+          "line": 921,
+          "text": "def request_project_search_execution_approval(task_id: str):"
+        },
+        {
+          "line": 929,
+          "text": "row = con.execute(\"SELECT * FROM tasks WHERE id=?\", (task_id,)).fetchone()"
+        },
+        {
+          "line": 935,
+          "text": "if row[\"status\"] != \"approved_not_executed\":"
+        },
+        {
+          "line": 937,
+          "text": "raise HTTPException(409, \"Task must first receive manual-work approval.\")"
+        },
+        {
+          "line": 953,
+          "text": "\"SELECT status,payload FROM approvals WHERE action=?\","
+        },
+        {
+          "line": 967,
+          "text": "if p.get(\"task_id\") == task_id and old[\"status\"] in ("
+        },
+        {
+          "line": 979,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 991,
+          "text": "\"INSERT INTO approvals VALUES(?,?,?,?,?,?)\","
+        },
+        {
+          "line": 995,
+          "text": "json.dumps(payload), \"Explicit read-only execution approval required.\")"
+        },
+        {
+          "line": 1003,
+          "text": "(now(), \"warning\", f\"Read-only execution approval requested: {task_id}\")"
+        },
+        {
+          "line": 1007,
+          "text": "return {\"task_id\": task_id, \"approval_id\": aid,"
+        },
+        {
+          "line": 1009,
+          "text": "\"approval_status\": \"pending\", \"execution_performed\": False}"
+        },
+        {
+          "line": 1015,
+          "text": "@app.post(\"/api/project-search-approvals/{approval_id}/decision\")"
+        },
+        {
+          "line": 1017,
+          "text": "def decide_project_search_execution_approval(approval_id: str, body: ApprovalIn):"
+        },
+        {
+          "line": 1025,
+          "text": "row = con.execute(\"SELECT * FROM approvals WHERE id=?\", (approval_id,)).fetchone()"
+        },
+        {
+          "line": 1029,
+          "text": "raise HTTPException(404, \"Approval not found.\")"
+        },
+        {
+          "line": 1033,
+          "text": "raise HTTPException(400, \"Not a project-search execution approval.\")"
+        },
+        {
+          "line": 1035,
+          "text": "if row[\"status\"] != \"pending\":"
+        },
+        {
+          "line": 1037,
+          "text": "raise HTTPException(409, \"Approval already reviewed.\")"
+        },
+        {
+          "line": 1045,
+          "text": "raise HTTPException(422, \"Approval payload invalid.\")"
+        },
+        {
+          "line": 1047,
+          "text": "tid = payload.get(\"task_id\")"
+        },
+        {
+          "line": 1051,
+          "text": "if not taskrow or taskrow[\"status\"] != \"approved_not_executed\":"
+        },
+        {
+          "line": 1083,
+          "text": "\"UPDATE approvals SET status=?,note=? WHERE id=? AND status='pending'\","
+        },
+        {
+          "line": 1085,
+          "text": "(astat, \"Explicit read-only execution decision.\", approval_id))"
+        },
+        {
+          "line": 1089,
+          "text": "\"UPDATE tasks SET status=?,result=? WHERE id=? AND status='approved_not_executed'\","
+        },
+        {
+          "line": 1097,
+          "text": "raise HTTPException(409, \"Concurrent approval change.\")"
+        },
+        {
+          "line": 1105,
+          "text": "return {\"task_id\": tid, \"task_status\": tstat,"
+        },
+        {
+          "line": 1107,
+          "text": "\"approval_status\": astat, \"execution_performed\": False}"
+        },
+        {
+          "line": 1113,
+          "text": "@app.post(\"/api/tasks/{task_id}/execute\")"
+        },
+        {
+          "line": 1115,
+          "text": "def execute_approved_project_search(task_id: str):"
+        },
+        {
+          "line": 1122,
+          "text": "return execute_project_search(DB_PATH, task_id)"
+        },
+        {
+          "line": 1126,
+          "text": "raise HTTPException(exc.status_code, str(exc))"
+        },
+        {
+          "line": 1134,
+          "text": "@app.post('/api/tasks/{task_id}/validate')"
+        },
+        {
+          "line": 1135,
+          "text": "def validate_task_for_governance(task_id: str):"
+        },
+        {
+          "line": 1147,
+          "text": "\"SELECT * FROM tasks WHERE id=?\", (task_id,)"
+        },
+        {
+          "line": 1159,
+          "text": "if row[\"status\"] != \"queued\":"
+        },
+        {
+          "line": 1177,
+          "text": "approval_id = str(uuid.uuid4())"
+        },
+        {
+          "line": 1181,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 1195,
+          "text": "\"UPDATE tasks SET status=?, result=? WHERE id=? AND status='queued'\","
+        },
+        {
+          "line": 1197,
+          "text": "(\"awaiting_approval\", \"Validated; awaiting user approval. Not executed.\", task_id),"
+        },
+        {
+          "line": 1211,
+          "text": "\"INSERT INTO approvals VALUES(?,?,?,?,?,?)\","
+        },
+        {
+          "line": 1215,
+          "text": "approval_id,"
+        },
+        {
+          "line": 1225,
+          "text": "\"Approval authorizes manual work only; no automatic execution.\","
+        },
+        {
+          "line": 1237,
+          "text": "(now(), \"warning\", f\"Task governance approval requested: {task_id}\"),"
+        },
+        {
+          "line": 1245,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 1247,
+          "text": "\"task_status\": \"awaiting_approval\","
+        },
+        {
+          "line": 1249,
+          "text": "\"approval_id\": approval_id,"
+        },
+        {
+          "line": 1251,
+          "text": "\"approval_status\": \"pending\","
+        },
+        {
+          "line": 1261,
+          "text": "@app.post(\"/api/task-approvals/{approval_id}/decision\")"
+        },
+        {
+          "line": 1263,
+          "text": "def decide_task_governance_approval(approval_id: str, body: ApprovalIn):"
+        },
+        {
+          "line": 1265,
+          "text": "from app.task_governance import task_status_after_decision, GovernanceError"
+        },
+        {
+          "line": 1271,
+          "text": "next_status = task_status_after_decision(body.decision)"
+        },
+        {
+          "line": 1283,
+          "text": "\"SELECT * FROM approvals WHERE id=?\", (approval_id,)"
+        },
+        {
+          "line": 1291,
+          "text": "raise HTTPException(404, \"Approval not found.\")"
+        },
+        {
+          "line": 1297,
+          "text": "raise HTTPException(400, \"Not a task governance approval.\")"
+        },
+        {
+          "line": 1301,
+          "text": "if row[\"status\"] != \"pending\":"
+        },
+        {
+          "line": 1303,
+          "text": "raise HTTPException(409, \"Approval has already been reviewed.\")"
+        },
+        {
+          "line": 1313,
+          "text": "raise HTTPException(422, \"Approval payload is invalid.\")"
+        },
+        {
+          "line": 1317,
+          "text": "task_id = payload.get(\"task_id\")"
+        },
+        {
+          "line": 1321,
+          "text": "\"SELECT * FROM tasks WHERE id=?\", (task_id,)"
+        },
+        {
+          "line": 1327,
+          "text": "if not task_row or task_row[\"status\"] != \"awaiting_approval\":"
+        },
+        {
+          "line": 1329,
+          "text": "raise HTTPException(409, \"Task is no longer awaiting approval.\")"
+        },
+        {
+          "line": 1345,
+          "text": "raise HTTPException(409, \"Task plan changed after approval was requested.\")"
+        },
+        {
+          "line": 1349,
+          "text": "approval_status = ("
+        },
+        {
+          "line": 1361,
+          "text": "updated_approval = con.execute("
+        },
+        {
+          "line": 1363,
+          "text": "\"UPDATE approvals SET status=?, note=? WHERE id=? AND status='pending'\","
+        },
+        {
+          "line": 1367,
+          "text": "approval_status,"
+        },
+        {
+          "line": 1371,
+          "text": "approval_id,"
+        },
+        {
+          "line": 1381,
+          "text": "\"UPDATE tasks SET status=?, result=? WHERE id=? AND status='awaiting_approval'\","
+        },
+        {
+          "line": 1385,
+          "text": "next_status,"
+        },
+        {
+          "line": 1389,
+          "text": "if next_status == \"approved_not_executed\""
+        },
+        {
+          "line": 1391,
+          "text": "else \"Task approval rejected; no actions executed.\","
+        },
+        {
+          "line": 1393,
+          "text": "task_id,"
+        },
+        {
+          "line": 1401,
+          "text": "if updated_approval.rowcount != 1 or updated_task.rowcount != 1:"
+        },
+        {
+          "line": 1403,
+          "text": "raise HTTPException(409, \"Concurrent approval change detected.\")"
+        },
+        {
+          "line": 1411,
+          "text": "(now(), \"info\", f\"Task approval reviewed: {task_id} ({next_status})\"),"
+        },
+        {
+          "line": 1419,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 1421,
+          "text": "\"task_status\": next_status,"
+        },
+        {
+          "line": 1423,
+          "text": "\"approval_status\": approval_status,"
+        },
+        {
+          "line": 1431,
+          "text": "@app.post(\"/api/tasks/{task_id}/analysis-execution-approval\")"
+        },
+        {
+          "line": 1432,
+          "text": "def request_project_analysis_execution_approval(task_id: str):"
+        },
+        {
+          "line": 1437,
+          "text": "row = con.execute(\"SELECT * FROM tasks WHERE id=?\", (task_id,)).fetchone()"
+        },
+        {
+          "line": 1440,
+          "text": "if row[\"status\"] != \"approved_not_executed\":"
+        },
+        {
+          "line": 1441,
+          "text": "raise HTTPException(409, \"Task must first receive manual-work approval.\")"
+        },
+        {
+          "line": 1450,
+          "text": "\"SELECT status,payload FROM approvals WHERE action=?\","
+        },
+        {
+          "line": 1458,
+          "text": "if old_payload.get(\"task_id\") == task_id and old[\"status\"] in ("
+        },
+        {
+          "line": 1465,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 1471,
+          "text": "\"INSERT INTO approvals VALUES(?,?,?,?,?,?)\","
+        },
+        {
+          "line": 1473,
+          "text": "json.dumps(payload), \"Explicit read-only project analysis approval required.\")"
+        },
+        {
+          "line": 1477,
+          "text": "(now(), \"warning\", f\"Project analysis approval requested: {task_id}\")"
+        },
+        {
+          "line": 1479,
+          "text": "return {\"task_id\": task_id, \"approval_id\": aid,"
+        },
+        {
+          "line": 1480,
+          "text": "\"approval_status\": \"pending\", \"execution_performed\": False}"
+        },
+        {
+          "line": 1483,
+          "text": "@app.post(\"/api/project-analysis-approvals/{approval_id}/decision\")"
+        },
+        {
+          "line": 1484,
+          "text": "def decide_project_analysis_execution_approval(approval_id: str, body: ApprovalIn):"
+        },
+        {
+          "line": 1490,
+          "text": "row = con.execute(\"SELECT * FROM approvals WHERE id=?\", (approval_id,)).fetchone()"
+        },
+        {
+          "line": 1492,
+          "text": "raise HTTPException(404, \"Approval not found.\")"
+        },
+        {
+          "line": 1494,
+          "text": "raise HTTPException(400, \"Not a project-analysis approval.\")"
+        },
+        {
+          "line": 1495,
+          "text": "if row[\"status\"] != \"pending\":"
+        },
+        {
+          "line": 1496,
+          "text": "raise HTTPException(409, \"Approval already reviewed.\")"
+        },
+        {
+          "line": 1501,
+          "text": "raise HTTPException(422, \"Approval payload invalid.\")"
+        },
+        {
+          "line": 1503,
+          "text": "tid = payload.get(\"task_id\")"
+        },
+        {
+          "line": 1505,
+          "text": "if not taskrow or taskrow[\"status\"] != \"approved_not_executed\":"
+        },
+        {
+          "line": 1519,
+          "text": "approval_status = \"approved_for_read_only_execution\" if yes else \"rejected\""
+        },
+        {
+          "line": 1520,
+          "text": "task_status = \"ready_for_execution\" if yes else \"rejected\""
+        },
+        {
+          "line": 1523,
+          "text": "\"UPDATE approvals SET status=?,note=? WHERE id=? AND status='pending'\","
+        },
+        {
+          "line": 1524,
+          "text": "(approval_status, \"Project analysis approval decision.\", approval_id)"
+        },
+        {
+          "line": 1527,
+          "text": "\"UPDATE tasks SET status=?,result=? WHERE id=? AND status='approved_not_executed'\","
+        },
+        {
+          "line": 1528,
+          "text": "(task_status,"
+        },
+        {
+          "line": 1533,
+          "text": "raise HTTPException(409, \"Concurrent approval change.\")"
+        },
+        {
+          "line": 1536,
+          "text": "(now(), \"info\", f\"Project analysis decision: {tid} ({task_status})\")"
+        },
+        {
+          "line": 1539,
+          "text": "return {\"task_id\": tid, \"task_status\": task_status,"
+        },
+        {
+          "line": 1540,
+          "text": "\"approval_status\": approval_status, \"execution_performed\": False}"
+        },
+        {
+          "line": 1543,
+          "text": "@app.post(\"/api/tasks/{task_id}/execute-analysis\")"
+        },
+        {
+          "line": 1544,
+          "text": "def execute_approved_project_analysis(task_id: str):"
+        },
+        {
+          "line": 1547,
+          "text": "return execute_project_analysis(DB_PATH, task_id)"
+        },
+        {
+          "line": 1549,
+          "text": "raise HTTPException(exc.status_code, str(exc))"
+        },
+        {
+          "line": 1551,
+          "text": "@app.post(\"/api/tasks/{task_id}/testing-execution-approval\")"
+        },
+        {
+          "line": 1552,
+          "text": "def request_testing_execution_approval(task_id: str):"
+        },
+        {
+          "line": 1556,
+          "text": "row = con.execute(\"SELECT * FROM tasks WHERE id=?\", (task_id,)).fetchone()"
+        },
+        {
+          "line": 1559,
+          "text": "if row[\"status\"] != \"approved_not_executed\":"
+        },
+        {
+          "line": 1560,
+          "text": "raise HTTPException(409, \"Manual-work approval required.\")"
+        },
+        {
+          "line": 1568,
+          "text": "\"SELECT status,payload FROM approvals WHERE action=?\","
+        },
+        {
+          "line": 1576,
+          "text": "if p.get(\"task_id\") == task_id and old[\"status\"] in ("
+        },
+        {
+          "line": 1582,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 1587,
+          "text": "con.execute(\"INSERT INTO approvals VALUES(?,?,?,?,?,?)\","
+        },
+        {
+          "line": 1589,
+          "text": "json.dumps(payload), \"Explicit test execution approval required.\"))"
+        },
+        {
+          "line": 1591,
+          "text": "(now(), \"warning\", f\"Testing approval requested: {task_id}\"))"
+        },
+        {
+          "line": 1592,
+          "text": "return {\"task_id\": task_id, \"approval_id\": aid,"
+        },
+        {
+          "line": 1593,
+          "text": "\"approval_status\": \"pending\", \"execution_performed\": False}"
+        },
+        {
+          "line": 1596,
+          "text": "@app.post(\"/api/testing-approvals/{approval_id}/decision\")"
+        },
+        {
+          "line": 1597,
+          "text": "def decide_testing_execution_approval(approval_id: str, body: ApprovalIn):"
+        },
+        {
+          "line": 1602,
+          "text": "row = con.execute(\"SELECT * FROM approvals WHERE id=?\", (approval_id,)).fetchone()"
+        },
+        {
+          "line": 1604,
+          "text": "raise HTTPException(404, \"Approval not found.\")"
+        },
+        {
+          "line": 1606,
+          "text": "raise HTTPException(400, \"Not a testing approval.\")"
+        },
+        {
+          "line": 1607,
+          "text": "if row[\"status\"] != \"pending\":"
+        },
+        {
+          "line": 1608,
+          "text": "raise HTTPException(409, \"Approval already reviewed.\")"
+        },
+        {
+          "line": 1612,
+          "text": "raise HTTPException(422, \"Approval payload invalid.\")"
+        },
+        {
+          "line": 1613,
+          "text": "tid = payload.get(\"task_id\")"
+        },
+        {
+          "line": 1615,
+          "text": "if not taskrow or taskrow[\"status\"] != \"approved_not_executed\":"
+        },
+        {
+          "line": 1629,
+          "text": "a = con.execute(\"UPDATE approvals SET status=?,note=? WHERE id=? AND status='pending'\","
+        },
+        {
+          "line": 1630,
+          "text": "(ast, \"Testing execution decision.\", approval_id))"
+        },
+        {
+          "line": 1631,
+          "text": "t = con.execute(\"UPDATE tasks SET status=?,result=? WHERE id=? AND status='approved_not_executed'\","
+        },
+        {
+          "line": 1634,
+          "text": "raise HTTPException(409, \"Concurrent approval change.\")"
+        },
+        {
+          "line": 1637,
+          "text": "return {\"task_id\": tid, \"task_status\": tst,"
+        },
+        {
+          "line": 1638,
+          "text": "\"approval_status\": ast, \"execution_performed\": False}"
+        },
+        {
+          "line": 1641,
+          "text": "@app.post(\"/api/tasks/{task_id}/execute-tests\")"
+        },
+        {
+          "line": 1642,
+          "text": "def execute_approved_tests(task_id: str):"
+        },
+        {
+          "line": 1645,
+          "text": "return execute_testing_task(DB_PATH, task_id)"
+        },
+        {
+          "line": 1647,
+          "text": "raise HTTPException(exc.status_code, str(exc))"
+        },
+        {
+          "line": 1649,
+          "text": "@app.post(\"/api/tasks/{task_id}/file-change-execution-approval\")"
+        },
+        {
+          "line": 1650,
+          "text": "def request_file_change_execution_approval(task_id: str, body: dict):"
+        },
+        {
+          "line": 1654,
+          "text": "protected_id = body.get(\"protected_change_approval_id\")"
+        },
+        {
+          "line": 1657,
+          "text": "raise HTTPException(400, \"protected_change_approval_id is required.\")"
+        },
+        {
+          "line": 1661,
+          "text": "\"SELECT * FROM tasks WHERE id=?\", (task_id,)"
+        },
+        {
+          "line": 1667,
+          "text": "if taskrow[\"status\"] != \"approved_not_executed\":"
+        },
+        {
+          "line": 1668,
+          "text": "raise HTTPException(409, \"Manual task approval is required.\")"
+        },
+        {
+          "line": 1679,
+          "text": "\"SELECT * FROM approvals WHERE id=?\", (protected_id,)"
+        },
+        {
+          "line": 1683,
+          "text": "raise HTTPException(404, \"Protected change approval not found.\")"
+        },
+        {
+          "line": 1685,
+          "text": "if protected[\"status\"] != \"pending\":"
+        },
+        {
+          "line": 1700,
+          "text": "\"SELECT status,payload FROM approvals WHERE action=?\","
+        },
+        {
+          "line": 1711,
+          "text": "old_payload.get(\"task_id\") == task_id"
+        },
+        {
+          "line": 1712,
+          "text": "and old[\"status\"] in ("
+        },
+        {
+          "line": 1718,
+          "text": "raise HTTPException(409, \"File-change execution approval already exists.\")"
+        },
+        {
+          "line": 1723,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 1727,
+          "text": "\"protected_change_approval_id\": protected_id,"
+        },
+        {
+          "line": 1734,
+          "text": "\"INSERT INTO approvals VALUES(?,?,?,?,?,?)\","
+        },
+        {
+          "line": 1739,
+          "text": "\"Explicit protected file-change execution approval required.\","
+        },
+        {
+          "line": 1745,
+          "text": "(now(), \"warning\", f\"File-change execution approval requested: {task_id}\"),"
+        },
+        {
+          "line": 1749,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 1750,
+          "text": "\"approval_id\": aid,"
+        },
+        {
+          "line": 1751,
+          "text": "\"approval_status\": \"pending\","
+        },
+        {
+          "line": 1756,
+          "text": "@app.post(\"/api/file-change-approvals/{approval_id}/decision\")"
+        },
+        {
+          "line": 1757,
+          "text": "def decide_file_change_execution_approval(approval_id: str, body: ApprovalIn):"
+        },
+        {
+          "line": 1765,
+          "text": "raise HTTPException(400, \"Invalid file-change approval decision.\")"
+        },
+        {
+          "line": 1769,
+          "text": "\"SELECT * FROM approvals WHERE id=?\", (approval_id,)"
+        },
+        {
+          "line": 1773,
+          "text": "raise HTTPException(404, \"Approval not found.\")"
+        },
+        {
+          "line": 1776,
+          "text": "raise HTTPException(400, \"Not a file-change execution approval.\")"
+        },
+        {
+          "line": 1778,
+          "text": "if row[\"status\"] != \"pending\":"
+        },
+        {
+          "line": 1779,
+          "text": "raise HTTPException(409, \"Approval already reviewed.\")"
+        },
+        {
+          "line": 1784,
+          "text": "raise HTTPException(422, \"Approval payload invalid.\")"
+        },
+        {
+          "line": 1786,
+          "text": "task_id = payload.get(\"task_id\")"
+        },
+        {
+          "line": 1789,
+          "text": "\"SELECT * FROM tasks WHERE id=?\", (task_id,)"
+        },
+        {
+          "line": 1792,
+          "text": "if not taskrow or taskrow[\"status\"] != \"approved_not_executed\":"
+        },
+        {
+          "line": 1811,
+          "text": "\"SELECT * FROM approvals WHERE id=?\","
+        },
+        {
+          "line": 1812,
+          "text": "(payload.get(\"protected_change_approval_id\"),),"
+        },
+        {
+          "line": 1815,
+          "text": "if not protected or protected[\"status\"] != \"pending\":"
+        },
+        {
+          "line": 1827,
+          "text": "approval_status = ("
+        },
+        {
+          "line": 1830,
+          "text": "task_status = \"ready_for_execution\" if approved else \"rejected\""
+        },
+        {
+          "line": 1832,
+          "text": "updated_approval = con.execute("
+        },
+        {
+          "line": 1833,
+          "text": "\"\"\"UPDATE approvals SET status=?,note=?"
+        },
+        {
+          "line": 1834,
+          "text": "WHERE id=? AND status='pending'\"\"\","
+        },
+        {
+          "line": 1836,
+          "text": "approval_status,"
+        },
+        {
+          "line": 1838,
+          "text": "approval_id,"
+        },
+        {
+          "line": 1843,
+          "text": "\"\"\"UPDATE tasks SET status=?,result=?"
+        },
+        {
+          "line": 1844,
+          "text": "WHERE id=? AND status='approved_not_executed'\"\"\","
+        },
+        {
+          "line": 1846,
+          "text": "task_status,"
+        },
+        {
+          "line": 1849,
+          "text": "task_id,"
+        },
+        {
+          "line": 1853,
+          "text": "if updated_approval.rowcount != 1 or updated_task.rowcount != 1:"
+        },
+        {
+          "line": 1854,
+          "text": "raise HTTPException(409, \"Concurrent approval change.\")"
+        },
+        {
+          "line": 1858,
+          "text": "\"\"\"UPDATE approvals SET status=?,note=?"
+        },
+        {
+          "line": 1859,
+          "text": "WHERE id=? AND status='pending'\"\"\","
+        },
+        {
+          "line": 1863,
+          "text": "payload[\"protected_change_approval_id\"],"
+        },
+        {
+          "line": 1869,
+          "text": "(now(), \"info\", f\"File-change execution decision: {task_id} ({task_status})\"),"
+        },
+        {
+          "line": 1873,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 1874,
+          "text": "\"task_status\": task_status,"
+        },
+        {
+          "line": 1875,
+          "text": "\"approval_status\": approval_status,"
+        },
+        {
+          "line": 1880,
+          "text": "@app.post(\"/api/tasks/{task_id}/execute-file-change\")"
+        },
+        {
+          "line": 1881,
+          "text": "def execute_approved_file_change(task_id: str):"
+        },
+        {
+          "line": 1886,
+          "text": "return execute_file_change_task(DB_PATH, task_id)"
+        },
+        {
+          "line": 1888,
+          "text": "raise HTTPException(exc.status_code, str(exc))"
+        }
+      ]
+    },
+    "app/local_auth.py": {
+      "sha256": "f7c86d200688dbc96279d7cb9d9395d8e9222b4c71048f0ba86409868dbe7071",
+      "line_count": 232,
+      "definitions": [
+        {
+          "name": "_connect",
+          "kind": "FunctionDef",
+          "line": 18,
+          "signature": "def _connect(db_path):",
+          "decorators": [
+            "contextmanager"
+          ]
+        },
+        {
+          "name": "_hash_password",
+          "kind": "FunctionDef",
+          "line": 27,
+          "signature": "def _hash_password(password, salt):",
+          "decorators": []
+        },
+        {
+          "name": "_token_hash",
+          "kind": "FunctionDef",
+          "line": 32,
+          "signature": "def _token_hash(token):",
+          "decorators": []
+        },
+        {
+          "name": "init_auth",
+          "kind": "FunctionDef",
+          "line": 35,
+          "signature": "def init_auth(db_path, key_path):",
+          "decorators": []
+        },
+        {
+          "name": "auth_status",
+          "kind": "FunctionDef",
+          "line": 74,
+          "signature": "def auth_status(db_path, key_path):",
+          "decorators": []
+        },
+        {
+          "name": "setup_account",
+          "kind": "FunctionDef",
+          "line": 84,
+          "signature": "def setup_account(db_path, key_path, setup_key, password):",
+          "decorators": []
+        },
+        {
+          "name": "create_session",
+          "kind": "FunctionDef",
+          "line": 108,
+          "signature": "def create_session(db_path, password, client_key=\"local\"):",
+          "decorators": []
+        },
+        {
+          "name": "verify_session",
+          "kind": "FunctionDef",
+          "line": 170,
+          "signature": "def verify_session(db_path, token):",
+          "decorators": []
+        },
+        {
+          "name": "revoke_session",
+          "kind": "FunctionDef",
+          "line": 184,
+          "signature": "def revoke_session(db_path, token):",
+          "decorators": []
+        },
+        {
+          "name": "cookie_token",
+          "kind": "FunctionDef",
+          "line": 192,
+          "signature": "def cookie_token(headers):",
+          "decorators": []
+        },
+        {
+          "name": "LocalAuthenticationMiddleware",
+          "kind": "ClassDef",
+          "line": 202,
+          "signature": "class LocalAuthenticationMiddleware:",
+          "decorators": []
+        },
+        {
+          "name": "__init__",
+          "kind": "FunctionDef",
+          "line": 209,
+          "signature": "def __init__(self, app, db_path):",
+          "decorators": []
+        },
+        {
+          "name": "__call__",
+          "kind": "AsyncFunctionDef",
+          "line": 213,
+          "signature": "async def __call__(self, scope, receive, send):",
+          "decorators": []
+        }
+      ],
+      "relevant_lines": [
+        {
+          "line": 6,
+          "text": "import sqlite3"
+        },
+        {
+          "line": 18,
+          "text": "def _connect(db_path):"
+        },
+        {
+          "line": 19,
+          "text": "con = sqlite3.connect(str(db_path), timeout=10)"
+        },
+        {
+          "line": 20,
+          "text": "con.row_factory = sqlite3.Row"
+        },
+        {
+          "line": 35,
+          "text": "def init_auth(db_path, key_path):"
+        },
+        {
+          "line": 38,
+          "text": "with _connect(db_path) as con:"
+        },
+        {
+          "line": 40,
+          "text": "CREATE TABLE IF NOT EXISTS auth_users("
+        },
+        {
+          "line": 48,
+          "text": "CREATE TABLE IF NOT EXISTS auth_sessions("
+        },
+        {
+          "line": 56,
+          "text": "CREATE INDEX IF NOT EXISTS idx_auth_sessions_expiry"
+        },
+        {
+          "line": 60,
+          "text": "CREATE TABLE IF NOT EXISTS auth_login_attempts("
+        },
+        {
+          "line": 74,
+          "text": "def auth_status(db_path, key_path):"
+        },
+        {
+          "line": 75,
+          "text": "with _connect(db_path) as con:"
+        },
+        {
+          "line": 84,
+          "text": "def setup_account(db_path, key_path, setup_key, password):"
+        },
+        {
+          "line": 95,
+          "text": "with _connect(db_path) as con:"
+        },
+        {
+          "line": 108,
+          "text": "def create_session(db_path, password, client_key=\"local\"):"
+        },
+        {
+          "line": 114,
+          "text": "with _connect(db_path) as con:"
+        },
+        {
+          "line": 170,
+          "text": "def verify_session(db_path, token):"
+        },
+        {
+          "line": 174,
+          "text": "with _connect(db_path) as con:"
+        },
+        {
+          "line": 184,
+          "text": "def revoke_session(db_path, token):"
+        },
+        {
+          "line": 186,
+          "text": "with _connect(db_path) as con:"
+        },
+        {
+          "line": 202,
+          "text": "class LocalAuthenticationMiddleware:"
+        },
+        {
+          "line": 204,
+          "text": "\"/api/auth/status\","
+        },
+        {
+          "line": 209,
+          "text": "def __init__(self, app, db_path):"
+        },
+        {
+          "line": 211,
+          "text": "self.db_path = db_path"
+        },
+        {
+          "line": 225,
+          "text": "if not verify_session(self.db_path, token):"
+        },
+        {
+          "line": 228,
+          "text": "status_code=401,"
+        }
+      ]
+    },
+    "app/local_security.py": {
+      "sha256": "5a68de7bf0814f502732593ba2ea5e0b4d19a0e8fee293318f285d24e227f5e8",
+      "line_count": 60,
+      "definitions": [
+        {
+          "name": "_loopback_host",
+          "kind": "FunctionDef",
+          "line": 7,
+          "signature": "def _loopback_host(value):",
+          "decorators": []
+        },
+        {
+          "name": "LocalBrowserSecurityMiddleware",
+          "kind": "ClassDef",
+          "line": 18,
+          "signature": "class LocalBrowserSecurityMiddleware:",
+          "decorators": []
+        },
+        {
+          "name": "__init__",
+          "kind": "FunctionDef",
+          "line": 19,
+          "signature": "def __init__(self, app):",
+          "decorators": []
+        },
+        {
+          "name": "__call__",
+          "kind": "AsyncFunctionDef",
+          "line": 22,
+          "signature": "async def __call__(self, scope, receive, send):",
+          "decorators": []
+        },
+        {
+          "name": "reject",
+          "kind": "AsyncFunctionDef",
+          "line": 33,
+          "signature": "async def reject():",
+          "decorators": []
+        }
+      ],
+      "relevant_lines": [
+        {
+          "line": 18,
+          "text": "class LocalBrowserSecurityMiddleware:"
+        },
+        {
+          "line": 36,
+          "text": "status_code=403,"
+        },
+        {
+          "line": 57,
+          "text": "if headers.get(\"x-jarvis-request\") != \"1\":"
+        }
+      ]
+    },
+    "app/protected_change_service.py": {
+      "sha256": "f983e0946ae2d6673f0e07fdb0566cc084f87053e92804452434d2d9871568b3",
+      "line_count": 334,
+      "definitions": [
+        {
+          "name": "_run_regressions",
+          "kind": "FunctionDef",
+          "line": 35,
+          "signature": "def _run_regressions(relative_path: str, project_root: Path) -> dict:",
+          "decorators": []
+        },
+        {
+          "name": "_path_lock",
+          "kind": "FunctionDef",
+          "line": 73,
+          "signature": "def _path_lock(relative_path: str):",
+          "decorators": []
+        },
+        {
+          "name": "_audit",
+          "kind": "FunctionDef",
+          "line": 78,
+          "signature": "def _audit(protection_manager, record: dict) -> str | None:",
+          "decorators": []
+        },
+        {
+          "name": "_target",
+          "kind": "FunctionDef",
+          "line": 93,
+          "signature": "def _target(relative_path: str, protection_manager=manager) -> tuple[Path, str]:",
+          "decorators": []
+        },
+        {
+          "name": "ProtectedChangeError",
+          "kind": "ClassDef",
+          "line": 127,
+          "signature": "class ProtectedChangeError(Exception):",
+          "decorators": []
+        },
+        {
+          "name": "inspect_target",
+          "kind": "FunctionDef",
+          "line": 131,
+          "signature": "def inspect_target(relative_path: str, protection_manager=manager) -> dict:",
+          "decorators": []
+        },
+        {
+          "name": "execute_approved_change",
+          "kind": "FunctionDef",
+          "line": 141,
+          "signature": "def execute_approved_change(payload: dict, protection_manager=manager) -> dict:",
+          "decorators": []
+        }
+      ],
+      "relevant_lines": [
+        {
+          "line": 40,
+          "text": "\"status\": \"skipped\","
+        },
+        {
+          "line": 67,
+          "text": "\"status\": \"passed\","
+        },
+        {
+          "line": 78,
+          "text": "def _audit(protection_manager, record: dict) -> str | None:"
+        },
+        {
+          "line": 81,
+          "text": "return \"Protection manager does not expose its audit recorder.\""
+        },
+        {
+          "line": 176,
+          "text": "\"File changed after approval was requested. Create a new request.\""
+        },
+        {
+          "line": 195,
+          "text": "audit_error = _audit(protection_manager, {"
+        },
+        {
+          "line": 210,
+          "text": "if audit_error:"
+        },
+        {
+          "line": 211,
+          "text": "detail += f\" Audit recording failed: {audit_error}\""
+        },
+        {
+          "line": 236,
+          "text": "audit_error = _audit(protection_manager, {"
+        },
+        {
+          "line": 247,
+          "text": "if audit_error:"
+        },
+        {
+          "line": 249,
+          "text": "f\"Validation passed, but audit recording failed: {audit_error}\""
+        },
+        {
+          "line": 253,
+          "text": "\"status\": \"applied\","
+        },
+        {
+          "line": 263,
+          "text": "\"audit_recorded\": True,"
+        },
+        {
+          "line": 304,
+          "text": "audit_error = _audit(protection_manager, {"
+        },
+        {
+          "line": 329,
+          "text": "if audit_error:"
+        },
+        {
+          "line": 330,
+          "text": "message += f\" Audit recording failed: {audit_error}\""
+        }
+      ]
+    },
+    "app/task_executor.py": {
+      "sha256": "832ed38ed20a35897adfaeef5403b71689d75e64489e4378c09bc6a2b87a565a",
+      "line_count": 114,
+      "definitions": [
+        {
+          "name": "TaskExecutionError",
+          "kind": "ClassDef",
+          "line": 8,
+          "signature": "class TaskExecutionError(Exception):",
+          "decorators": []
+        },
+        {
+          "name": "execute_project_search",
+          "kind": "FunctionDef",
+          "line": 13,
+          "signature": "def execute_project_search(db_path, task_id, search_fn=None):",
+          "decorators": []
+        },
+        {
+          "name": "__init__",
+          "kind": "FunctionDef",
+          "line": 9,
+          "signature": "def __init__(self, status_code, message):",
+          "decorators": []
+        }
+      ],
+      "relevant_lines": [
+        {
+          "line": 4,
+          "text": "import sqlite3"
+        },
+        {
+          "line": 9,
+          "text": "def __init__(self, status_code, message):"
+        },
+        {
+          "line": 11,
+          "text": "self.status_code = status_code"
+        },
+        {
+          "line": 13,
+          "text": "def execute_project_search(db_path, task_id, search_fn=None):"
+        },
+        {
+          "line": 18,
+          "text": "con = sqlite3.connect(str(db_path), timeout=15)"
+        },
+        {
+          "line": 19,
+          "text": "con.row_factory = sqlite3.Row"
+        },
+        {
+          "line": 22,
+          "text": "task = con.execute(\"SELECT * FROM tasks WHERE id=?\", (task_id,)).fetchone()"
+        },
+        {
+          "line": 25,
+          "text": "if task[\"status\"] != \"ready_for_execution\":"
+        },
+        {
+          "line": 40,
+          "text": "approvals = con.execute("
+        },
+        {
+          "line": 41,
+          "text": "\"SELECT * FROM approvals WHERE action=?\","
+        },
+        {
+          "line": 44,
+          "text": "approval = None"
+        },
+        {
+          "line": 45,
+          "text": "for item in approvals:"
+        },
+        {
+          "line": 50,
+          "text": "if p.get(\"task_id\") == task_id:"
+        },
+        {
+          "line": 51,
+          "text": "approval = item"
+        },
+        {
+          "line": 53,
+          "text": "if approval is None or approval[\"status\"] != \"approved_for_read_only_execution\":"
+        },
+        {
+          "line": 54,
+          "text": "raise TaskExecutionError(403, \"Explicit read-only execution approval required.\")"
+        },
+        {
+          "line": 55,
+          "text": "payload = json.loads(approval[\"payload\"])"
+        },
+        {
+          "line": 57,
+          "text": "raise TaskExecutionError(409, \"Approval does not match the current plan.\")"
+        },
+        {
+          "line": 58,
+          "text": "query = plan.get(\"request\") or plan.get(\"title\") or \"\""
+        },
+        {
+          "line": 63,
+          "text": "from app.permission_engine import authorize_existing_approval"
+        },
+        {
+          "line": 64,
+          "text": "authorize_existing_approval("
+        },
+        {
+          "line": 66,
+          "text": "approval[\"id\"], \"project_search_execution_authorization\","
+        },
+        {
+          "line": 68,
+          "text": "{\"task_id\": task_id, \"plan_sha256\": digest,"
+        },
+        {
+          "line": 72,
+          "text": "\"UPDATE tasks SET status='executing',result=? WHERE id=? AND status='ready_for_execution'\","
+        },
+        {
+          "line": 73,
+          "text": "(\"Read-only search claimed.\", task_id))"
+        },
+        {
+          "line": 77,
+          "text": "\"UPDATE approvals SET status='consumed',note=? WHERE id=? AND status='approved_for_read_only_execution'\","
+        },
+        {
+          "line": 78,
+          "text": "(\"Consumed by one read-only search.\", approval[\"id\"]))"
+        },
+        {
+          "line": 80,
+          "text": "raise TaskExecutionError(409, \"Approval already consumed.\")"
+        },
+        {
+          "line": 89,
+          "text": "result = search_fn(db_path, query.strip())"
+        },
+        {
+          "line": 91,
+          "text": "\"task_id\": task_id, \"status\": \"completed\","
+        },
+        {
+          "line": 98,
+          "text": "status = \"completed\""
+        },
+        {
+          "line": 101,
+          "text": "\"task_id\": task_id, \"status\": \"failed\","
+        },
+        {
+          "line": 106,
+          "text": "status = \"failed\""
+        },
+        {
+          "line": 109,
+          "text": "with closing(sqlite3.connect(str(db_path), timeout=15)) as out:"
+        },
+        {
+          "line": 111,
+          "text": "\"UPDATE tasks SET status=?,result=? WHERE id=? AND status='executing'\","
+        },
+        {
+          "line": 112,
+          "text": "(status, stored, task_id))"
+        }
+      ]
+    },
+    "app/project_analysis_executor.py": {
+      "sha256": "60ff26d8637250c8bffc72d0104d916b9285da1830f82536867a2f29057c36be",
+      "line_count": 167,
+      "definitions": [
+        {
+          "name": "ProjectAnalysisError",
+          "kind": "ClassDef",
+          "line": 9,
+          "signature": "class ProjectAnalysisError(Exception):",
+          "decorators": []
+        },
+        {
+          "name": "execute_project_analysis",
+          "kind": "FunctionDef",
+          "line": 15,
+          "signature": "def execute_project_analysis(db_path, task_id, report_fn=None):",
+          "decorators": []
+        },
+        {
+          "name": "__init__",
+          "kind": "FunctionDef",
+          "line": 10,
+          "signature": "def __init__(self, status_code: int, message: str):",
+          "decorators": []
+        }
+      ],
+      "relevant_lines": [
+        {
+          "line": 5,
+          "text": "import sqlite3"
+        },
+        {
+          "line": 10,
+          "text": "def __init__(self, status_code: int, message: str):"
+        },
+        {
+          "line": 12,
+          "text": "self.status_code = status_code"
+        },
+        {
+          "line": 15,
+          "text": "def execute_project_analysis(db_path, task_id, report_fn=None):"
+        },
+        {
+          "line": 20,
+          "text": "con = sqlite3.connect(str(db_path), timeout=15)"
+        },
+        {
+          "line": 21,
+          "text": "con.row_factory = sqlite3.Row"
+        },
+        {
+          "line": 25,
+          "text": "\"SELECT * FROM tasks WHERE id=?\", (task_id,)"
+        },
+        {
+          "line": 30,
+          "text": "if task[\"status\"] != \"ready_for_execution\":"
+        },
+        {
+          "line": 43,
+          "text": "approvals = con.execute("
+        },
+        {
+          "line": 44,
+          "text": "\"SELECT * FROM approvals WHERE action=?\","
+        },
+        {
+          "line": 48,
+          "text": "approval = None"
+        },
+        {
+          "line": 49,
+          "text": "for item in approvals:"
+        },
+        {
+          "line": 54,
+          "text": "if payload.get(\"task_id\") == task_id:"
+        },
+        {
+          "line": 55,
+          "text": "approval = item"
+        },
+        {
+          "line": 58,
+          "text": "if approval is None or approval[\"status\"] != \"approved_for_read_only_execution\":"
+        },
+        {
+          "line": 59,
+          "text": "raise ProjectAnalysisError(403, \"Explicit read-only analysis approval required.\")"
+        },
+        {
+          "line": 61,
+          "text": "payload = json.loads(approval[\"payload\"])"
+        },
+        {
+          "line": 64,
+          "text": "raise ProjectAnalysisError(409, \"Approval does not match the current plan.\")"
+        },
+        {
+          "line": 67,
+          "text": "from app.permission_engine import authorize_existing_approval"
+        },
+        {
+          "line": 68,
+          "text": "authorize_existing_approval("
+        },
+        {
+          "line": 70,
+          "text": "approval[\"id\"], \"project_analysis_execution_authorization\","
+        },
+        {
+          "line": 72,
+          "text": "{\"task_id\": task_id, \"plan_sha256\": plan_hash,"
+        },
+        {
+          "line": 76,
+          "text": "\"UPDATE tasks SET status='executing',result=? \""
+        },
+        {
+          "line": 77,
+          "text": "\"WHERE id=? AND status='ready_for_execution'\","
+        },
+        {
+          "line": 78,
+          "text": "(\"Read-only project analysis claimed.\", task_id)"
+        },
+        {
+          "line": 84,
+          "text": "\"UPDATE approvals SET status='consumed',note=? \""
+        },
+        {
+          "line": 85,
+          "text": "\"WHERE id=? AND status='approved_for_read_only_execution'\","
+        },
+        {
+          "line": 86,
+          "text": "(\"Consumed by one read-only project analysis.\", approval[\"id\"])"
+        },
+        {
+          "line": 89,
+          "text": "raise ProjectAnalysisError(409, \"Approval already consumed.\")"
+        },
+        {
+          "line": 98,
+          "text": "report = report_fn(db_path)"
+        },
+        {
+          "line": 107,
+          "text": "\"status\": report.get(\"status\", \"ready\"),"
+        },
+        {
+          "line": 112,
+          "text": "for key in (\"status\", \"active_file_count\", \"active_import_records\","
+        },
+        {
+          "line": 118,
+          "text": "for key in (\"status\", \"node_count\", \"edge_count\", \"confidence\")"
+        },
+        {
+          "line": 123,
+          "text": "for key in (\"status\", \"cycle_count\", \"confidence\")"
+        },
+        {
+          "line": 131,
+          "text": "report = {\"status\": \"compact_report\", \"detail_omitted\": True}"
+        },
+        {
+          "line": 133,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 134,
+          "text": "\"status\": \"completed\","
+        },
+        {
+          "line": 144,
+          "text": "status = \"completed\""
+        },
+        {
+          "line": 147,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 148,
+          "text": "\"status\": \"failed\","
+        },
+        {
+          "line": 156,
+          "text": "status = \"failed\""
+        },
+        {
+          "line": 159,
+          "text": "with closing(sqlite3.connect(str(db_path), timeout=15)) as out:"
+        },
+        {
+          "line": 161,
+          "text": "\"UPDATE tasks SET status=?,result=? WHERE id=? AND status='executing'\","
+        },
+        {
+          "line": 162,
+          "text": "(status, stored, task_id)"
+        }
+      ]
+    },
+    "app/testing_executor.py": {
+      "sha256": "cd030919cf3090f4054e4a3cae8e51bc936a21145fae2a9c7bc6c8749629c752",
+      "line_count": 160,
+      "definitions": [
+        {
+          "name": "TestingExecutionError",
+          "kind": "ClassDef",
+          "line": 10,
+          "signature": "class TestingExecutionError(Exception):",
+          "decorators": []
+        },
+        {
+          "name": "_root",
+          "kind": "FunctionDef",
+          "line": 30,
+          "signature": "def _root(db_path):",
+          "decorators": []
+        },
+        {
+          "name": "execute_testing",
+          "kind": "FunctionDef",
+          "line": 36,
+          "signature": "def execute_testing(db_path, task_id, runner=None):",
+          "decorators": []
+        },
+        {
+          "name": "__init__",
+          "kind": "FunctionDef",
+          "line": 11,
+          "signature": "def __init__(self, status_code, message):",
+          "decorators": []
+        }
+      ],
+      "relevant_lines": [
+        {
+          "line": 4,
+          "text": "import sqlite3"
+        },
+        {
+          "line": 11,
+          "text": "def __init__(self, status_code, message):"
+        },
+        {
+          "line": 13,
+          "text": "self.status_code = status_code"
+        },
+        {
+          "line": 30,
+          "text": "def _root(db_path):"
+        },
+        {
+          "line": 31,
+          "text": "root = Path(db_path).resolve().parent"
+        },
+        {
+          "line": 36,
+          "text": "def execute_testing(db_path, task_id, runner=None):"
+        },
+        {
+          "line": 37,
+          "text": "root = _root(db_path)"
+        },
+        {
+          "line": 50,
+          "text": "con = sqlite3.connect(str(db_path), timeout=15)"
+        },
+        {
+          "line": 51,
+          "text": "con.row_factory = sqlite3.Row"
+        },
+        {
+          "line": 54,
+          "text": "task = con.execute(\"SELECT * FROM tasks WHERE id=?\", (task_id,)).fetchone()"
+        },
+        {
+          "line": 57,
+          "text": "if task[\"status\"] != \"ready_for_execution\":"
+        },
+        {
+          "line": 69,
+          "text": "rows = con.execute(\"SELECT * FROM approvals WHERE action=?\", (ACTION,)).fetchall()"
+        },
+        {
+          "line": 70,
+          "text": "approval = None"
+        },
+        {
+          "line": 76,
+          "text": "if payload.get(\"task_id\") == task_id:"
+        },
+        {
+          "line": 77,
+          "text": "approval = item"
+        },
+        {
+          "line": 80,
+          "text": "if approval is None or approval[\"status\"] != APPROVED:"
+        },
+        {
+          "line": 81,
+          "text": "raise TestingExecutionError(403, \"Explicit test approval required.\")"
+        },
+        {
+          "line": 82,
+          "text": "payload = json.loads(approval[\"payload\"])"
+        },
+        {
+          "line": 86,
+          "text": "raise TestingExecutionError(409, \"Approval does not match plan.\")"
+        },
+        {
+          "line": 89,
+          "text": "from app.permission_engine import authorize_existing_approval"
+        },
+        {
+          "line": 90,
+          "text": "authorize_existing_approval("
+        },
+        {
+          "line": 92,
+          "text": "approval[\"id\"], ACTION, APPROVED,"
+        },
+        {
+          "line": 93,
+          "text": "{\"task_id\": task_id, \"plan_sha256\": digest,"
+        },
+        {
+          "line": 98,
+          "text": "\"UPDATE tasks SET status='executing',result=? WHERE id=? AND status='ready_for_execution'\","
+        },
+        {
+          "line": 99,
+          "text": "(\"Approved tests claimed.\", task_id))"
+        },
+        {
+          "line": 103,
+          "text": "\"UPDATE approvals SET status='consumed',note=? WHERE id=? AND status=?\","
+        },
+        {
+          "line": 104,
+          "text": "(\"Consumed by approved test execution.\", approval[\"id\"], APPROVED))"
+        },
+        {
+          "line": 106,
+          "text": "raise TestingExecutionError(409, \"Approval already consumed.\")"
+        },
+        {
+          "line": 120,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 121,
+          "text": "\"status\": \"completed\" if code == 0 else \"failed\","
+        },
+        {
+          "line": 134,
+          "text": "\"task_id\": task_id, \"status\": \"failed\", \"category\": \"testing\","
+        },
+        {
+          "line": 145,
+          "text": "\"task_id\": task_id, \"status\": \"failed\", \"category\": \"testing\","
+        },
+        {
+          "line": 153,
+          "text": "with closing(sqlite3.connect(str(db_path), timeout=15)) as out:"
+        },
+        {
+          "line": 155,
+          "text": "\"UPDATE tasks SET status=?,result=? WHERE id=? AND status='executing'\","
+        },
+        {
+          "line": 156,
+          "text": "(response[\"status\"], stored, task_id))"
+        }
+      ]
+    },
+    "app/file_change_executor.py": {
+      "sha256": "05f1d51a800fd356ee3ded44220cd56d95a995af807751728431d9e847331629",
+      "line_count": 277,
+      "definitions": [
+        {
+          "name": "FileChangeExecutionError",
+          "kind": "ClassDef",
+          "line": 11,
+          "signature": "class FileChangeExecutionError(Exception):",
+          "decorators": []
+        },
+        {
+          "name": "execute_file_change",
+          "kind": "FunctionDef",
+          "line": 21,
+          "signature": "def execute_file_change(db_path, task_id, protection_manager=None,",
+          "decorators": []
+        },
+        {
+          "name": "__init__",
+          "kind": "FunctionDef",
+          "line": 12,
+          "signature": "def __init__(self, status_code, message):",
+          "decorators": []
+        }
+      ],
+      "relevant_lines": [
+        {
+          "line": 5,
+          "text": "import sqlite3"
+        },
+        {
+          "line": 12,
+          "text": "def __init__(self, status_code, message):"
+        },
+        {
+          "line": 14,
+          "text": "self.status_code = status_code"
+        },
+        {
+          "line": 21,
+          "text": "def execute_file_change(db_path, task_id, protection_manager=None,"
+        },
+        {
+          "line": 26,
+          "text": "with closing(sqlite3.connect(str(db_path), timeout=20)) as con:"
+        },
+        {
+          "line": 27,
+          "text": "con.row_factory = sqlite3.Row"
+        },
+        {
+          "line": 33,
+          "text": "\"SELECT * FROM tasks WHERE id=?\", (task_id,)"
+        },
+        {
+          "line": 39,
+          "text": "if task[\"status\"] != \"ready_for_execution\":"
+        },
+        {
+          "line": 59,
+          "text": "\"SELECT * FROM approvals WHERE action=?\", (ACTION,)"
+        },
+        {
+          "line": 62,
+          "text": "task_approval = None"
+        },
+        {
+          "line": 70,
+          "text": "if data.get(\"task_id\") == task_id:"
+        },
+        {
+          "line": 71,
+          "text": "task_approval = row"
+        },
+        {
+          "line": 74,
+          "text": "if task_approval is None or task_approval[\"status\"] != APPROVED:"
+        },
+        {
+          "line": 76,
+          "text": "403, \"Explicit file-change execution approval required.\""
+        },
+        {
+          "line": 79,
+          "text": "approval_data = json.loads(task_approval[\"payload\"])"
+        },
+        {
+          "line": 81,
+          "text": "if approval_data.get(\"plan_sha256\") != plan_hash:"
+        },
+        {
+          "line": 86,
+          "text": "protected_id = approval_data.get("
+        },
+        {
+          "line": 87,
+          "text": "\"protected_change_approval_id\""
+        },
+        {
+          "line": 92,
+          "text": "422, \"Protected change approval reference missing.\""
+        },
+        {
+          "line": 96,
+          "text": "\"SELECT * FROM approvals WHERE id=?\", (protected_id,)"
+        },
+        {
+          "line": 101,
+          "text": "404, \"Protected change approval not found.\""
+        },
+        {
+          "line": 104,
+          "text": "if protected[\"status\"] != \"pending\":"
+        },
+        {
+          "line": 128,
+          "text": "if approval_data.get(\"staged_payload_sha256\") != staged_hash:"
+        },
+        {
+          "line": 130,
+          "text": "409, \"Staged content changed after approval.\""
+        },
+        {
+          "line": 133,
+          "text": "# Reserve both approvals and the task in one transaction."
+        },
+        {
+          "line": 135,
+          "text": "from app.permission_engine import authorize_existing_approval"
+        },
+        {
+          "line": 137,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 139,
+          "text": "\"protected_change_approval_id\": protected_id,"
+        },
+        {
+          "line": 147,
+          "text": "authorize_existing_approval("
+        },
+        {
+          "line": 152,
+          "text": "\"task_approval\": task_expected,"
+        },
+        {
+          "line": 153,
+          "text": "\"protected_approval\": protected_expected,"
+        },
+        {
+          "line": 155,
+          "text": "task_approval[\"id\"],"
+        },
+        {
+          "line": 159,
+          "text": "related_approval={"
+        },
+        {
+          "line": 162,
+          "text": "\"status\": \"pending\","
+        },
+        {
+          "line": 168,
+          "text": "\"\"\"UPDATE approvals SET status=?, note=?"
+        },
+        {
+          "line": 169,
+          "text": "WHERE id=? AND status=?\"\"\","
+        },
+        {
+          "line": 173,
+          "text": "task_approval[\"id\"],"
+        },
+        {
+          "line": 179,
+          "text": "\"\"\"UPDATE approvals SET status=?, note=?"
+        },
+        {
+          "line": 180,
+          "text": "WHERE id=? AND status='pending'\"\"\","
+        },
+        {
+          "line": 189,
+          "text": "\"\"\"UPDATE tasks SET status=?, result=?"
+        },
+        {
+          "line": 190,
+          "text": "WHERE id=? AND status='ready_for_execution'\"\"\","
+        },
+        {
+          "line": 194,
+          "text": "task_id,"
+        },
+        {
+          "line": 217,
+          "text": "if not isinstance(result, dict) or result.get(\"status\") != \"applied\":"
+        },
+        {
+          "line": 223,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 224,
+          "text": "\"status\": \"completed\","
+        },
+        {
+          "line": 225,
+          "text": "\"protected_change_approval_id\": protected_id,"
+        },
+        {
+          "line": 230,
+          "text": "final_status = \"completed\""
+        },
+        {
+          "line": 231,
+          "text": "protected_status = \"executed\""
+        },
+        {
+          "line": 236,
+          "text": "\"task_id\": task_id,"
+        },
+        {
+          "line": 237,
+          "text": "\"status\": \"failed\","
+        },
+        {
+          "line": 238,
+          "text": "\"protected_change_approval_id\": protected_id,"
+        },
+        {
+          "line": 243,
+          "text": "final_status = \"failed\""
+        },
+        {
+          "line": 244,
+          "text": "protected_status = \"failed\""
+        },
+        {
+          "line": 251,
+          "text": "with closing(sqlite3.connect(str(db_path), timeout=20)) as con:"
+        },
+        {
+          "line": 255,
+          "text": "\"\"\"UPDATE tasks SET status=?, result=?"
+        },
+        {
+          "line": 256,
+          "text": "WHERE id=? AND status='executing'\"\"\","
+        },
+        {
+          "line": 257,
+          "text": "(final_status, stored, task_id),"
+        },
+        {
+          "line": 261,
+          "text": "\"\"\"UPDATE approvals SET status=?, note=?"
+        },
+        {
+          "line": 262,
+          "text": "WHERE id=? AND status='executing'\"\"\","
+        },
+        {
+          "line": 263,
+          "text": "(protected_status, note, protected_id),"
+        },
+        {
+          "line": 274,
+          "text": "if final_status != \"completed\":"
+        }
+      ]
+    }
+  },
+  "database_contracts": [
+    {
+      "file": "app/main.py",
+      "sql": "CREATE TABLE IF NOT EXISTS tasks( id TEXT PRIMARY KEY, created_at TEXT, status TEXT, title TEXT, detail TEXT, result TEXT)\"\"\") con.execute(\"\"\"CREATE TABLE IF NOT EXISTS approvals( id TEXT PRIMARY KEY, created_at TEXT, status TEXT, action TEXT, payload TEXT, note TEXT)\"\"\") con.execute(\"\"\"CREATE TABLE IF NOT EXISTS events( id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT, level TEXT, message TEXT)\"\"\") def event(level, message): with db() as con: con.execute(\"INSERT INTO events(created_at,level,message) VALUES(?,?,?)\", (now(), level, message[:2000])) def safe_path(raw: str) -> Path: p = (PROJECT / raw).resolve() if not Path(raw).is_absolute() else Path(raw).resolve() try: p.relative_to(PROJECT) except ValueError: raise HTTPException(403, \"Path is outside the CreatorStudio project.\") return p def task(title, detail=\"\", status=\"queued\", result=\"\"): tid = str(uuid.uuid4()) with db() as con: con.execute(\"INSERT INTO tasks VALUES(?,?,?,?,?,?)\", (tid, now(), status, title[:200], detail[:4000], result[:4000])) event(\"info\", f\"Task created: {title}\") return tid def approval(action, payload, note): aid = str(uuid.uuid4()) with db() as con: con.execute(\"INSERT INTO approvals VALUES(?,?,?,?,?,?)\", (aid, now(), \"pending\", action, json.dumps(payload), note[:2000])) event(\"warning\", f\"Approval requested: {action}\") return aid class ChatIn(BaseModel): message: str class ApprovalIn(BaseModel): decision: str class ProtectedChangeIn(BaseModel): path: str content: str @app.on_event(\"startup\") def startup(): init_db() init_auth(DB_PATH, AUTH_KEY_PATH) init_permission_db(DB_PATH) init_index_d"
+    }
+  ],
+  "permission_contracts": [
+    {
+      "name": "PermissionDenied",
+      "kind": "ClassDef",
+      "line": 21,
+      "signature": "class PermissionDenied(RuntimeError):",
+      "decorators": []
+    },
+    {
+      "name": "ApprovalRequired",
+      "kind": "ClassDef",
+      "line": 24,
+      "signature": "class ApprovalRequired(PermissionDenied):",
+      "decorators": []
+    },
+    {
+      "name": "_connect",
+      "kind": "FunctionDef",
+      "line": 28,
+      "signature": "def _connect(db_path):",
+      "decorators": [
+        "contextmanager"
+      ]
+    },
+    {
+      "name": "init_permission_db",
+      "kind": "FunctionDef",
+      "line": 40,
+      "signature": "def init_permission_db(db_path):",
+      "decorators": []
+    },
+    {
+      "name": "_details_hash",
+      "kind": "FunctionDef",
+      "line": 63,
+      "signature": "def _details_hash(details):",
+      "decorators": []
+    },
+    {
+      "name": "classify_action",
+      "kind": "FunctionDef",
+      "line": 75,
+      "signature": "def classify_action(category):",
+      "decorators": []
+    },
+    {
+      "name": "_audit",
+      "kind": "FunctionDef",
+      "line": 85,
+      "signature": "def _audit(con, action, category, policy, decision, approval_id, digest, now):",
+      "decorators": []
+    },
+    {
+      "name": "issue_approval",
+      "kind": "FunctionDef",
+      "line": 96,
+      "signature": "def issue_approval(db_path, action, category, details, ttl=300):",
+      "decorators": []
+    },
+    {
+      "name": "authorize_action",
+      "kind": "FunctionDef",
+      "line": 125,
+      "signature": "def authorize_action(db_path, action, category, details, approval_id=None):",
+      "decorators": []
+    },
+    {
+      "name": "authorize_existing_approval",
+      "kind": "FunctionDef",
+      "line": 177,
+      "signature": "def authorize_existing_approval(",
+      "decorators": []
+    },
+    {
+      "name": "audit_history",
+      "kind": "FunctionDef",
+      "line": 244,
+      "signature": "def audit_history(db_path, limit=100):",
+      "decorators": []
+    },
+    {
+      "name": "validate",
+      "kind": "FunctionDef",
+      "line": 198,
+      "signature": "def validate(reference, action_name, status_name, fields):",
+      "decorators": []
+    }
+  ],
+  "registry_contracts": [
+    {
+      "name": "ExecutorRegistryError",
+      "kind": "ClassDef",
+      "line": 18,
+      "signature": "class ExecutorRegistryError(Exception):",
+      "decorators": []
+    },
+    {
+      "name": "register_executor",
+      "kind": "FunctionDef",
+      "line": 50,
+      "signature": "def register_executor(category: str, handler: Callable[..., Any]) -> None:",
+      "decorators": []
+    },
+    {
+      "name": "registered_executors",
+      "kind": "FunctionDef",
+      "line": 62,
+      "signature": "def registered_executors() -> tuple[str, ...]:",
+      "decorators": []
+    },
+    {
+      "name": "execute_registered",
+      "kind": "FunctionDef",
+      "line": 67,
+      "signature": "def execute_registered(category: str, *args: Any, **kwargs: Any) -> Any:",
+      "decorators": []
+    },
+    {
+      "name": "execute_project_search",
+      "kind": "FunctionDef",
+      "line": 80,
+      "signature": "def execute_project_search(db_path: Any, task_id: str) -> Any:",
+      "decorators": []
+    },
+    {
+      "name": "execute_project_analysis",
+      "kind": "FunctionDef",
+      "line": 84,
+      "signature": "def execute_project_analysis(db_path: Any, task_id: str) -> Any:",
+      "decorators": []
+    },
+    {
+      "name": "execute_testing_task",
+      "kind": "FunctionDef",
+      "line": 88,
+      "signature": "def execute_testing_task(db_path: Any, task_id: str) -> Any:",
+      "decorators": []
+    },
+    {
+      "name": "execute_file_change_task",
+      "kind": "FunctionDef",
+      "line": 92,
+      "signature": "def execute_file_change_task(db_path: Any, task_id: str) -> Any:",
+      "decorators": []
+    }
+  ],
+  "api_contracts": [
+    {
+      "name": "now",
+      "kind": "FunctionDef",
+      "line": 75,
+      "signature": "def now():",
+      "decorators": []
+    },
+    {
+      "name": "db",
+      "kind": "FunctionDef",
+      "line": 81,
+      "signature": "def db():",
+      "decorators": []
+    },
+    {
+      "name": "init_db",
+      "kind": "FunctionDef",
+      "line": 91,
+      "signature": "def init_db():",
+      "decorators": []
+    },
+    {
+      "name": "event",
+      "kind": "FunctionDef",
+      "line": 115,
+      "signature": "def event(level, message):",
+      "decorators": []
+    },
+    {
+      "name": "safe_path",
+      "kind": "FunctionDef",
+      "line": 125,
+      "signature": "def safe_path(raw: str) -> Path:",
+      "decorators": []
+    },
+    {
+      "name": "task",
+      "kind": "FunctionDef",
+      "line": 141,
+      "signature": "def task(title, detail=\"\", status=\"queued\", result=\"\"):",
+      "decorators": []
+    },
+    {
+      "name": "approval",
+      "kind": "FunctionDef",
+      "line": 157,
+      "signature": "def approval(action, payload, note):",
+      "decorators": []
+    },
+    {
+      "name": "startup",
+      "kind": "FunctionDef",
+      "line": 197,
+      "signature": "def startup():",
+      "decorators": [
+        "app.on_event(\"startup\")"
+      ]
+    },
+    {
+      "name": "get_auth_status",
+      "kind": "FunctionDef",
+      "line": 220,
+      "signature": "def get_auth_status():",
+      "decorators": [
+        "app.get(\"/api/auth/status\")"
+      ]
+    },
+    {
+      "name": "post_auth_setup",
+      "kind": "FunctionDef",
+      "line": 224,
+      "signature": "def post_auth_setup(body: AuthSetupIn):",
+      "decorators": [
+        "app.post(\"/api/auth/setup\")"
+      ]
+    },
+    {
+      "name": "post_auth_login",
+      "kind": "FunctionDef",
+      "line": 232,
+      "signature": "def post_auth_login(body: AuthLoginIn, request: Request, response: Response):",
+      "decorators": [
+        "app.post(\"/api/auth/login\")"
+      ]
+    },
+    {
+      "name": "post_auth_logout",
+      "kind": "FunctionDef",
+      "line": 247,
+      "signature": "def post_auth_logout(request: Request, response: Response):",
+      "decorators": [
+        "app.post(\"/api/auth/logout\")"
+      ]
+    },
+    {
+      "name": "home",
+      "kind": "FunctionDef",
+      "line": 256,
+      "signature": "def home():",
+      "decorators": [
+        "app.get(\"/\", response_class=HTMLResponse)"
+      ]
+    },
+    {
+      "name": "status",
+      "kind": "FunctionDef",
+      "line": 264,
+      "signature": "def status():",
+      "decorators": [
+        "app.get(\"/api/status\")"
+      ]
+    },
+    {
+      "name": "get_tasks",
+      "kind": "FunctionDef",
+      "line": 296,
+      "signature": "def get_tasks():",
+      "decorators": [
+        "app.get(\"/api/tasks\")"
+      ]
+    },
+    {
+      "name": "get_approvals",
+      "kind": "FunctionDef",
+      "line": 308,
+      "signature": "def get_approvals():",
+      "decorators": [
+        "app.get(\"/api/approvals\")"
+      ]
+    },
+    {
+      "name": "get_events",
+      "kind": "FunctionDef",
+      "line": 326,
+      "signature": "def get_events():",
+      "decorators": [
+        "app.get(\"/api/events\")"
+      ]
+    },
+    {
+      "name": "inspect_project",
+      "kind": "FunctionDef",
+      "line": 336,
+      "signature": "def inspect_project():",
+      "decorators": []
+    },
+    {
+      "name": "search_project",
+      "kind": "FunctionDef",
+      "line": 358,
+      "signature": "def search_project(term: str):",
+      "decorators": []
+    },
+    {
+      "name": "read_project_file",
+      "kind": "FunctionDef",
+      "line": 366,
+      "signature": "def read_project_file(rel: str):",
+      "decorators": []
+    },
+    {
+      "name": "respond",
+      "kind": "FunctionDef",
+      "line": 380,
+      "signature": "def respond(message: str):",
+      "decorators": []
+    },
+    {
+      "name": "start_project_index",
+      "kind": "FunctionDef",
+      "line": 442,
+      "signature": "def start_project_index():",
+      "decorators": [
+        "app.post(\"/api/index/start\")"
+      ]
+    },
+    {
+      "name": "project_index_status",
+      "kind": "FunctionDef",
+      "line": 452,
+      "signature": "def project_index_status():",
+      "decorators": [
+        "app.get(\"/api/index/status\")"
+      ]
+    },
+    {
+      "name": "project_index_search",
+      "kind": "FunctionDef",
+      "line": 462,
+      "signature": "def project_index_search(q: str):",
+      "decorators": [
+        "app.get(\"/api/index/search\")"
+      ]
+    },
+    {
+      "name": "dependency_report",
+      "kind": "FunctionDef",
+      "line": 476,
+      "signature": "def dependency_report():",
+      "decorators": [
+        "app.get(\"/api/dependencies\")"
+      ]
+    },
+    {
+      "name": "dependency_impact",
+      "kind": "FunctionDef",
+      "line": 486,
+      "signature": "def dependency_impact(path: str):",
+      "decorators": [
+        "app.get(\"/api/dependencies/impact\")"
+      ]
+    },
+    {
+      "name": "chat",
+      "kind": "FunctionDef",
+      "line": 506,
+      "signature": "def chat(body: ChatIn):",
+      "decorators": [
+        "app.post(\"/api/chat\")"
+      ]
+    },
+    {
+      "name": "voice_transcribe",
+      "kind": "AsyncFunctionDef",
+      "line": 520,
+      "signature": "async def voice_transcribe(audio: UploadFile = File(...)):",
+      "decorators": [
+        "app.post(\"/api/voice/transcribe\")"
+      ]
+    },
+    {
+      "name": "decide_approval",
+      "kind": "FunctionDef",
+      "line": 580,
+      "signature": "def decide_approval(approval_id: str, body: ApprovalIn):",
+      "decorators": [
+        "app.post(\"/api/approvals/{approval_id}\")"
+      ]
+    },
+    {
+      "name": "dependency_graph_v22",
+      "kind": "FunctionDef",
+      "line": 614,
+      "signature": "def dependency_graph_v22():",
+      "decorators": [
+        "app.get(\"/api/dependencies/graph\")"
+      ]
+    },
+    {
+      "name": "dependency_cycles_v22",
+      "kind": "FunctionDef",
+      "line": 626,
+      "signature": "def dependency_cycles_v22():",
+      "decorators": [
+        "app.get(\"/api/dependencies/cycles\")"
+      ]
+    },
+    {
+      "name": "dependency_risk_v22",
+      "kind": "FunctionDef",
+      "line": 638,
+      "signature": "def dependency_risk_v22(path: str):",
+      "decorators": [
+        "app.get(\"/api/dependencies/risk\")"
+      ]
+    },
+    {
+      "name": "request_protected_change",
+      "kind": "FunctionDef",
+      "line": 658,
+      "signature": "def request_protected_change(body: ProtectedChangeIn):",
+      "decorators": [
+        "app.post(\"/api/protected-changes/request\")"
+      ]
+    },
+    {
+      "name": "decide_protected_change",
+      "kind": "FunctionDef",
+      "line": 716,
+      "signature": "def decide_protected_change(approval_id: str, body: ApprovalIn):",
+      "decorators": [
+        "app.post(\"/api/protected-changes/{approval_id}/decision\")"
+      ]
+    },
+    {
+      "name": "get_project_intelligence",
+      "kind": "FunctionDef",
+      "line": 859,
+      "signature": "def get_project_intelligence():",
+      "decorators": [
+        "app.get(\"/api/intelligence\")"
+      ]
+    },
+    {
+      "name": "create_project_plan",
+      "kind": "FunctionDef",
+      "line": 867,
+      "signature": "def create_project_plan(body: dict):",
+      "decorators": [
+        "app.post(\"/api/plans\")"
+      ]
+    },
+    {
+      "name": "request_project_search_execution_approval",
+      "kind": "FunctionDef",
+      "line": 921,
+      "signature": "def request_project_search_execution_approval(task_id: str):",
+      "decorators": [
+        "app.post(\"/api/tasks/{task_id}/execution-approval\")"
+      ]
+    },
+    {
+      "name": "decide_project_search_execution_approval",
+      "kind": "FunctionDef",
+      "line": 1017,
+      "signature": "def decide_project_search_execution_approval(approval_id: str, body: ApprovalIn):",
+      "decorators": [
+        "app.post(\"/api/project-search-approvals/{approval_id}/decision\")"
+      ]
+    },
+    {
+      "name": "execute_approved_project_search",
+      "kind": "FunctionDef",
+      "line": 1115,
+      "signature": "def execute_approved_project_search(task_id: str):",
+      "decorators": [
+        "app.post(\"/api/tasks/{task_id}/execute\")"
+      ]
+    },
+    {
+      "name": "validate_task_for_governance",
+      "kind": "FunctionDef",
+      "line": 1135,
+      "signature": "def validate_task_for_governance(task_id: str):",
+      "decorators": [
+        "app.post('/api/tasks/{task_id}/validate')"
+      ]
+    },
+    {
+      "name": "decide_task_governance_approval",
+      "kind": "FunctionDef",
+      "line": 1263,
+      "signature": "def decide_task_governance_approval(approval_id: str, body: ApprovalIn):",
+      "decorators": [
+        "app.post(\"/api/task-approvals/{approval_id}/decision\")"
+      ]
+    },
+    {
+      "name": "request_project_analysis_execution_approval",
+      "kind": "FunctionDef",
+      "line": 1432,
+      "signature": "def request_project_analysis_execution_approval(task_id: str):",
+      "decorators": [
+        "app.post(\"/api/tasks/{task_id}/analysis-execution-approval\")"
+      ]
+    },
+    {
+      "name": "decide_project_analysis_execution_approval",
+      "kind": "FunctionDef",
+      "line": 1484,
+      "signature": "def decide_project_analysis_execution_approval(approval_id: str, body: ApprovalIn):",
+      "decorators": [
+        "app.post(\"/api/project-analysis-approvals/{approval_id}/decision\")"
+      ]
+    },
+    {
+      "name": "execute_approved_project_analysis",
+      "kind": "FunctionDef",
+      "line": 1544,
+      "signature": "def execute_approved_project_analysis(task_id: str):",
+      "decorators": [
+        "app.post(\"/api/tasks/{task_id}/execute-analysis\")"
+      ]
+    },
+    {
+      "name": "request_testing_execution_approval",
+      "kind": "FunctionDef",
+      "line": 1552,
+      "signature": "def request_testing_execution_approval(task_id: str):",
+      "decorators": [
+        "app.post(\"/api/tasks/{task_id}/testing-execution-approval\")"
+      ]
+    },
+    {
+      "name": "decide_testing_execution_approval",
+      "kind": "FunctionDef",
+      "line": 1597,
+      "signature": "def decide_testing_execution_approval(approval_id: str, body: ApprovalIn):",
+      "decorators": [
+        "app.post(\"/api/testing-approvals/{approval_id}/decision\")"
+      ]
+    },
+    {
+      "name": "execute_approved_tests",
+      "kind": "FunctionDef",
+      "line": 1642,
+      "signature": "def execute_approved_tests(task_id: str):",
+      "decorators": [
+        "app.post(\"/api/tasks/{task_id}/execute-tests\")"
+      ]
+    },
+    {
+      "name": "request_file_change_execution_approval",
+      "kind": "FunctionDef",
+      "line": 1650,
+      "signature": "def request_file_change_execution_approval(task_id: str, body: dict):",
+      "decorators": [
+        "app.post(\"/api/tasks/{task_id}/file-change-execution-approval\")"
+      ]
+    },
+    {
+      "name": "decide_file_change_execution_approval",
+      "kind": "FunctionDef",
+      "line": 1757,
+      "signature": "def decide_file_change_execution_approval(approval_id: str, body: ApprovalIn):",
+      "decorators": [
+        "app.post(\"/api/file-change-approvals/{approval_id}/decision\")"
+      ]
+    },
+    {
+      "name": "execute_approved_file_change",
+      "kind": "FunctionDef",
+      "line": 1881,
+      "signature": "def execute_approved_file_change(task_id: str):",
+      "decorators": [
+        "app.post(\"/api/tasks/{task_id}/execute-file-change\")"
+      ]
+    }
+  ],
+  "risks_to_resolve": [
+    "Confirm the existing SQLite database path and connection context before choosing a task-store database.",
+    "Confirm whether current permission checks require a user session or approval record.",
+    "Confirm the exact executor_registry callable signatures and return-value contracts.",
+    "Confirm how application startup and shutdown are currently managed before adding a scheduler.",
+    "Confirm whether task execution is synchronous and how long-running work is currently bounded."
+  ]
+}

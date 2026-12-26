@@ -1,0 +1,2 @@
+ROLLBACK=RESTORED
+FAILURE=expected an indented block after class definition on line 13 (<unknown>, line 14)

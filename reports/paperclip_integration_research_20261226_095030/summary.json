@@ -1,0 +1,10 @@
+﻿{
+    "report":  "C:\\CreatorStudioAI\\agent\\reports\\paperclip_integration_research_20261226_095030",
+    "paperclip_repository":  "https://github.com/paperclipai/paperclip",
+    "integration_mode":  "Research and architecture mapping only; no installation or production edits",
+    "production_files_modified":  false,
+    "ast_audit_exit_code":  0,
+    "regression_exit_code":  0,
+    "source_inventory":  "source_inventory.csv",
+    "architecture_findings":  "architecture_findings.csv"
+}

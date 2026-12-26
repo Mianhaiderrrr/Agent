@@ -1,0 +1,120 @@
+===== tests/test_agent_approval_bridge.py =====
+
+SHA256=4ec3e67b584142dfb5d6162b6272bf4f3b96b0c9f0e310d7ba7ff863f581b21a
+
+13: class ApprovalBridgeTests(unittest.TestCase):
+14:     def setUp(self):
+15:         self.tmp = tempfile.TemporaryDirectory()
+16:         self.db = str(Path(self.tmp.name) / "legacy.sqlite3")
+17:         con = sqlite3.connect(self.db)
+18:         con.row_factory = sqlite3.Row
+19:         con.executescript("""
+20:         CREATE TABLE approvals (
+21:             id TEXT PRIMARY KEY,
+22:             action TEXT,
+23:             status TEXT,
+24:             payload TEXT
+25:         );
+26:         CREATE TABLE tasks (
+27:             id TEXT PRIMARY KEY,
+28:             status TEXT,
+29:             detail TEXT,
+30:             category TEXT
+31:         );
+32:         """)
+33:         self.detail = '{"plan":"read-only"}'
+34:         self.task_id = "legacy-1"
+35:         self.approval_id = "approval-1"
+36:         self.category = "project_search"
+37:         digest = hashlib.sha256(self.detail.encode()).hexdigest()
+38: 
+39:         con.execute(
+40:             "INSERT INTO tasks VALUES (?, ?, ?, ?)",
+41:             (self.task_id, "ready_for_execution", self.detail, self.category)
+42:         )
+43:         con.execute(
+44:             "INSERT INTO approvals VALUES (?, ?, ?, ?)",
+45:             (
+46:                 self.approval_id,
+47:                 "project_search_execution_authorization",
+48:                 "approved_for_read_only_execution",
+49:                 json.dumps({"task_id": self.task_id, "plan_sha256": digest})
+50:             )
+51:         )
+52:         con.commit()
+53:         con.close()
+54: 
+55:         self.bridge = AgentApprovalBridge(
+56:             lambda: sqlite3.connect(self.db)
+57:         )
+58: 
+59:     def tearDown(self):
+60:         self.tmp.cleanup()
+61: 
+62:     def validate(self, **overrides):
+63:         args = dict(
+64:             agent_id="agent-a",
+65:             approver_id="human-b",
+66:             approval_id=self.approval_id,
+67:             category=self.category,
+68:             legacy_task_id=self.task_id,
+69:         )
+70:         args.update(overrides)
+71:         return self.bridge.validate(**args)
+72: 
+73:     def test_valid_approval(self):
+74:         self.assertTrue(self.validate())
+75: 
+76:     def test_rejects_self_approval(self):
+77:         with self.assertRaises(AgentApprovalBridgeError):
+78:             self.validate(approver_id="agent-a")
+79: 
+80:     def test_rejects_wrong_approval_id(self):
+81:         with self.assertRaises(AgentApprovalBridgeError):
+82:             self.validate(approval_id="missing")
+83: 
+84:     def test_rejects_wrong_task_reference(self):
+85:         with self.assertRaises(AgentApprovalBridgeError):
+86:             self.validate(legacy_task_id="other-task")
+87: 
+88:     def test_rejects_wrong_category(self):
+89:         with self.assertRaises(AgentApprovalBridgeError):
+90:             self.validate(category="testing")
+91: 
+92:     def test_rejects_wrong_approval_status(self):
+93:         con = sqlite3.connect(self.db)
+94:         con.execute(
+95:             "UPDATE approvals SET status='pending' WHERE id=?",
+96:             (self.approval_id,)
+97:         )
+98:         con.commit()
+99:         con.close()
+100:         with self.assertRaises(AgentApprovalBridgeError):
+101:             self.validate()
+102: 
+103:     def test_rejects_plan_hash_mismatch(self):
+104:         con = sqlite3.connect(self.db)
+105:         con.execute(
+106:             "UPDATE approvals SET payload=? WHERE id=?",
+107:             (json.dumps({"task_id": self.task_id, "plan_sha256": "wrong"}),
+108:              self.approval_id)
+109:         )
+110:         con.commit()
+111:         con.close()
+112:         with self.assertRaises(AgentApprovalBridgeError):
+113:             self.validate()
+114: 
+115:     def test_rejects_unapproved_task(self):
+116:         con = sqlite3.connect(self.db)
+117:         con.execute(
+118:             "UPDATE tasks SET status='queued' WHERE id=?",
+119:             (self.task_id,)
+120:         )
+121:         con.commit()
+122:         con.close()
+123:         with self.assertRaises(AgentApprovalBridgeError):
+124:             self.validate()
+125: 
+126:     def test_rejects_unknown_category(self):
+127:         with self.assertRaises(AgentApprovalBridgeError):
+128:             self.validate(category="shell")

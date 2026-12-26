@@ -1,0 +1,491 @@
+
+===== app/main.py =====
+SHA256=05adb43777d61c724a38ed6b3f4288c6f82e91a0fe1fb5d085f4d9b5716e20ad
+
+--- FUNCTION decide_project_search_execution_approval lines 1017-1107 ---
+def decide_project_search_execution_approval(approval_id: str, body: ApprovalIn):
+
+    if body.decision not in ("approve_read_only_execution", "reject"):
+
+        raise HTTPException(400, "Invalid read-only execution decision.")
+
+    with db() as con:
+
+        row = con.execute("SELECT * FROM approvals WHERE id=?", (approval_id,)).fetchone()
+
+        if not row:
+
+            raise HTTPException(404, "Approval not found.")
+
+        if row["action"] != "project_search_execution_authorization":
+
+            raise HTTPException(400, "Not a project-search execution approval.")
+
+        if row["status"] != "pending":
+
+            raise HTTPException(409, "Approval already reviewed.")
+
+        try:
+
+            payload = json.loads(row["payload"])
+
+        except Exception:
+
+            raise HTTPException(422, "Approval payload invalid.")
+
+        tid = payload.get("task_id")
+
+        taskrow = con.execute("SELECT * FROM tasks WHERE id=?", (tid,)).fetchone()
+
+        if not taskrow or taskrow["status"] != "approved_not_executed":
+
+            raise HTTPException(409, "Task is not eligible.")
+
+        import hashlib
+
+        if hashlib.sha256(taskrow["detail"].encode()).hexdigest() != payload.get("plan_sha256"):
+
+            raise HTTPException(409, "Task plan changed.")
+
+        from app.task_governance import validate_plan_detail
+
+        try:
+
+            plan = validate_plan_detail(taskrow["detail"])
+
+        except Exception as exc:
+
+            raise HTTPException(422, str(exc))
+
+        if plan.get("category") != "project_search":
+
+            raise HTTPException(403, "Only project_search is permitted.")
+
+        yes = body.decision == "approve_read_only_execution"
+
+        astat = "approved_for_read_only_execution" if yes else "rejected"
+
+        tstat = "ready_for_execution" if yes else "rejected"
+
+        a = con.execute(
+
+            "UPDATE approvals SET status=?,note=? WHERE id=? AND status='pending'",
+
+            (astat, "Explicit read-only execution decision.", approval_id))
+
+        t = con.execute(
+
+            "UPDATE tasks SET status=?,result=? WHERE id=? AND status='approved_not_executed'",
+
+            (tstat, "Read-only execution authorized; not yet run." if yes
+
+             else "Execution authorization rejected.", tid))
+
+        if a.rowcount != 1 or t.rowcount != 1:
+
+            raise HTTPException(409, "Concurrent approval change.")
+
+        con.execute(
+
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+
+            (now(), "info", f"Read-only execution decision: {tid} ({tstat})"))
+
+    return {"task_id": tid, "task_status": tstat,
+
+            "approval_status": astat, "execution_performed": False}
+
+--- FUNCTION execute_approved_project_search lines 1115-1126 ---
+def execute_approved_project_search(task_id: str):
+
+    from app.executor_registry import execute_project_search
+    from app.task_executor import TaskExecutionError
+
+    try:
+
+        return execute_project_search(DB_PATH, task_id)
+
+    except TaskExecutionError as exc:
+
+        raise HTTPException(exc.status_code, str(exc))
+
+--- FUNCTION decide_project_analysis_execution_approval lines 1484-1540 ---
+def decide_project_analysis_execution_approval(approval_id: str, body: ApprovalIn):
+    import hashlib
+    if body.decision not in ("approve_read_only_execution", "reject"):
+        raise HTTPException(400, "Invalid analysis execution decision.")
+
+    with db() as con:
+        row = con.execute("SELECT * FROM approvals WHERE id=?", (approval_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Approval not found.")
+        if row["action"] != "project_analysis_execution_authorization":
+            raise HTTPException(400, "Not a project-analysis approval.")
+        if row["status"] != "pending":
+            raise HTTPException(409, "Approval already reviewed.")
+
+        try:
+            payload = json.loads(row["payload"])
+        except Exception:
+            raise HTTPException(422, "Approval payload invalid.")
+
+        tid = payload.get("task_id")
+        taskrow = con.execute("SELECT * FROM tasks WHERE id=?", (tid,)).fetchone()
+        if not taskrow or taskrow["status"] != "approved_not_executed":
+            raise HTTPException(409, "Task is not eligible.")
+        if hashlib.sha256(taskrow["detail"].encode()).hexdigest() != payload.get("plan_sha256"):
+            raise HTTPException(409, "Task plan changed.")
+
+        from app.task_governance import validate_plan_detail
+        try:
+            plan = validate_plan_detail(taskrow["detail"])
+        except Exception as exc:
+            raise HTTPException(422, str(exc))
+        if plan.get("category") != "project_analysis":
+            raise HTTPException(403, "Only project_analysis is permitted.")
+
+        yes = body.decision == "approve_read_only_execution"
+        approval_status = "approved_for_read_only_execution" if yes else "rejected"
+        task_status = "ready_for_execution" if yes else "rejected"
+
+        a = con.execute(
+            "UPDATE approvals SET status=?,note=? WHERE id=? AND status='pending'",
+            (approval_status, "Project analysis approval decision.", approval_id)
+        )
+        t = con.execute(
+            "UPDATE tasks SET status=?,result=? WHERE id=? AND status='approved_not_executed'",
+            (task_status,
+             "Read-only project analysis authorized; not yet run." if yes
+             else "Project analysis rejected.", tid)
+        )
+        if a.rowcount != 1 or t.rowcount != 1:
+            raise HTTPException(409, "Concurrent approval change.")
+        con.execute(
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+            (now(), "info", f"Project analysis decision: {tid} ({task_status})")
+        )
+
+    return {"task_id": tid, "task_status": task_status,
+            "approval_status": approval_status, "execution_performed": False}
+
+--- FUNCTION execute_approved_project_analysis lines 1544-1549 ---
+def execute_approved_project_analysis(task_id: str):
+    from app.executor_registry import execute_project_analysis, ProjectAnalysisError
+    try:
+        return execute_project_analysis(DB_PATH, task_id)
+    except ProjectAnalysisError as exc:
+        raise HTTPException(exc.status_code, str(exc))
+
+--- FUNCTION decide_testing_execution_approval lines 1597-1638 ---
+def decide_testing_execution_approval(approval_id: str, body: ApprovalIn):
+    import hashlib
+    if body.decision not in ("approve_test_execution", "reject"):
+        raise HTTPException(400, "Invalid testing decision.")
+    with db() as con:
+        row = con.execute("SELECT * FROM approvals WHERE id=?", (approval_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Approval not found.")
+        if row["action"] != "testing_execution_authorization":
+            raise HTTPException(400, "Not a testing approval.")
+        if row["status"] != "pending":
+            raise HTTPException(409, "Approval already reviewed.")
+        try:
+            payload = json.loads(row["payload"])
+        except Exception:
+            raise HTTPException(422, "Approval payload invalid.")
+        tid = payload.get("task_id")
+        taskrow = con.execute("SELECT * FROM tasks WHERE id=?", (tid,)).fetchone()
+        if not taskrow or taskrow["status"] != "approved_not_executed":
+            raise HTTPException(409, "Task is not eligible.")
+        if hashlib.sha256(taskrow["detail"].encode()).hexdigest() != payload.get("plan_sha256"):
+            raise HTTPException(409, "Task plan changed.")
+        from app.task_governance import validate_plan_detail
+        try:
+            plan = validate_plan_detail(taskrow["detail"])
+        except Exception as exc:
+            raise HTTPException(422, str(exc))
+        if plan.get("category") != "testing":
+            raise HTTPException(403, "Only testing is permitted.")
+        yes = body.decision == "approve_test_execution"
+        ast = "approved_for_test_execution" if yes else "rejected"
+        tst = "ready_for_execution" if yes else "rejected"
+        a = con.execute("UPDATE approvals SET status=?,note=? WHERE id=? AND status='pending'",
+            (ast, "Testing execution decision.", approval_id))
+        t = con.execute("UPDATE tasks SET status=?,result=? WHERE id=? AND status='approved_not_executed'",
+            (tst, "Approved test suite; not yet executed." if yes else "Testing rejected.", tid))
+        if a.rowcount != 1 or t.rowcount != 1:
+            raise HTTPException(409, "Concurrent approval change.")
+        con.execute("INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+            (now(), "info", f"Testing decision: {tid} ({tst})"))
+    return {"task_id": tid, "task_status": tst,
+            "approval_status": ast, "execution_performed": False}
+
+--- FUNCTION execute_approved_tests lines 1642-1647 ---
+def execute_approved_tests(task_id: str):
+    from app.executor_registry import execute_testing_task, TestingExecutionError
+    try:
+        return execute_testing_task(DB_PATH, task_id)
+    except TestingExecutionError as exc:
+        raise HTTPException(exc.status_code, str(exc))
+
+--- FUNCTION decide_file_change_execution_approval lines 1757-1877 ---
+def decide_file_change_execution_approval(approval_id: str, body: ApprovalIn):
+    import hashlib
+    from app.task_governance import validate_plan_detail, GovernanceError
+
+    if body.decision not in (
+        "approve_file_change_execution",
+        "reject",
+    ):
+        raise HTTPException(400, "Invalid file-change approval decision.")
+
+    with db() as con:
+        row = con.execute(
+            "SELECT * FROM approvals WHERE id=?", (approval_id,)
+        ).fetchone()
+
+        if not row:
+            raise HTTPException(404, "Approval not found.")
+
+        if row["action"] != "file_change_execution_authorization":
+            raise HTTPException(400, "Not a file-change execution approval.")
+
+        if row["status"] != "pending":
+            raise HTTPException(409, "Approval already reviewed.")
+
+        try:
+            payload = json.loads(row["payload"])
+        except Exception:
+            raise HTTPException(422, "Approval payload invalid.")
+
+        task_id = payload.get("task_id")
+
+        taskrow = con.execute(
+            "SELECT * FROM tasks WHERE id=?", (task_id,)
+        ).fetchone()
+
+        if not taskrow or taskrow["status"] != "approved_not_executed":
+            raise HTTPException(409, "Task is not eligible.")
+
+        digest = hashlib.sha256(
+            taskrow["detail"].encode("utf-8")
+        ).hexdigest()
+
+        if digest != payload.get("plan_sha256"):
+            raise HTTPException(409, "Task plan changed.")
+
+        try:
+            plan = validate_plan_detail(taskrow["detail"])
+        except GovernanceError as exc:
+            raise HTTPException(422, str(exc))
+
+        if plan.get("category") != "file_change":
+            raise HTTPException(403, "Task is not a file-change plan.")
+
+        protected = con.execute(
+            "SELECT * FROM approvals WHERE id=?",
+            (payload.get("protected_change_approval_id"),),
+        ).fetchone()
+
+        if not protected or protected["status"] != "pending":
+            raise HTTPException(409, "Protected change is no longer pending.")
+
+        staged_hash = hashlib.sha256(
+            protected["payload"].encode("utf-8")
+        ).hexdigest()
+
+        if staged_hash != payload.get("staged_payload_sha256"):
+            raise HTTPException(409, "Staged protected change has changed.")
+
+        approved = body.decision == "approve_file_change_execution"
+
+        approval_status = (
+            "approved_for_file_change_execution" if approved else "rejected"
+        )
+        task_status = "ready_for_execution" if approved else "rejected"
+
+        updated_approval = con.execute(
+            """UPDATE approvals SET status=?,note=?
+               WHERE id=? AND status='pending'""",
+            (
+                approval_status,
+                "File-change execution decision recorded.",
+                approval_id,
+            ),
+        )
+
+        updated_task = con.execute(
+            """UPDATE tasks SET status=?,result=?
+               WHERE id=? AND status='approved_not_executed'""",
+            (
+                task_status,
+                "Approved protected file change; not yet executed."
+                if approved else "File change rejected; no write performed.",
+                task_id,
+            ),
+        )
+
+        if updated_approval.rowcount != 1 or updated_task.rowcount != 1:
+            raise HTTPException(409, "Concurrent approval change.")
+
+        if not approved:
+            con.execute(
+                """UPDATE approvals SET status=?,note=?
+                   WHERE id=? AND status='pending'""",
+                (
+                    "rejected",
+                    "Associated task execution was rejected.",
+                    payload["protected_change_approval_id"],
+                ),
+            )
+
+        con.execute(
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+            (now(), "info", f"File-change execution decision: {task_id} ({task_status})"),
+        )
+
+    return {
+        "task_id": task_id,
+        "task_status": task_status,
+        "approval_status": approval_status,
+        "execution_performed": False,
+    }
+
+--- FUNCTION execute_approved_file_change lines 1881-1888 ---
+def execute_approved_file_change(task_id: str):
+    from app.executor_registry import execute_file_change_task
+    from app.file_change_executor import FileChangeExecutionError
+
+    try:
+        return execute_file_change_task(DB_PATH, task_id)
+    except FileChangeExecutionError as exc:
+        raise HTTPException(exc.status_code, str(exc))
+
+===== app/agent_task_store.py =====
+SHA256=0b39f6cd1539cd5b46cd66caf38d0615b163aef188071f1300b47bb901d2dae4
+
+--- DECLARATION lines 17-20 ---
+STATUSES = frozenset({
+    "queued", "awaiting_approval", "running",
+    "succeeded", "failed", "cancelled",
+})
+
+--- DECLARATION lines 22-29 ---
+ALLOWED_TRANSITIONS = {
+    "queued": frozenset({"awaiting_approval", "running", "cancelled"}),
+    "awaiting_approval": frozenset({"queued", "cancelled"}),
+    "running": frozenset({"succeeded", "failed", "cancelled"}),
+    "succeeded": frozenset(),
+    "failed": frozenset(),
+    "cancelled": frozenset(),
+}
+
+--- CLASS TaskStoreError lines 32-33 ---
+
+--- CLASS TaskNotFound lines 36-37 ---
+
+--- CLASS InvalidTaskTransition lines 40-41 ---
+
+--- CLASS AgentTaskStore lines 44-284 ---
+METHOD __init__ lines 47-50
+METHOD _connect lines 53-65
+METHOD _initialize lines 67-99
+METHOD _json lines 102-106
+METHOD _decode lines 109-114
+METHOD create_task lines 116-155
+METHOD get_task lines 157-164
+METHOD list_tasks lines 166-192
+METHOD transition lines 194-254
+METHOD claim_next lines 256-284
+
+===== app/executor_registry.py =====
+SHA256=0af9a5306665478c823a5462979b003c4544e29e6fdf0317530d0bd5145d7538
+--- IMPORTS / CONSTANTS / PUBLIC FUNCTIONS ---
+from __future__ import annotations
+from collections.abc import Callable
+from threading import RLock
+from typing import Any
+from app.file_change_executor import (
+    FileChangeExecutionError,
+    execute_file_change as _execute_file_change,
+)
+from app.task_executor import (
+    TaskExecutionError,
+    execute_project_search as _execute_project_search,
+)
+class ExecutorRegistryError(Exception):
+    pass
+ALLOWED_CATEGORIES = frozenset({
+    "project_search",
+    "testing",
+    "file_change",
+    "project_analysis",
+    "development",
+    "general",
+})
+_LOCK = RLock()
+from app.testing_executor import (
+    TestingExecutionError,
+    execute_testing as _execute_testing,
+)
+from app.project_analysis_executor import (
+    ProjectAnalysisError,
+    execute_project_analysis as _execute_project_analysis,
+)
+_EXECUTORS: dict[str, Callable[..., Any]] = {
+    "project_search": _execute_project_search,
+    "project_analysis": _execute_project_analysis,
+    "testing": _execute_testing,
+    "file_change": _execute_file_change,
+}
+
+--- FUNCTION register_executor lines 50-59 ---
+def register_executor(category: str, handler: Callable[..., Any]) -> None:
+    if not isinstance(category, str) or category not in ALLOWED_CATEGORIES:
+        raise ExecutorRegistryError("Unsupported executor category.")
+    if not callable(handler):
+        raise ExecutorRegistryError("Executor handler must be callable.")
+
+    with _LOCK:
+        if category in _EXECUTORS:
+            raise ExecutorRegistryError("Executor already registered.")
+        _EXECUTORS[category] = handler
+
+--- FUNCTION registered_executors lines 62-64 ---
+def registered_executors() -> tuple[str, ...]:
+    with _LOCK:
+        return tuple(sorted(_EXECUTORS))
+
+--- FUNCTION execute_registered lines 67-77 ---
+def execute_registered(category: str, *args: Any, **kwargs: Any) -> Any:
+    if not isinstance(category, str) or category not in ALLOWED_CATEGORIES:
+        raise ExecutorRegistryError("Unsupported executor category.")
+
+    with _LOCK:
+        handler = _EXECUTORS.get(category)
+
+    if handler is None:
+        raise ExecutorRegistryError("No executor registered for this category.")
+
+    return handler(*args, **kwargs)
+
+--- FUNCTION execute_project_search lines 80-81 ---
+def execute_project_search(db_path: Any, task_id: str) -> Any:
+    return execute_registered("project_search", db_path, task_id)
+
+--- FUNCTION execute_project_analysis lines 84-85 ---
+def execute_project_analysis(db_path: Any, task_id: str) -> Any:
+    return execute_registered("project_analysis", db_path, task_id)
+
+--- FUNCTION execute_testing_task lines 88-89 ---
+def execute_testing_task(db_path: Any, task_id: str) -> Any:
+    return execute_registered("testing", db_path, task_id)
+
+--- FUNCTION execute_file_change_task lines 92-93 ---
+def execute_file_change_task(db_path: Any, task_id: str) -> Any:
+    return execute_registered("file_change", db_path, task_id)
+
+
+REPORT=C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\orchestrator_contracts_20261226_100103\orchestrator_contracts.txt
+OUTPUT_TRUNCATED=NO
+PRODUCTION_FILES_MODIFIED=NO

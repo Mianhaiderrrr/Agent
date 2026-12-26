@@ -1,0 +1,6 @@
+{
+  "tasks": "CREATE TABLE tasks(\n            id TEXT PRIMARY KEY, created_at TEXT, status TEXT, title TEXT,\n            detail TEXT, result TEXT)",
+  "approvals": "CREATE TABLE approvals(\n            id TEXT PRIMARY KEY, created_at TEXT, status TEXT, action TEXT,\n            payload TEXT, note TEXT)",
+  "agent_tasks": null,
+  "permission_approvals": null
+}

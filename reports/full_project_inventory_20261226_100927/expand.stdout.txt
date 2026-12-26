@@ -1,0 +1,3 @@
+CONTRACT_LINES=1416
+FULL_CONTRACT_REPORT=C:\CreatorStudioAI\agent\reports\full_project_inventory_20261226_100927\approval_executor_contracts_full.txt
+PRODUCTION_FILES_MODIFIED=NO

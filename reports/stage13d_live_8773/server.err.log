@@ -1,0 +1,56 @@
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 437, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\fastapi\applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\fastapi\_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "C:\CreatorStudioAI\agent\app\local_security.py", line 60, in __call__
+    await self.app(scope, receive, send)
+  File "C:\CreatorStudioAI\agent\app\local_auth.py", line 225, in __call__
+    if not verify_session(self.db_path, token):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\app\local_auth.py", line 176, in verify_session
+    con.execute("DELETE FROM auth_sessions WHERE expires_at<=?", (now,))
+sqlite3.OperationalError: no such table: auth_sessions
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 437, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\fastapi\applications.py", line 1222, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 164, in __call__
+    await self.app(scope, receive, send)
+  File "C:\CreatorStudioAI\agent\.venv\Lib\site-packages\fastapi\_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "C:\CreatorStudioAI\agent\app\local_security.py", line 60, in __call__
+    await self.app(scope, receive, send)
+  File "C:\CreatorStudioAI\agent\app\local_auth.py", line 225, in __call__
+    if not verify_session(self.db_path, token):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\app\local_auth.py", line 176, in verify_session
+    con.execute("DELETE FROM auth_sessions WHERE expires_at<=?", (now,))
+sqlite3.OperationalError: no such table: auth_sessions

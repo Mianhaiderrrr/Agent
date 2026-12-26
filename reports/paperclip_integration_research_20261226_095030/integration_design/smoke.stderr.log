@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\sqlite_install_smoke.py", line 3, in <module>
+    from app.agent_task_store import AgentTaskStore
+ModuleNotFoundError: No module named 'app'

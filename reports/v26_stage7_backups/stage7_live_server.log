@@ -1,0 +1,8 @@
+INFO:     Started server process [24464]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8769 (Press CTRL+C to quit)
+INFO:     127.0.0.1:50860 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50864 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50865 - "POST /api/plans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50866 - "POST /api/tasks/4b989fda-e7c9-47b3-84ce-a32b6485a001/validate HTTP/1.1" 409 Conflict

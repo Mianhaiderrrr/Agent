@@ -1,0 +1,14 @@
+test_approval_consumption_is_transactional (__main__.Stage17CAudit.test_approval_consumption_is_transactional) ... ok
+test_executor_registry_routes_to_controlled_executors (__main__.Stage17CAudit.test_executor_registry_routes_to_controlled_executors) ... ok
+test_expiring_and_single_use_approvals (__main__.Stage17CAudit.test_expiring_and_single_use_approvals) ... ok
+test_permission_decisions_are_audited (__main__.Stage17CAudit.test_permission_decisions_are_audited) ... ok
+test_protected_writer_checks_original_hash_and_rollback (__main__.Stage17CAudit.test_protected_writer_checks_original_hash_and_rollback) ... ok
+test_protected_writer_serializes_path_writes (__main__.Stage17CAudit.test_protected_writer_serializes_path_writes) ... ok
+test_security_sources_parse (__main__.Stage17CAudit.test_security_sources_parse) ... ok
+test_source_hashes_are_stable (__main__.Stage17CAudit.test_source_hashes_are_stable) ... ok
+test_testing_executor_uses_fixed_allowlist (__main__.Stage17CAudit.test_testing_executor_uses_fixed_allowlist) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.034s
+
+OK

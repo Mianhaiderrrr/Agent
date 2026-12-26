@@ -1,0 +1,4 @@
+  File "C:\CreatorStudioAI\agent\reports\agent_integration_contract_tests_20261226_101404\build_tests.py", line 1
+    C:\CreatorStudioAI\agent\app\agent_events.py
+       ^
+SyntaxError: unexpected character after line continuation character

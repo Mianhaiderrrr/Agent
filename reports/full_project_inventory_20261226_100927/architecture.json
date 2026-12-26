@@ -1,0 +1,2123 @@
+{
+  "inventory": {
+    "Root": "C:\\CreatorStudioAI\\agent",
+    "Timestamp": "2026-12-26T10:09:27.7040442+05:00",
+    "Python": "C:\\CreatorStudioAI\\agent\\.venv\\Scripts\\python.exe",
+    "ProductionModules": [
+      {
+        "File": "agent_orchestrator.py",
+        "Lines": 195,
+        "Modified": "2026-12-26T10:06:40"
+      },
+      {
+        "File": "agent_policy.py",
+        "Lines": 171,
+        "Modified": "2026-12-26T10:05:07"
+      },
+      {
+        "File": "agent_task_store.py",
+        "Lines": 285,
+        "Modified": "2026-12-26T09:52:55"
+      },
+      {
+        "File": "asr_worker.py",
+        "Lines": 25,
+        "Modified": "2026-12-25T00:22:16"
+      },
+      {
+        "File": "critical_protection.py",
+        "Lines": 172,
+        "Modified": "2026-12-25T12:48:51"
+      },
+      {
+        "File": "dependency_graph.py",
+        "Lines": 171,
+        "Modified": "2026-12-25T12:43:38"
+      },
+      {
+        "File": "dependency_intelligence.py",
+        "Lines": 258,
+        "Modified": "2026-12-25T12:37:58"
+      },
+      {
+        "File": "executor_registry.py",
+        "Lines": 93,
+        "Modified": "2026-12-25T16:15:46"
+      },
+      {
+        "File": "file_change_executor.py",
+        "Lines": 277,
+        "Modified": "2026-12-25T17:58:57"
+      },
+      {
+        "File": "local_auth.py",
+        "Lines": 232,
+        "Modified": "2026-12-25T17:06:09"
+      },
+      {
+        "File": "local_security.py",
+        "Lines": 60,
+        "Modified": "2026-12-25T16:29:25"
+      },
+      {
+        "File": "main.py",
+        "Lines": 1888,
+        "Modified": "2026-12-25T18:02:37"
+      },
+      {
+        "File": "permission_engine.py",
+        "Lines": 253,
+        "Modified": "2026-12-25T17:58:57"
+      },
+      {
+        "File": "project_analysis_executor.py",
+        "Lines": 167,
+        "Modified": "2026-12-25T17:58:57"
+      },
+      {
+        "File": "project_index.py",
+        "Lines": 752,
+        "Modified": "2026-12-25T11:33:28"
+      },
+      {
+        "File": "project_intelligence.py",
+        "Lines": 51,
+        "Modified": "2026-12-25T14:49:42"
+      },
+      {
+        "File": "protected_change_service.py",
+        "Lines": 334,
+        "Modified": "2026-12-25T14:28:24"
+      },
+      {
+        "File": "task_executor.py",
+        "Lines": 114,
+        "Modified": "2026-12-25T17:58:57"
+      },
+      {
+        "File": "task_governance.py",
+        "Lines": 77,
+        "Modified": "2026-12-25T15:29:01"
+      },
+      {
+        "File": "task_planner.py",
+        "Lines": 93,
+        "Modified": "2026-12-25T15:22:47"
+      },
+      {
+        "File": "testing_executor.py",
+        "Lines": 160,
+        "Modified": "2026-12-25T17:58:57"
+      },
+      {
+        "File": "__init__.py",
+        "Lines": 0,
+        "Modified": "2026-12-25T00:22:16"
+      }
+    ],
+    "TestFiles": [
+      {
+        "File": "test_critical_protection.py",
+        "Lines": 94
+      },
+      {
+        "File": "test_executor_registry.py",
+        "Lines": 58
+      },
+      {
+        "File": "test_file_change_executor.py",
+        "Lines": 234
+      },
+      {
+        "File": "test_local_auth.py",
+        "Lines": 132
+      },
+      {
+        "File": "test_local_security.py",
+        "Lines": 18
+      },
+      {
+        "File": "test_permission_engine.py",
+        "Lines": 126
+      },
+      {
+        "File": "test_permission_executor_bridge.py",
+        "Lines": 135
+      },
+      {
+        "File": "test_project_analysis_executor.py",
+        "Lines": 144
+      },
+      {
+        "File": "test_project_intelligence.py",
+        "Lines": 79
+      },
+      {
+        "File": "test_protected_change_recovery.py",
+        "Lines": 92
+      },
+      {
+        "File": "test_protected_change_regression.py",
+        "Lines": 63
+      },
+      {
+        "File": "test_protected_change_service.py",
+        "Lines": 75
+      },
+      {
+        "File": "test_task_executor.py",
+        "Lines": 101
+      },
+      {
+        "File": "test_task_governance.py",
+        "Lines": 87
+      },
+      {
+        "File": "test_task_planner.py",
+        "Lines": 48
+      },
+      {
+        "File": "test_testing_executor.py",
+        "Lines": 110
+      }
+    ],
+    "ProjectDirectories": [
+      "app",
+      "config",
+      "logs",
+      "reports",
+      "tests"
+    ],
+    "TODOFiles": [
+      "C:\\CreatorStudioAI\\agent\\app\\agent_orchestrator.py:24: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\agent_orchestrator.py:180: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\agent_task_store.py:33: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\agent_task_store.py:37: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\agent_task_store.py:41: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\critical_protection.py:25: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\dependency_intelligence.py:112: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\executor_registry.py:19: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\main.py:352: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\permission_engine.py:22: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\permission_engine.py:25: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\protected_change_service.py:128: pass",
+      "C:\\CreatorStudioAI\\agent\\app\\task_governance.py:18: pass"
+    ],
+    "GitStatus": []
+  },
+  "modules": [
+    {
+      "file": "__init__.py",
+      "lines": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "file": "agent_orchestrator.py",
+      "lines": 195,
+      "sha256": "3f6a1bc6bea6b93e2c8f450bb62a9bf217be7c1be9664b97b3bfcd3ae40cea55",
+      "classes": [
+        {
+          "name": "AgentOrchestratorError",
+          "line": 23
+        },
+        {
+          "name": "AgentOrchestrator",
+          "line": 27
+        }
+      ],
+      "functions": [
+        {
+          "name": "__init__",
+          "line": 34,
+          "args": [
+            "self",
+            "store",
+            "executor",
+            "approval_validator"
+          ],
+          "async": false
+        },
+        {
+          "name": "_payload_hash",
+          "line": 45,
+          "args": [
+            "payload"
+          ],
+          "async": false
+        },
+        {
+          "name": "submit_task",
+          "line": 52,
+          "args": [
+            "self",
+            "agent_id",
+            "category",
+            "payload"
+          ],
+          "async": false
+        },
+        {
+          "name": "approve_task",
+          "line": 80,
+          "args": [
+            "self",
+            "task_id",
+            "approver_id",
+            "approval_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "reject_task",
+          "line": 113,
+          "args": [
+            "self",
+            "task_id",
+            "approver_id",
+            "approval_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "run_task",
+          "line": 143,
+          "args": [
+            "self",
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "get_task",
+          "line": 183,
+          "args": [
+            "self",
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "list_tasks",
+          "line": 186,
+          "args": [
+            "self"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "agent_policy.py",
+      "lines": 171,
+      "sha256": "be94e09e14c10ea9705b0ce45cbda622198e55a300a6140d30122105310e11ba",
+      "classes": [
+        {
+          "name": "AgentPolicyError",
+          "line": 7
+        }
+      ],
+      "functions": [
+        {
+          "name": "validate_category",
+          "line": 34,
+          "args": [
+            "category"
+          ],
+          "async": false
+        },
+        {
+          "name": "classify_agent_task",
+          "line": 46,
+          "args": [
+            "category"
+          ],
+          "async": false
+        },
+        {
+          "name": "_validate_json_dictionary",
+          "line": 82,
+          "args": [
+            "value"
+          ],
+          "async": false
+        },
+        {
+          "name": "validate_task_payload",
+          "line": 123,
+          "args": [
+            "payload"
+          ],
+          "async": false
+        },
+        {
+          "name": "validate_result_payload",
+          "line": 131,
+          "args": [
+            "result"
+          ],
+          "async": false
+        },
+        {
+          "name": "validate_approval_actor",
+          "line": 139,
+          "args": [
+            "agent_id",
+            "approver_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "validate_approval_reference",
+          "line": 155,
+          "args": [
+            "supplied_approval_id",
+            "expected_approval_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "check_keys",
+          "line": 91,
+          "args": [
+            "item"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "agent_task_store.py",
+      "lines": 285,
+      "sha256": "0b39f6cd1539cd5b46cd66caf38d0615b163aef188071f1300b47bb901d2dae4",
+      "classes": [
+        {
+          "name": "TaskStoreError",
+          "line": 32
+        },
+        {
+          "name": "TaskNotFound",
+          "line": 36
+        },
+        {
+          "name": "InvalidTaskTransition",
+          "line": 40
+        },
+        {
+          "name": "AgentTaskStore",
+          "line": 44
+        }
+      ],
+      "functions": [
+        {
+          "name": "__init__",
+          "line": 47,
+          "args": [
+            "self",
+            "database_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "_connect",
+          "line": 53,
+          "args": [
+            "self"
+          ],
+          "async": false
+        },
+        {
+          "name": "_initialize",
+          "line": 67,
+          "args": [
+            "self"
+          ],
+          "async": false
+        },
+        {
+          "name": "_json",
+          "line": 102,
+          "args": [
+            "value"
+          ],
+          "async": false
+        },
+        {
+          "name": "_decode",
+          "line": 109,
+          "args": [
+            "row"
+          ],
+          "async": false
+        },
+        {
+          "name": "create_task",
+          "line": 116,
+          "args": [
+            "self",
+            "agent_id",
+            "category",
+            "payload"
+          ],
+          "async": false
+        },
+        {
+          "name": "get_task",
+          "line": 157,
+          "args": [
+            "self",
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "list_tasks",
+          "line": 166,
+          "args": [
+            "self"
+          ],
+          "async": false
+        },
+        {
+          "name": "transition",
+          "line": 194,
+          "args": [
+            "self",
+            "task_id",
+            "expected_status",
+            "new_status"
+          ],
+          "async": false
+        },
+        {
+          "name": "claim_next",
+          "line": 256,
+          "args": [
+            "self"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "asr_worker.py",
+      "lines": 25,
+      "sha256": "e671b05977333460163065e5bfd8d300d20ffb2737242c6778bf403d9c76c3e6",
+      "classes": [],
+      "functions": [
+        {
+          "name": "main",
+          "line": 5,
+          "args": [],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "critical_protection.py",
+      "lines": 172,
+      "sha256": "fae18ac3256af7ce12ce0d0053ea77517fc6c4d6779531c31bbb7351ea8b6cb2",
+      "classes": [
+        {
+          "name": "ProtectionError",
+          "line": 24
+        },
+        {
+          "name": "ProtectionManager",
+          "line": 28
+        }
+      ],
+      "functions": [
+        {
+          "name": "__init__",
+          "line": 29,
+          "args": [
+            "self",
+            "root",
+            "critical_paths"
+          ],
+          "async": false
+        },
+        {
+          "name": "_resolve",
+          "line": 37,
+          "args": [
+            "self",
+            "relative_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "_hash",
+          "line": 49,
+          "args": [
+            "data"
+          ],
+          "async": false
+        },
+        {
+          "name": "_record",
+          "line": 52,
+          "args": [
+            "self",
+            "event"
+          ],
+          "async": false
+        },
+        {
+          "name": "_backup",
+          "line": 57,
+          "args": [
+            "self",
+            "target",
+            "relative"
+          ],
+          "async": false
+        },
+        {
+          "name": "_atomic_bytes",
+          "line": 69,
+          "args": [
+            "target",
+            "data"
+          ],
+          "async": false
+        },
+        {
+          "name": "_restore",
+          "line": 84,
+          "args": [
+            "self",
+            "target",
+            "backup",
+            "existed"
+          ],
+          "async": false
+        },
+        {
+          "name": "write_text",
+          "line": 90,
+          "args": [
+            "self",
+            "relative_path",
+            "content"
+          ],
+          "async": false
+        },
+        {
+          "name": "rollback",
+          "line": 150,
+          "args": [
+            "self",
+            "relative_path",
+            "backup_path"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "dependency_graph.py",
+      "lines": 171,
+      "sha256": "09554f3ab66b52f7f2e0d1d315ae3181845c166549c3cd488f90bce522d2b763",
+      "classes": [],
+      "functions": [
+        {
+          "name": "_graph",
+          "line": 7,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "graph_report",
+          "line": 20,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "cycle_report",
+          "line": 55,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "risk_report",
+          "line": 117,
+          "args": [
+            "db_path",
+            "path"
+          ],
+          "async": false
+        },
+        {
+          "name": "visit",
+          "line": 70,
+          "args": [
+            "node"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "dependency_intelligence.py",
+      "lines": 258,
+      "sha256": "9417533164addfd672caab7c6f8da12a389693609b82570f17b633aed8f18690",
+      "classes": [],
+      "functions": [
+        {
+          "name": "_active",
+          "line": 13,
+          "args": [
+            "path"
+          ],
+          "async": false
+        },
+        {
+          "name": "_normalise",
+          "line": 18,
+          "args": [
+            "path"
+          ],
+          "async": false
+        },
+        {
+          "name": "_python_candidates",
+          "line": 32,
+          "args": [
+            "module",
+            "source",
+            "files"
+          ],
+          "async": false
+        },
+        {
+          "name": "_ts_candidates",
+          "line": 61,
+          "args": [
+            "module",
+            "source",
+            "files",
+            "project_root"
+          ],
+          "async": false
+        },
+        {
+          "name": "_installed_packages",
+          "line": 107,
+          "args": [
+            "project_root"
+          ],
+          "async": false
+        },
+        {
+          "name": "_load",
+          "line": 135,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "build_report",
+          "line": 201,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "impact_report",
+          "line": 230,
+          "args": [
+            "db_path",
+            "path"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "executor_registry.py",
+      "lines": 93,
+      "sha256": "0af9a5306665478c823a5462979b003c4544e29e6fdf0317530d0bd5145d7538",
+      "classes": [
+        {
+          "name": "ExecutorRegistryError",
+          "line": 18
+        }
+      ],
+      "functions": [
+        {
+          "name": "register_executor",
+          "line": 50,
+          "args": [
+            "category",
+            "handler"
+          ],
+          "async": false
+        },
+        {
+          "name": "registered_executors",
+          "line": 62,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "execute_registered",
+          "line": 67,
+          "args": [
+            "category"
+          ],
+          "async": false
+        },
+        {
+          "name": "execute_project_search",
+          "line": 80,
+          "args": [
+            "db_path",
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "execute_project_analysis",
+          "line": 84,
+          "args": [
+            "db_path",
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "execute_testing_task",
+          "line": 88,
+          "args": [
+            "db_path",
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "execute_file_change_task",
+          "line": 92,
+          "args": [
+            "db_path",
+            "task_id"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "file_change_executor.py",
+      "lines": 277,
+      "sha256": "05f1d51a800fd356ee3ded44220cd56d95a995af807751728431d9e847331629",
+      "classes": [
+        {
+          "name": "FileChangeExecutionError",
+          "line": 11
+        }
+      ],
+      "functions": [
+        {
+          "name": "execute_file_change",
+          "line": 21,
+          "args": [
+            "db_path",
+            "task_id",
+            "protection_manager",
+            "change_fn"
+          ],
+          "async": false
+        },
+        {
+          "name": "__init__",
+          "line": 12,
+          "args": [
+            "self",
+            "status_code",
+            "message"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "local_auth.py",
+      "lines": 232,
+      "sha256": "f7c86d200688dbc96279d7cb9d9395d8e9222b4c71048f0ba86409868dbe7071",
+      "classes": [
+        {
+          "name": "LocalAuthenticationMiddleware",
+          "line": 202
+        }
+      ],
+      "functions": [
+        {
+          "name": "_connect",
+          "line": 18,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "_hash_password",
+          "line": 27,
+          "args": [
+            "password",
+            "salt"
+          ],
+          "async": false
+        },
+        {
+          "name": "_token_hash",
+          "line": 32,
+          "args": [
+            "token"
+          ],
+          "async": false
+        },
+        {
+          "name": "init_auth",
+          "line": 35,
+          "args": [
+            "db_path",
+            "key_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "auth_status",
+          "line": 74,
+          "args": [
+            "db_path",
+            "key_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "setup_account",
+          "line": 84,
+          "args": [
+            "db_path",
+            "key_path",
+            "setup_key",
+            "password"
+          ],
+          "async": false
+        },
+        {
+          "name": "create_session",
+          "line": 108,
+          "args": [
+            "db_path",
+            "password",
+            "client_key"
+          ],
+          "async": false
+        },
+        {
+          "name": "verify_session",
+          "line": 170,
+          "args": [
+            "db_path",
+            "token"
+          ],
+          "async": false
+        },
+        {
+          "name": "revoke_session",
+          "line": 184,
+          "args": [
+            "db_path",
+            "token"
+          ],
+          "async": false
+        },
+        {
+          "name": "cookie_token",
+          "line": 192,
+          "args": [
+            "headers"
+          ],
+          "async": false
+        },
+        {
+          "name": "__init__",
+          "line": 209,
+          "args": [
+            "self",
+            "app",
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "__call__",
+          "line": 213,
+          "args": [
+            "self",
+            "scope",
+            "receive",
+            "send"
+          ],
+          "async": true
+        }
+      ]
+    },
+    {
+      "file": "local_security.py",
+      "lines": 60,
+      "sha256": "5a68de7bf0814f502732593ba2ea5e0b4d19a0e8fee293318f285d24e227f5e8",
+      "classes": [
+        {
+          "name": "LocalBrowserSecurityMiddleware",
+          "line": 18
+        }
+      ],
+      "functions": [
+        {
+          "name": "_loopback_host",
+          "line": 7,
+          "args": [
+            "value"
+          ],
+          "async": false
+        },
+        {
+          "name": "__init__",
+          "line": 19,
+          "args": [
+            "self",
+            "app"
+          ],
+          "async": false
+        },
+        {
+          "name": "__call__",
+          "line": 22,
+          "args": [
+            "self",
+            "scope",
+            "receive",
+            "send"
+          ],
+          "async": true
+        },
+        {
+          "name": "reject",
+          "line": 33,
+          "args": [],
+          "async": true
+        }
+      ]
+    },
+    {
+      "file": "main.py",
+      "lines": 1888,
+      "sha256": "05adb43777d61c724a38ed6b3f4288c6f82e91a0fe1fb5d085f4d9b5716e20ad",
+      "classes": [
+        {
+          "name": "ChatIn",
+          "line": 173
+        },
+        {
+          "name": "ApprovalIn",
+          "line": 179
+        },
+        {
+          "name": "ProtectedChangeIn",
+          "line": 187
+        },
+        {
+          "name": "AuthSetupIn",
+          "line": 212
+        },
+        {
+          "name": "AuthLoginIn",
+          "line": 216
+        }
+      ],
+      "functions": [
+        {
+          "name": "now",
+          "line": 75,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "db",
+          "line": 81,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "init_db",
+          "line": 91,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "event",
+          "line": 115,
+          "args": [
+            "level",
+            "message"
+          ],
+          "async": false
+        },
+        {
+          "name": "safe_path",
+          "line": 125,
+          "args": [
+            "raw"
+          ],
+          "async": false
+        },
+        {
+          "name": "task",
+          "line": 141,
+          "args": [
+            "title",
+            "detail",
+            "status",
+            "result"
+          ],
+          "async": false
+        },
+        {
+          "name": "approval",
+          "line": 157,
+          "args": [
+            "action",
+            "payload",
+            "note"
+          ],
+          "async": false
+        },
+        {
+          "name": "startup",
+          "line": 197,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "get_auth_status",
+          "line": 220,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "post_auth_setup",
+          "line": 224,
+          "args": [
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "post_auth_login",
+          "line": 232,
+          "args": [
+            "body",
+            "request",
+            "response"
+          ],
+          "async": false
+        },
+        {
+          "name": "post_auth_logout",
+          "line": 247,
+          "args": [
+            "request",
+            "response"
+          ],
+          "async": false
+        },
+        {
+          "name": "home",
+          "line": 256,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "status",
+          "line": 264,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "get_tasks",
+          "line": 296,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "get_approvals",
+          "line": 308,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "get_events",
+          "line": 326,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "inspect_project",
+          "line": 336,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "search_project",
+          "line": 358,
+          "args": [
+            "term"
+          ],
+          "async": false
+        },
+        {
+          "name": "read_project_file",
+          "line": 366,
+          "args": [
+            "rel"
+          ],
+          "async": false
+        },
+        {
+          "name": "respond",
+          "line": 380,
+          "args": [
+            "message"
+          ],
+          "async": false
+        },
+        {
+          "name": "start_project_index",
+          "line": 442,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "project_index_status",
+          "line": 452,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "project_index_search",
+          "line": 462,
+          "args": [
+            "q"
+          ],
+          "async": false
+        },
+        {
+          "name": "dependency_report",
+          "line": 476,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "dependency_impact",
+          "line": 486,
+          "args": [
+            "path"
+          ],
+          "async": false
+        },
+        {
+          "name": "chat",
+          "line": 506,
+          "args": [
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "voice_transcribe",
+          "line": 520,
+          "args": [
+            "audio"
+          ],
+          "async": true
+        },
+        {
+          "name": "decide_approval",
+          "line": 580,
+          "args": [
+            "approval_id",
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "dependency_graph_v22",
+          "line": 614,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "dependency_cycles_v22",
+          "line": 626,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "dependency_risk_v22",
+          "line": 638,
+          "args": [
+            "path"
+          ],
+          "async": false
+        },
+        {
+          "name": "request_protected_change",
+          "line": 658,
+          "args": [
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "decide_protected_change",
+          "line": 716,
+          "args": [
+            "approval_id",
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "get_project_intelligence",
+          "line": 859,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "create_project_plan",
+          "line": 867,
+          "args": [
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "request_project_search_execution_approval",
+          "line": 921,
+          "args": [
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "decide_project_search_execution_approval",
+          "line": 1017,
+          "args": [
+            "approval_id",
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "execute_approved_project_search",
+          "line": 1115,
+          "args": [
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "validate_task_for_governance",
+          "line": 1135,
+          "args": [
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "decide_task_governance_approval",
+          "line": 1263,
+          "args": [
+            "approval_id",
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "request_project_analysis_execution_approval",
+          "line": 1432,
+          "args": [
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "decide_project_analysis_execution_approval",
+          "line": 1484,
+          "args": [
+            "approval_id",
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "execute_approved_project_analysis",
+          "line": 1544,
+          "args": [
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "request_testing_execution_approval",
+          "line": 1552,
+          "args": [
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "decide_testing_execution_approval",
+          "line": 1597,
+          "args": [
+            "approval_id",
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "execute_approved_tests",
+          "line": 1642,
+          "args": [
+            "task_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "request_file_change_execution_approval",
+          "line": 1650,
+          "args": [
+            "task_id",
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "decide_file_change_execution_approval",
+          "line": 1757,
+          "args": [
+            "approval_id",
+            "body"
+          ],
+          "async": false
+        },
+        {
+          "name": "execute_approved_file_change",
+          "line": 1881,
+          "args": [
+            "task_id"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "permission_engine.py",
+      "lines": 253,
+      "sha256": "870f970a3a0ad6e2bf6be5887295eaaaab92da3b5f53b35f6fbd3f754d25a143",
+      "classes": [
+        {
+          "name": "PermissionDenied",
+          "line": 21
+        },
+        {
+          "name": "ApprovalRequired",
+          "line": 24
+        }
+      ],
+      "functions": [
+        {
+          "name": "_connect",
+          "line": 28,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "init_permission_db",
+          "line": 40,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "_details_hash",
+          "line": 63,
+          "args": [
+            "details"
+          ],
+          "async": false
+        },
+        {
+          "name": "classify_action",
+          "line": 75,
+          "args": [
+            "category"
+          ],
+          "async": false
+        },
+        {
+          "name": "_audit",
+          "line": 85,
+          "args": [
+            "con",
+            "action",
+            "category",
+            "policy",
+            "decision",
+            "approval_id",
+            "digest",
+            "now"
+          ],
+          "async": false
+        },
+        {
+          "name": "issue_approval",
+          "line": 96,
+          "args": [
+            "db_path",
+            "action",
+            "category",
+            "details",
+            "ttl"
+          ],
+          "async": false
+        },
+        {
+          "name": "authorize_action",
+          "line": 125,
+          "args": [
+            "db_path",
+            "action",
+            "category",
+            "details",
+            "approval_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "authorize_existing_approval",
+          "line": 177,
+          "args": [
+            "con",
+            "action",
+            "category",
+            "details",
+            "approval_id",
+            "expected_action",
+            "expected_status",
+            "expected_payload",
+            "related_approval"
+          ],
+          "async": false
+        },
+        {
+          "name": "audit_history",
+          "line": 244,
+          "args": [
+            "db_path",
+            "limit"
+          ],
+          "async": false
+        },
+        {
+          "name": "validate",
+          "line": 198,
+          "args": [
+            "reference",
+            "action_name",
+            "status_name",
+            "fields"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "project_analysis_executor.py",
+      "lines": 167,
+      "sha256": "60ff26d8637250c8bffc72d0104d916b9285da1830f82536867a2f29057c36be",
+      "classes": [
+        {
+          "name": "ProjectAnalysisError",
+          "line": 9
+        }
+      ],
+      "functions": [
+        {
+          "name": "execute_project_analysis",
+          "line": 15,
+          "args": [
+            "db_path",
+            "task_id",
+            "report_fn"
+          ],
+          "async": false
+        },
+        {
+          "name": "__init__",
+          "line": 10,
+          "args": [
+            "self",
+            "status_code",
+            "message"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "project_index.py",
+      "lines": 752,
+      "sha256": "1f6e6391100440b05119ad0565f3a07679546d50915a227bc557d5cb236ef1ee",
+      "classes": [],
+      "functions": [
+        {
+          "name": "utcnow",
+          "line": 42,
+          "args": [],
+          "async": false
+        },
+        {
+          "name": "connect",
+          "line": 46,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "init_index_db",
+          "line": 53,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "is_junction",
+          "line": 180,
+          "args": [
+            "path"
+          ],
+          "async": false
+        },
+        {
+          "name": "ignored_filename",
+          "line": 189,
+          "args": [
+            "name"
+          ],
+          "async": false
+        },
+        {
+          "name": "discover_files",
+          "line": 200,
+          "args": [
+            "project",
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "_walk_nodes",
+          "line": 258,
+          "args": [
+            "node"
+          ],
+          "async": false
+        },
+        {
+          "name": "_node_text",
+          "line": 264,
+          "args": [
+            "node",
+            "raw"
+          ],
+          "async": false
+        },
+        {
+          "name": "_python_extract",
+          "line": 270,
+          "args": [
+            "path",
+            "content"
+          ],
+          "async": false
+        },
+        {
+          "name": "_typescript_extract",
+          "line": 321,
+          "args": [
+            "path",
+            "content"
+          ],
+          "async": false
+        },
+        {
+          "name": "extract_symbols",
+          "line": 391,
+          "args": [
+            "path",
+            "content"
+          ],
+          "async": false
+        },
+        {
+          "name": "extract_imports",
+          "line": 405,
+          "args": [
+            "path",
+            "content"
+          ],
+          "async": false
+        },
+        {
+          "name": "make_chunks",
+          "line": 419,
+          "args": [
+            "content"
+          ],
+          "async": false
+        },
+        {
+          "name": "index_file",
+          "line": 442,
+          "args": [
+            "con",
+            "project",
+            "path"
+          ],
+          "async": false
+        },
+        {
+          "name": "run_index",
+          "line": 517,
+          "args": [
+            "project",
+            "db_path",
+            "run_id"
+          ],
+          "async": false
+        },
+        {
+          "name": "start_indexing",
+          "line": 568,
+          "args": [
+            "project",
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "get_index_status",
+          "line": 602,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "_search_tokens",
+          "line": 637,
+          "args": [
+            "term"
+          ],
+          "async": false
+        },
+        {
+          "name": "_path_priority",
+          "line": 644,
+          "args": [
+            "path"
+          ],
+          "async": false
+        },
+        {
+          "name": "search_index",
+          "line": 667,
+          "args": [
+            "db_path",
+            "term"
+          ],
+          "async": false
+        },
+        {
+          "name": "onerror",
+          "line": 205,
+          "args": [
+            "exc"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "project_intelligence.py",
+      "lines": 51,
+      "sha256": "6de937d2f45d4f38f7dbfe9d3fc19745e62c3ddedc2bf93d482c670fea778104",
+      "classes": [],
+      "functions": [
+        {
+          "name": "intelligence_report",
+          "line": 8,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "protected_change_service.py",
+      "lines": 334,
+      "sha256": "f983e0946ae2d6673f0e07fdb0566cc084f87053e92804452434d2d9871568b3",
+      "classes": [
+        {
+          "name": "ProtectedChangeError",
+          "line": 127
+        }
+      ],
+      "functions": [
+        {
+          "name": "_run_regressions",
+          "line": 35,
+          "args": [
+            "relative_path",
+            "project_root"
+          ],
+          "async": false
+        },
+        {
+          "name": "_path_lock",
+          "line": 73,
+          "args": [
+            "relative_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "_audit",
+          "line": 78,
+          "args": [
+            "protection_manager",
+            "record"
+          ],
+          "async": false
+        },
+        {
+          "name": "_target",
+          "line": 93,
+          "args": [
+            "relative_path",
+            "protection_manager"
+          ],
+          "async": false
+        },
+        {
+          "name": "inspect_target",
+          "line": 131,
+          "args": [
+            "relative_path",
+            "protection_manager"
+          ],
+          "async": false
+        },
+        {
+          "name": "execute_approved_change",
+          "line": 141,
+          "args": [
+            "payload",
+            "protection_manager"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "task_executor.py",
+      "lines": 114,
+      "sha256": "832ed38ed20a35897adfaeef5403b71689d75e64489e4378c09bc6a2b87a565a",
+      "classes": [
+        {
+          "name": "TaskExecutionError",
+          "line": 8
+        }
+      ],
+      "functions": [
+        {
+          "name": "execute_project_search",
+          "line": 13,
+          "args": [
+            "db_path",
+            "task_id",
+            "search_fn"
+          ],
+          "async": false
+        },
+        {
+          "name": "__init__",
+          "line": 9,
+          "args": [
+            "self",
+            "status_code",
+            "message"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "task_governance.py",
+      "lines": 77,
+      "sha256": "dc164ba7da601ee270d9024bcc81f642a56d46b77d9d59e02456f22db198d72e",
+      "classes": [
+        {
+          "name": "GovernanceError",
+          "line": 17
+        }
+      ],
+      "functions": [
+        {
+          "name": "validate_plan_detail",
+          "line": 21,
+          "args": [
+            "detail"
+          ],
+          "async": false
+        },
+        {
+          "name": "task_status_after_decision",
+          "line": 72,
+          "args": [
+            "decision"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "task_planner.py",
+      "lines": 93,
+      "sha256": "1a5e822b66bf3bbb795b43d7f6db939897fe1fdfb79810671db8f7edfe7e2652",
+      "classes": [],
+      "functions": [
+        {
+          "name": "_normalise",
+          "line": 14,
+          "args": [
+            "message"
+          ],
+          "async": false
+        },
+        {
+          "name": "_classify",
+          "line": 26,
+          "args": [
+            "message"
+          ],
+          "async": false
+        },
+        {
+          "name": "_steps",
+          "line": 33,
+          "args": [
+            "category"
+          ],
+          "async": false
+        },
+        {
+          "name": "create_plan",
+          "line": 69,
+          "args": [
+            "message"
+          ],
+          "async": false
+        }
+      ]
+    },
+    {
+      "file": "testing_executor.py",
+      "lines": 160,
+      "sha256": "cd030919cf3090f4054e4a3cae8e51bc936a21145fae2a9c7bc6c8749629c752",
+      "classes": [
+        {
+          "name": "TestingExecutionError",
+          "line": 10
+        }
+      ],
+      "functions": [
+        {
+          "name": "_root",
+          "line": 30,
+          "args": [
+            "db_path"
+          ],
+          "async": false
+        },
+        {
+          "name": "execute_testing",
+          "line": 36,
+          "args": [
+            "db_path",
+            "task_id",
+            "runner"
+          ],
+          "async": false
+        },
+        {
+          "name": "__init__",
+          "line": 11,
+          "args": [
+            "self",
+            "status_code",
+            "message"
+          ],
+          "async": false
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "file": "test_critical_protection.py",
+      "test_count": 6,
+      "classes": [
+        "ProtectionTests"
+      ]
+    },
+    {
+      "file": "test_executor_registry.py",
+      "test_count": 11,
+      "classes": [
+        "ExecutorRegistryTests"
+      ]
+    },
+    {
+      "file": "test_file_change_executor.py",
+      "test_count": 6,
+      "classes": [
+        "FileChangeExecutorTests"
+      ]
+    },
+    {
+      "file": "test_local_auth.py",
+      "test_count": 8,
+      "classes": [
+        "LocalAuthTests"
+      ]
+    },
+    {
+      "file": "test_local_security.py",
+      "test_count": 5,
+      "classes": [
+        "LocalSecurityTests"
+      ]
+    },
+    {
+      "file": "test_permission_engine.py",
+      "test_count": 10,
+      "classes": [
+        "PermissionEngineTests"
+      ]
+    },
+    {
+      "file": "test_permission_executor_bridge.py",
+      "test_count": 5,
+      "classes": [
+        "ExistingApprovalBridgeTests"
+      ]
+    },
+    {
+      "file": "test_project_analysis_executor.py",
+      "test_count": 6,
+      "classes": [
+        "ProjectAnalysisExecutorTests"
+      ]
+    },
+    {
+      "file": "test_project_intelligence.py",
+      "test_count": 3,
+      "classes": [
+        "ProjectIntelligenceTests"
+      ]
+    },
+    {
+      "file": "test_protected_change_recovery.py",
+      "test_count": 3,
+      "classes": [
+        "FaultInjectingManager",
+        "RecoveryTests"
+      ]
+    },
+    {
+      "file": "test_protected_change_regression.py",
+      "test_count": 2,
+      "classes": [
+        "RegressionGateTests"
+      ]
+    },
+    {
+      "file": "test_protected_change_service.py",
+      "test_count": 5,
+      "classes": [
+        "ProtectedChangeServiceTests"
+      ]
+    },
+    {
+      "file": "test_task_executor.py",
+      "test_count": 6,
+      "classes": [
+        "ExecutorTests"
+      ]
+    },
+    {
+      "file": "test_task_governance.py",
+      "test_count": 11,
+      "classes": [
+        "GovernanceTests"
+      ]
+    },
+    {
+      "file": "test_task_planner.py",
+      "test_count": 11,
+      "classes": [
+        "TaskPlannerTests"
+      ]
+    },
+    {
+      "file": "test_testing_executor.py",
+      "test_count": 7,
+      "classes": [
+        "TestingExecutorTests"
+      ]
+    }
+  ],
+  "module_count": 22,
+  "test_file_count": 16,
+  "test_case_count": 105
+}

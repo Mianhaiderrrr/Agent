@@ -1,0 +1,517 @@
+
+===== app/permission_engine.py =====
+
+--- classify_action: lines 75-83 ---
+def classify_action(category):
+    if category not in POLICIES:
+        raise PermissionDenied("Unknown action category.")
+    return {
+        "category": category,
+        "risk": RISK_LEVELS[category],
+        "approval_required": POLICIES[category]["approval"],
+        "allowed": POLICIES[category]["allowed"],
+    }
+
+--- authorize_action: lines 125-174 ---
+def authorize_action(db_path, action, category, details, approval_id=None):
+    policy = classify_action(category)
+    digest = _details_hash(details)
+    now = time.time()
+    decision = "denied"
+
+    # A write lock serializes approval consumption across concurrent callers.
+    with _connect(db_path) as con:
+        con.execute("BEGIN IMMEDIATE")
+
+        if not policy["allowed"]:
+            decision = "denied"
+        elif policy["approval_required"] and not approval_id:
+            decision = "approval_required"
+        elif policy["approval_required"]:
+            row = con.execute("""
+                SELECT * FROM permission_approvals WHERE id = ?
+            """, (approval_id,)).fetchone()
+
+            if (
+                row is not None
+                and not row["consumed"]
+                and row["expires_at"] > now
+                and row["action"] == action
+                and row["category"] == category
+                and row["details_hash"] == digest
+            ):
+                changed = con.execute("""
+                    UPDATE permission_approvals
+                    SET consumed = 1
+                    WHERE id = ? AND consumed = 0 AND expires_at > ?
+                """, (approval_id, now)).rowcount
+                decision = "approved" if changed == 1 else "denied"
+        else:
+            decision = "approved"
+
+        _audit(
+            con, action, category, policy, decision,
+            approval_id, digest, now
+        )
+
+    if decision == "approval_required":
+        raise ApprovalRequired("Explicit approval is required.")
+    if decision != "approved":
+        raise PermissionDenied("Action authorization denied.")
+
+    return {
+        "authorized": True, "action": action,
+        "category": category, "decision": decision,
+    }
+
+--- authorize_existing_approval: lines 177-241 ---
+def authorize_existing_approval(
+    con, action, category, details, approval_id,
+    expected_action, expected_status, expected_payload,
+    related_approval=None
+):
+    """Validate existing execution consent and audit inside its transaction."""
+    if not isinstance(action, str) or not action.strip():
+        raise PermissionDenied("Invalid permission action.")
+    if not isinstance(approval_id, str) or not approval_id:
+        raise ApprovalRequired("Existing approval reference is required.")
+    if not isinstance(expected_action, str) or not expected_action:
+        raise PermissionDenied("Invalid expected approval action.")
+    if not isinstance(expected_status, str) or not expected_status:
+        raise PermissionDenied("Invalid expected approval status.")
+    if not isinstance(expected_payload, dict):
+        raise PermissionDenied("Expected approval payload must be an object.")
+
+    policy = classify_action(category)
+    digest = _details_hash(details)
+    now = time.time()
+
+    def validate(reference, action_name, status_name, fields):
+        row = con.execute(
+            "SELECT id, action, status, payload FROM approvals WHERE id=?",
+            (reference,)
+        ).fetchone()
+        if row is None or row["action"] != action_name:
+            return False
+        if row["status"] != status_name:
+            return False
+        try:
+            payload = json.loads(row["payload"])
+        except Exception:
+            return False
+        if not isinstance(payload, dict):
+            return False
+        return all(payload.get(key) == value for key, value in fields.items())
+
+    valid = policy["allowed"] and validate(
+        approval_id, expected_action, expected_status, expected_payload
+    )
+
+    if related_approval is not None:
+        if not isinstance(related_approval, dict):
+            valid = False
+        else:
+            valid = valid and validate(
+                related_approval.get("id"),
+                related_approval.get("action"),
+                related_approval.get("status"),
+                related_approval.get("payload")
+            )
+
+    decision = "approved" if valid else "denied"
+    _audit(con, action, category, policy, decision, approval_id, digest, now)
+
+    if not valid:
+        raise PermissionDenied("Existing execution approval validation failed.")
+
+    return {
+        "authorized": True,
+        "action": action,
+        "category": category,
+        "decision": decision,
+    }
+
+===== app/protected_change_service.py =====
+
+--- execute_approved_change: lines 141-334 ---
+def execute_approved_change(payload: dict, protection_manager=manager) -> dict:
+    if not isinstance(payload, dict):
+        raise ProtectedChangeError("Invalid staged change.")
+
+    relative_path = payload.get("path")
+    content = payload.get("content")
+    expected_hash = payload.get("original_sha256")
+
+    if not isinstance(content, str):
+        raise ProtectedChangeError("Staged content must be text.")
+
+    encoded = content.encode("utf-8")
+
+    if len(encoded) > MAX_CONTENT_BYTES:
+        raise ProtectedChangeError("Staged content exceeds the 300 KB limit.")
+
+    if not isinstance(expected_hash, str) or len(expected_hash) != 64:
+        raise ProtectedChangeError("Original file hash is missing or invalid.")
+
+    target, relative = _target(relative_path, protection_manager)
+
+    try:
+        compile(content, str(target), "exec")
+    except SyntaxError as exc:
+        raise ProtectedChangeError(
+            f"Python syntax validation failed: {exc}"
+        ) from exc
+
+    # Serialize changes to the same file within this process.
+    # Recheck the original hash while holding the lock.
+    with _path_lock(relative):
+        current_hash = hashlib.sha256(target.read_bytes()).hexdigest()
+
+        if current_hash.lower() != expected_hash.lower():
+            raise ProtectedChangeError(
+                "File changed after approval was requested. Create a new request."
+            )
+
+        try:
+            result = protection_manager.write_text(
+                relative,
+                content,
+                approved=True,
+            )
+        except Exception as exc:
+            # The protection manager attempts its own rollback on write failure.
+            # Verify its actual outcome rather than assuming it succeeded.
+            try:
+                actual_hash = hashlib.sha256(target.read_bytes()).hexdigest()
+                restored = actual_hash.lower() == current_hash.lower()
+            except Exception:
+                actual_hash = None
+                restored = False
+
+            audit_error = _audit(protection_manager, {
+                "event": "protected_change_write_failure",
+                "path": relative,
+                "original_sha256": current_hash,
+                "actual_sha256": actual_hash,
+                "original_state_verified": restored,
+                "reason": str(exc),
+            })
+
+            detail = (
+                "Original file state verified."
+                if restored
+                else "WARNING: original file state could NOT be verified."
+            )
+
+            if audit_error:
+                detail += f" Audit recording failed: {audit_error}"
+
+            raise ProtectedChangeError(
+                f"Protected write failed. {detail} Cause: {exc}"
+            ) from exc
+
+        backup_value = result.get("backup")
+        backup_path = None
+        regression_result = None
+
+        try:
+            saved = target.read_bytes()
+
+            if saved != encoded:
+                raise RuntimeError("Saved bytes do not match approved content.")
+
+            saved_text = saved.decode("utf-8")
+            compile(saved_text, str(target), "exec")
+
+            regression_result = _run_regressions(
+                relative, Path(protection_manager.root)
+            )
+
+            new_hash = hashlib.sha256(saved).hexdigest()
+
+            audit_error = _audit(protection_manager, {
+                "event": "protected_change_validation_success",
+                "path": relative,
+                "original_sha256": current_hash,
+                "new_sha256": new_hash,
+                "backup": backup_value,
+                "byte_match": True,
+                "python_compile": True,
+                "regression": regression_result,
+            })
+
+            if audit_error:
+                raise RuntimeError(
+                    f"Validation passed, but audit recording failed: {audit_error}"
+                )
+
+            return {
+                "status": "applied",
+                "path": relative,
+                "backup": backup_value,
+                "original_sha256": current_hash,
+                "new_sha256": new_hash,
+                "bytes": len(saved),
+                "validation": {
+                    "byte_match": True,
+                    "python_compile": True,
+                    "regression": regression_result,
+                    "audit_recorded": True,
+                },
+            }
+
+        except Exception as validation_error:
+            rollback_error = None
+            restored = False
+            restored_hash = None
+
+            try:
+                if not backup_value:
+                    raise RuntimeError("No verified backup path was returned.")
+
+                backup_path = Path(backup_value)
+
+                if not backup_path.is_absolute():
+                    backup_path = (
+                        Path(protection_manager.root) / backup_path
+                    ).resolve()
+
+                protection_manager.rollback(
+                    relative,
+                    backup_path,
+                    approved=True,
+                )
+
+                restored_hash = hashlib.sha256(
+                    target.read_bytes()
+                ).hexdigest()
+
+                restored = restored_hash.lower() == current_hash.lower()
+
+                if not restored:
+                    raise RuntimeError(
+                        "Rollback completed but restored SHA256 does not match "
+                        "the original SHA256."
+                    )
+
+            except Exception as exc:
+                rollback_error = str(exc)
+
+            audit_error = _audit(protection_manager, {
+                "event": "protected_change_recovery",
+                "path": relative,
+                "original_sha256": current_hash,
+                "restored_sha256": restored_hash,
+                "backup": backup_value,
+                "validation_error": str(validation_error),
+                "rollback_verified": restored,
+                "rollback_error": rollback_error,
+            })
+
+            if restored:
+                message = (
+                    "Post-write validation failed. Original file was restored "
+                    "and its SHA256 was verified."
+                )
+            else:
+                message = (
+                    "CRITICAL: post-write validation failed AND rollback "
+                    "could not be verified. Inspect the file immediately."
+                )
+
+            if rollback_error:
+                message += f" Rollback error: {rollback_error}"
+
+            if audit_error:
+                message += f" Audit recording failed: {audit_error}"
+
+            raise ProtectedChangeError(
+                f"{message} Validation error: {validation_error}"
+            ) from validation_error
+
+===== tests =====
+
+--- test_critical_protection.py ---
+def test_critical_write_requires_approval(self):
+self.assertEqual(result["original_sha256"],
+def test_manual_rollback_restores_backup(self):
+self.manager.rollback(
+
+--- test_file_change_executor.py ---
+from app.permission_engine import init_permission_db
+from app.protected_change_service import inspect_target
+init_permission_db(self.db)
+self.protected_id = "protected-1"
+self.task_approval_id = "task-approval-1"
+"requires_user_approval": True,
+"requires_protected_change_approval": True,
+"original_sha256": info["sha256"],
+"protected_change_approval_id": self.protected_id,
+CREATE TABLE approvals(
+"INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+self.protected_id, "now", "pending",
+"protected_file_change", self.staged_json, "Pending",
+"INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+self.task_approval_id, "now", APPROVED,
+"SELECT status FROM approvals WHERE id='protected-1'"
+def test_missing_execution_approval_rejected(self):
+"UPDATE approvals SET status='pending' WHERE id=?",
+(self.task_approval_id,),
+"SELECT payload FROM approvals WHERE id=?",
+(self.task_approval_id,),
+"UPDATE approvals SET payload=? WHERE id=?",
+(json.dumps(row), self.task_approval_id),
+"SELECT status FROM approvals WHERE id='protected-1'"
+
+--- test_local_auth.py ---
+def test_session_expiry_and_revoke(self):
+
+--- test_permission_engine.py ---
+from app.permission_engine import (
+ApprovalRequired,
+PermissionDenied,
+init_permission_db,
+issue_approval,
+class PermissionEngineTests(unittest.TestCase):
+self.db = Path(self.temp.name) / "permission.sqlite3"
+init_permission_db(self.db)
+def test_read_allowed_without_approval(self):
+def test_write_requires_approval(self):
+with self.assertRaises(ApprovalRequired):
+approval = issue_approval(
+with self.assertRaises(PermissionDenied):
+{"target": "other.txt"}, approval["approval_id"]
+def test_approval_is_single_use(self):
+approval = issue_approval(
+self.details, approval["approval_id"]
+with self.assertRaises(PermissionDenied):
+self.details, approval["approval_id"]
+def test_expired_approval_rejected(self):
+approval = issue_approval(
+with self.assertRaises(PermissionDenied):
+self.details, approval["approval_id"]
+with self.assertRaises(PermissionDenied):
+with self.assertRaises(PermissionDenied):
+def test_concurrent_approval_consumed_once(self):
+approval = issue_approval(
+self.details, approval["approval_id"]
+except PermissionDenied:
+with self.assertRaises(ApprovalRequired):
+self.assertTrue(any(x["decision"] == "approval_required" for x in history))
+
+--- test_permission_executor_bridge.py ---
+from app.permission_engine import (
+init_permission_db,
+authorize_existing_approval,
+PermissionDenied,
+class ExistingApprovalBridgeTests(unittest.TestCase):
+init_permission_db(self.db)
+CREATE TABLE approvals (
+"INSERT INTO approvals(id,action,status,payload) VALUES(?,?,?,?)",
+("a1", "search_approval", "approved",
+"INSERT INTO approvals(id,action,status,payload) VALUES(?,?,?,?)",
+("p1", "protected_file_change", "pending",
+"original_sha256":"abc"}))
+except PermissionError:
+def test_existing_read_approval_and_audit(self):
+result = authorize_existing_approval(
+"a1", "search_approval", "approved",
+con.execute("SELECT COUNT(*) FROM permission_audit").fetchone()[0],
+with self.assertRaises(PermissionDenied):
+authorize_existing_approval(
+"a1", "search_approval", "approved",
+con.rollback()
+with self.assertRaises(PermissionDenied):
+authorize_existing_approval(
+"a1", "search_approval", "approved", {"task_id":"t1"}
+con.rollback()
+def test_related_approval_is_bound(self):
+result = authorize_existing_approval(
+con, "file-change", "protected_write",
+"search_approval", "approved",
+related_approval={
+"action":"protected_file_change",
+"original_sha256":"abc"}
+with self.assertRaises(PermissionDenied):
+authorize_existing_approval(
+con, "file-change", "protected_write",
+
+--- test_project_analysis_executor.py ---
+from app.permission_engine import init_permission_db
+init_permission_db(self.db)
+CREATE TABLE approvals(
+"requires_user_approval": True,
+"INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+("approval-1", "now", "approved_for_read_only_execution",
+approval = con.execute(
+"SELECT status FROM approvals WHERE id='approval-1'"
+self.assertEqual(approval[0], "consumed")
+"UPDATE approvals SET status='pending' WHERE id='approval-1'"
+con.execute("UPDATE approvals SET payload=? WHERE id='approval-1'",
+
+--- test_protected_change_recovery.py ---
+from app.protected_change_service import (
+ProtectedChangeError,
+def __init__(self, root, fail_rollback=False):
+self.fail_rollback = fail_rollback
+def rollback(self, relative, backup, **kwargs):
+if self.fail_rollback:
+raise RuntimeError("Injected rollback failure for testing.")
+return self.inner.rollback(relative, backup, **kwargs)
+"original_sha256": info["sha256"],
+with self.assertRaises(ProtectedChangeError) as caught:
+def test_rollback_failure_is_reported_truthfully(self):
+fail_rollback=True,
+with self.assertRaises(ProtectedChangeError) as caught:
+self.assertIn("Injected rollback failure", str(caught.exception))
+with self.assertRaises(ProtectedChangeError):
+
+--- test_protected_change_regression.py ---
+from app.protected_change_service import (
+ProtectedChangeError,
+"app/protected_change_service.py",
+"original_sha256": info["sha256"],
+"app.protected_change_service._run_regressions",
+with self.assertRaises(ProtectedChangeError):
+
+--- test_protected_change_service.py ---
+from app.protected_change_service import (
+ProtectedChangeError,
+class ProtectedChangeServiceTests(unittest.TestCase):
+"original_sha256": info["sha256"],
+with self.assertRaises(ProtectedChangeError):
+with self.assertRaises(ProtectedChangeError):
+with self.assertRaises(ProtectedChangeError):
+
+--- test_task_executor.py ---
+from app.permission_engine import init_permission_db
+init_permission_db(self.db)
+self.aid = "test-approval"
+"requires_user_approval": True,
+con.execute("CREATE TABLE approvals(id TEXT PRIMARY KEY,created_at TEXT,status TEXT,action TEXT,payload TEXT,note TEXT)")
+con.execute("INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+self.assertEqual(self.read("SELECT status FROM approvals")[0], "consumed")
+con.execute("UPDATE approvals SET status='pending'")
+
+--- test_task_governance.py ---
+"requires_user_approval": True,
+"requires_protected_change_approval": category == "file_change",
+def test_reject_missing_approval(self):
+plan["requires_user_approval"] = False
+plan["requires_protected_change_approval"] = False
+def test_approval_does_not_execute(self):
+
+--- test_task_planner.py ---
+def test_file_changes_require_protected_approval(self):
+self.assertTrue(p["requires_user_approval"])
+self.assertTrue(p["requires_protected_change_approval"])
+
+--- test_testing_executor.py ---
+from app.permission_engine import init_permission_db
+init_permission_db(self.db)
+"requires_user_approval": True,
+CREATE TABLE approvals(id TEXT PRIMARY KEY,created_at TEXT,status TEXT,action TEXT,payload TEXT,note TEXT);
+con.execute("INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+self.assertEqual(self.read("SELECT status FROM approvals")[0], "consumed")
+runner = Mock(side_effect=subprocess.TimeoutExpired("unittest", 180))
+con.execute("UPDATE approvals SET status='pending'")

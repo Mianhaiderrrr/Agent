@@ -1,0 +1,170 @@
+﻿from collections import defaultdict, deque
+from pathlib import PurePosixPath
+import importlib.metadata
+import sqlite3
+import sys
+
+_HISTORY_MARKERS = ("_before_", ".backup", "_backup", "backup_")
+_TS_EXTS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".css", ".json")
+
+
+def _active(path):
+    p = path.replace("\\", "/").lower()
+    return not any(marker in p for marker in _HISTORY_MARKERS) and "frontend_review/" not in p and not p.startswith("frontend_review/")
+
+
+def _normalise(path):
+    parts = []
+    for part in str(path).replace("\\", "/").split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not parts:
+                return ""
+            parts.pop()
+        else:
+            parts.append(part)
+    return "/".join(parts)
+
+
+def _python_candidates(module, source):
+    module = (module or "").strip()
+    if not module:
+        return []
+    dots = len(module) - len(module.lstrip("."))
+    tail = module[dots:]
+    src = PurePosixPath(source)
+    if dots:
+        # Relative imports resolve from the containing package directory.
+        base = src.parent
+        for _ in range(max(0, dots - 1)):
+            base = base.parent
+        stem = base.joinpath(*tail.split(".")) if tail else base
+    else:
+        stem = PurePosixPath(*module.split("."))
+    stem_text = _normalise(str(stem))
+    if not stem_text:
+        return []
+    return [stem_text + ".py", stem_text + "/__init__.py"]
+
+
+def _ts_candidates(module, source):
+    if not module or not module.startswith("."):
+        return []
+    stem = _normalise(str(PurePosixPath(source).parent / module))
+    if not stem:
+        return []
+    if PurePosixPath(stem).suffix:
+        return [stem]
+    return [stem + ext for ext in _TS_EXTS] + [stem + "/index" + ext for ext in _TS_EXTS]
+
+
+def _installed_packages():
+    packages = set()
+    try:
+        packages.update(importlib.metadata.packages_distributions().keys())
+    except Exception:
+        pass
+    return packages
+
+
+def _load(db_path):
+    con = sqlite3.connect(str(db_path))
+    try:
+        files = {r[0].replace("\\", "/") for r in con.execute("SELECT path FROM project_files") if _active(r[0])}
+        imports = con.execute("SELECT path, imported_module, line FROM project_imports").fetchall()
+    finally:
+        con.close()
+
+    installed = _installed_packages()
+    stdlib = getattr(sys, "stdlib_module_names", set())
+    edges, unresolved, classifications = [], [], []
+    seen = set()
+    for source, raw_module, line in imports:
+        source = (source or "").replace("\\", "/")
+        if source not in files:
+            continue
+        module = (raw_module or "").strip()
+        if not module:
+            continue
+        is_python = source.lower().endswith(".py")
+        candidates = _python_candidates(module, source) if is_python else _ts_candidates(module, source)
+        target = next((candidate for candidate in candidates if candidate in files), None)
+        if target and target != source:
+            key = (source, target, line, module)
+            if key not in seen:
+                seen.add(key)
+                edges.append({"source": source, "target": target, "line": line, "import": module, "confidence": "confirmed_static_import"})
+            classifications.append({"source": source, "import": module, "status": "local"})
+            continue
+        if is_python:
+            top = module.lstrip(".").split(".")[0]
+            if not module.startswith(".") and top in stdlib:
+                status = "standard_library"
+            elif not module.startswith(".") and top in installed:
+                status = "third_party"
+            else:
+                status = "unresolved_local_candidate"
+        elif module.startswith("."):
+            status = "unresolved_local"
+        else:
+            status = "third_party_or_alias"
+        item = {"source": source, "line": line, "import": module, "status": status}
+        unresolved.append(item)
+        classifications.append({"source": source, "import": module, "status": status})
+
+    counts = defaultdict(int)
+    for item in classifications:
+        counts[item["status"]] += 1
+    return files, edges, unresolved, dict(counts), len(imports)
+
+
+def build_report(db_path):
+    files, edges, unresolved, counts, total = _load(db_path)
+    classified = sum(counts.values())
+    return {
+        "status": "ok", "version": 2, "active_file_count": len(files),
+        "total_import_records": total, "confirmed_static_import_edges": len(edges),
+        "unresolved_import_count": len(unresolved), "import_classification_counts": counts,
+        "coverage": {"classified_import_records": classified, "total_import_records": total,
+                     "classification_ratio": round(classified / total, 4) if total else 1.0},
+        "edges": edges, "unresolved": unresolved[:500],
+        "scope": "Indexed project files only; historical backups and frontend_review are excluded.",
+        "limitations": [
+            "Dynamic imports, reflection, runtime plugin loading, and constructed paths may be missed.",
+            "Python third-party classification uses installed distribution metadata and may miss packages.",
+            "Bare JavaScript imports are classified as third_party_or_alias because alias configuration is not parsed.",
+            "Frontend/backend API relationships are not asserted as confirmed dependency edges."
+        ]
+    }
+
+
+def impact_report(db_path, path):
+    if (not isinstance(path, str) or not path or len(path) > 500 or "\x00" in path or ":" in path
+            or path.startswith(("/", "\\")) or ".." in PurePosixPath(path.replace("\\", "/")).parts):
+        raise ValueError("Provide a safe project-relative path without '..' or an absolute path.")
+    path = path.replace("\\", "/").strip("/")
+    files, edges, _, _, _ = _load(db_path)
+    if path not in files:
+        return {"status": "not_found_or_excluded", "path": path, "direct_dependents": [],
+                "transitive_dependents": [], "message": "Path is not present in the active indexed project."}
+    reverse = defaultdict(set)
+    for edge in edges:
+        reverse[edge["target"]].add(edge["source"])
+    distances = {}
+    queue = deque([(path, 0)])
+    while queue:
+        node, distance = queue.popleft()
+        for parent in sorted(reverse.get(node, ())):
+            if parent == path or parent in distances:
+                continue
+            distances[parent] = distance + 1
+            queue.append((parent, distance + 1))
+    direct = sorted(name for name, distance in distances.items() if distance == 1)
+    transitive = [{"path": name, "distance": distance}
+                  for name, distance in sorted(distances.items(), key=lambda item: (item[1], item[0])) if distance > 1]
+    return {"status": "ok", "path": path, "direct_dependents": direct,
+            "transitive_dependents": transitive, "dependent_count": len(distances),
+            "confidence": "confirmed_static_imports_only",
+            "limitations": ["Dynamic imports, reflection, runtime plugin loading, and constructed paths may be missed.",
+                            "Only indexed active files are considered."]}

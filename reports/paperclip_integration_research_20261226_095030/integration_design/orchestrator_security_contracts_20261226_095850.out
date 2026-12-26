@@ -1,0 +1,544 @@
+
+===== app\executor_registry.py =====
+SHA256=0af9a5306665478c823a5462979b003c4544e29e6fdf0317530d0bd5145d7538
+IMPORT: from __future__ import annotations
+IMPORT: from collections.abc import Callable
+IMPORT: from threading import RLock
+IMPORT: from typing import Any
+IMPORT: from app.file_change_executor import (
+    FileChangeExecutionError,
+    execute_file_change as _execute_file_change,
+)
+IMPORT: from app.task_executor import (
+    TaskExecutionError,
+    execute_project_search as _execute_project_search,
+)
+IMPORT: from app.testing_executor import (
+    TestingExecutionError,
+    execute_testing as _execute_testing,
+)
+IMPORT: from app.project_analysis_executor import (
+    ProjectAnalysisError,
+    execute_project_analysis as _execute_project_analysis,
+)
+
+--- register_executor lines 50-59 ---
+def register_executor(category: str, handler: Callable[..., Any]) -> None:
+    if not isinstance(category, str) or category not in ALLOWED_CATEGORIES:
+        raise ExecutorRegistryError("Unsupported executor category.")
+    if not callable(handler):
+        raise ExecutorRegistryError("Executor handler must be callable.")
+
+    with _LOCK:
+        if category in _EXECUTORS:
+            raise ExecutorRegistryError("Executor already registered.")
+        _EXECUTORS[category] = handler
+
+--- registered_executors lines 62-64 ---
+def registered_executors() -> tuple[str, ...]:
+    with _LOCK:
+        return tuple(sorted(_EXECUTORS))
+
+--- execute_registered lines 67-77 ---
+def execute_registered(category: str, *args: Any, **kwargs: Any) -> Any:
+    if not isinstance(category, str) or category not in ALLOWED_CATEGORIES:
+        raise ExecutorRegistryError("Unsupported executor category.")
+
+    with _LOCK:
+        handler = _EXECUTORS.get(category)
+
+    if handler is None:
+        raise ExecutorRegistryError("No executor registered for this category.")
+
+    return handler(*args, **kwargs)
+
+===== app\permission_engine.py =====
+SHA256=870f970a3a0ad6e2bf6be5887295eaaaab92da3b5f53b35f6fbd3f754d25a143
+IMPORT: from __future__ import annotations
+IMPORT: import hashlib
+IMPORT: import json
+IMPORT: import sqlite3
+IMPORT: import time
+IMPORT: import uuid
+IMPORT: from contextlib import contextmanager
+
+--- classify_action lines 75-83 ---
+def classify_action(category):
+    if category not in POLICIES:
+        raise PermissionDenied("Unknown action category.")
+    return {
+        "category": category,
+        "risk": RISK_LEVELS[category],
+        "approval_required": POLICIES[category]["approval"],
+        "allowed": POLICIES[category]["allowed"],
+    }
+
+--- authorize_action lines 125-174 ---
+def authorize_action(db_path, action, category, details, approval_id=None):
+    policy = classify_action(category)
+    digest = _details_hash(details)
+    now = time.time()
+    decision = "denied"
+
+    # A write lock serializes approval consumption across concurrent callers.
+    with _connect(db_path) as con:
+        con.execute("BEGIN IMMEDIATE")
+
+        if not policy["allowed"]:
+            decision = "denied"
+        elif policy["approval_required"] and not approval_id:
+            decision = "approval_required"
+        elif policy["approval_required"]:
+            row = con.execute("""
+                SELECT * FROM permission_approvals WHERE id = ?
+            """, (approval_id,)).fetchone()
+
+            if (
+                row is not None
+                and not row["consumed"]
+                and row["expires_at"] > now
+                and row["action"] == action
+                and row["category"] == category
+                and row["details_hash"] == digest
+            ):
+                changed = con.execute("""
+                    UPDATE permission_approvals
+                    SET consumed = 1
+                    WHERE id = ? AND consumed = 0 AND expires_at > ?
+                """, (approval_id, now)).rowcount
+                decision = "approved" if changed == 1 else "denied"
+        else:
+            decision = "approved"
+
+        _audit(
+            con, action, category, policy, decision,
+            approval_id, digest, now
+        )
+
+    if decision == "approval_required":
+        raise ApprovalRequired("Explicit approval is required.")
+    if decision != "approved":
+        raise PermissionDenied("Action authorization denied.")
+
+    return {
+        "authorized": True, "action": action,
+        "category": category, "decision": decision,
+    }
+
+--- authorize_existing_approval lines 177-241 ---
+def authorize_existing_approval(
+    con, action, category, details, approval_id,
+    expected_action, expected_status, expected_payload,
+    related_approval=None
+):
+    """Validate existing execution consent and audit inside its transaction."""
+    if not isinstance(action, str) or not action.strip():
+        raise PermissionDenied("Invalid permission action.")
+    if not isinstance(approval_id, str) or not approval_id:
+        raise ApprovalRequired("Existing approval reference is required.")
+    if not isinstance(expected_action, str) or not expected_action:
+        raise PermissionDenied("Invalid expected approval action.")
+    if not isinstance(expected_status, str) or not expected_status:
+        raise PermissionDenied("Invalid expected approval status.")
+    if not isinstance(expected_payload, dict):
+        raise PermissionDenied("Expected approval payload must be an object.")
+
+    policy = classify_action(category)
+    digest = _details_hash(details)
+    now = time.time()
+
+    def validate(reference, action_name, status_name, fields):
+        row = con.execute(
+            "SELECT id, action, status, payload FROM approvals WHERE id=?",
+            (reference,)
+        ).fetchone()
+        if row is None or row["action"] != action_name:
+            return False
+        if row["status"] != status_name:
+            return False
+        try:
+            payload = json.loads(row["payload"])
+        except Exception:
+            return False
+        if not isinstance(payload, dict):
+            return False
+        return all(payload.get(key) == value for key, value in fields.items())
+
+    valid = policy["allowed"] and validate(
+        approval_id, expected_action, expected_status, expected_payload
+    )
+
+    if related_approval is not None:
+        if not isinstance(related_approval, dict):
+            valid = False
+        else:
+            valid = valid and validate(
+                related_approval.get("id"),
+                related_approval.get("action"),
+                related_approval.get("status"),
+                related_approval.get("payload")
+            )
+
+    decision = "approved" if valid else "denied"
+    _audit(con, action, category, policy, decision, approval_id, digest, now)
+
+    if not valid:
+        raise PermissionDenied("Existing execution approval validation failed.")
+
+    return {
+        "authorized": True,
+        "action": action,
+        "category": category,
+        "decision": decision,
+    }
+
+===== app\main.py =====
+SHA256=05adb43777d61c724a38ed6b3f4288c6f82e91a0fe1fb5d085f4d9b5716e20ad
+IMPORT: from __future__ import annotations
+IMPORT: import json, os, re, sqlite3, subprocess, tempfile, uuid
+IMPORT: from datetime import datetime, timezone
+IMPORT: from pathlib import Path
+IMPORT: from typing import Optional
+IMPORT: import requests
+IMPORT: import threading
+IMPORT: from app.project_index import init_index_db, start_indexing, get_index_status, search_index
+IMPORT: from app.dependency_intelligence import build_report, impact_report
+IMPORT: from fastapi import FastAPI, File, HTTPException, UploadFile, Request, Response
+IMPORT: from fastapi.responses import HTMLResponse
+IMPORT: from fastapi.staticfiles import StaticFiles
+IMPORT: from pydantic import BaseModel
+IMPORT: from app.protected_change_service import inspect_target, execute_approved_change, ProtectedChangeError
+IMPORT: from app.project_intelligence import intelligence_report
+IMPORT: from app.local_security import LocalBrowserSecurityMiddleware
+IMPORT: from app.local_auth import (LocalAuthenticationMiddleware, init_auth, auth_status, setup_account, create_session, revoke_session, COOKIE_NAME)
+IMPORT: from app.permission_engine import init_permission_db, authorize_existing_approval, PermissionDenied
+
+--- execute_approved_project_search lines 1115-1126 ---
+def execute_approved_project_search(task_id: str):
+
+    from app.executor_registry import execute_project_search
+    from app.task_executor import TaskExecutionError
+
+    try:
+
+        return execute_project_search(DB_PATH, task_id)
+
+    except TaskExecutionError as exc:
+
+        raise HTTPException(exc.status_code, str(exc))
+
+--- validate_task_for_governance lines 1135-1255 ---
+def validate_task_for_governance(task_id: str):
+
+    import hashlib
+
+    from app.task_governance import validate_plan_detail, GovernanceError
+
+
+
+    with db() as con:
+
+        row = con.execute(
+
+            "SELECT * FROM tasks WHERE id=?", (task_id,)
+
+        ).fetchone()
+
+
+
+        if not row:
+
+            raise HTTPException(404, "Task not found.")
+
+
+
+        if row["status"] != "queued":
+
+            raise HTTPException(409, "Task is not queued or was already reviewed.")
+
+
+
+        try:
+
+            plan = validate_plan_detail(row["detail"])
+
+        except GovernanceError as exc:
+
+            raise HTTPException(422, str(exc))
+
+
+
+        plan_hash = hashlib.sha256(row["detail"].encode("utf-8")).hexdigest()
+
+        approval_id = str(uuid.uuid4())
+
+        payload = {
+
+            "task_id": task_id,
+
+            "plan_sha256": plan_hash,
+
+            "category": plan["category"],
+
+            "authorization_only": True,
+
+        }
+
+
+
+        updated = con.execute(
+
+            "UPDATE tasks SET status=?, result=? WHERE id=? AND status='queued'",
+
+            ("awaiting_approval", "Validated; awaiting user approval. Not executed.", task_id),
+
+        )
+
+
+
+        if updated.rowcount != 1:
+
+            raise HTTPException(409, "Task state changed; retry with current task.")
+
+
+
+        con.execute(
+
+            "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+
+            (
+
+                approval_id,
+
+                now(),
+
+                "pending",
+
+                "task_execution_authorization",
+
+                json.dumps(payload),
+
+                "Approval authorizes manual work only; no automatic execution.",
+
+            ),
+
+        )
+
+
+
+        con.execute(
+
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+
+            (now(), "warning", f"Task governance approval requested: {task_id}"),
+
+        )
+
+
+
+    return {
+
+        "task_id": task_id,
+
+        "task_status": "awaiting_approval",
+
+        "approval_id": approval_id,
+
+        "approval_status": "pending",
+
+        "execution_performed": False,
+
+    }
+
+--- decide_task_governance_approval lines 1263-1427 ---
+def decide_task_governance_approval(approval_id: str, body: ApprovalIn):
+
+    from app.task_governance import task_status_after_decision, GovernanceError
+
+
+
+    try:
+
+        next_status = task_status_after_decision(body.decision)
+
+    except GovernanceError as exc:
+
+        raise HTTPException(400, str(exc))
+
+
+
+    with db() as con:
+
+        row = con.execute(
+
+            "SELECT * FROM approvals WHERE id=?", (approval_id,)
+
+        ).fetchone()
+
+
+
+        if not row:
+
+            raise HTTPException(404, "Approval not found.")
+
+
+
+        if row["action"] != "task_execution_authorization":
+
+            raise HTTPException(400, "Not a task governance approval.")
+
+
+
+        if row["status"] != "pending":
+
+            raise HTTPException(409, "Approval has already been reviewed.")
+
+
+
+        try:
+
+            payload = json.loads(row["payload"])
+
+        except (ValueError, TypeError):
+
+            raise HTTPException(422, "Approval payload is invalid.")
+
+
+
+        task_id = payload.get("task_id")
+
+        task_row = con.execute(
+
+            "SELECT * FROM tasks WHERE id=?", (task_id,)
+
+        ).fetchone()
+
+
+
+        if not task_row or task_row["status"] != "awaiting_approval":
+
+            raise HTTPException(409, "Task is no longer awaiting approval.")
+
+
+
+        import hashlib
+
+        current_hash = hashlib.sha256(
+
+            task_row["detail"].encode("utf-8")
+
+        ).hexdigest()
+
+
+
+        if current_hash != payload.get("plan_sha256"):
+
+            raise HTTPException(409, "Task plan changed after approval was requested.")
+
+
+
+        approval_status = (
+
+            "approved_for_manual_work"
+
+            if body.decision == "approve_for_manual_work"
+
+            else "rejected"
+
+        )
+
+
+
+        updated_approval = con.execute(
+
+            "UPDATE approvals SET status=?, note=? WHERE id=? AND status='pending'",
+
+            (
+
+                approval_status,
+
+                "Reviewed by user. No automatic task execution performed.",
+
+                approval_id,
+
+            ),
+
+        )
+
+
+
+        updated_task = con.execute(
+
+            "UPDATE tasks SET status=?, result=? WHERE id=? AND status='awaiting_approval'",
+
+            (
+
+                next_status,
+
+                "Manual work authorized; no actions executed."
+
+                if next_status == "approved_not_executed"
+
+                else "Task approval rejected; no actions executed.",
+
+                task_id,
+
+            ),
+
+        )
+
+
+
+        if updated_approval.rowcount != 1 or updated_task.rowcount != 1:
+
+            raise HTTPException(409, "Concurrent approval change detected.")
+
+
+
+        con.execute(
+
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+
+            (now(), "info", f"Task approval reviewed: {task_id} ({next_status})"),
+
+        )
+
+
+
+    return {
+
+        "task_id": task_id,
+
+        "task_status": next_status,
+
+        "approval_status": approval_status,
+
+        "execution_performed": False,
+
+    }
+
+--- execute_approved_project_analysis lines 1544-1549 ---
+def execute_approved_project_analysis(task_id: str):
+    from app.executor_registry import execute_project_analysis, ProjectAnalysisError
+    try:
+        return execute_project_analysis(DB_PATH, task_id)
+    except ProjectAnalysisError as exc:
+        raise HTTPException(exc.status_code, str(exc))
+
+--- execute_approved_tests lines 1642-1647 ---
+def execute_approved_tests(task_id: str):
+    from app.executor_registry import execute_testing_task, TestingExecutionError
+    try:
+        return execute_testing_task(DB_PATH, task_id)
+    except TestingExecutionError as exc:
+        raise HTTPException(exc.status_code, str(exc))
+
+--- execute_approved_file_change lines 1881-1888 ---
+def execute_approved_file_change(task_id: str):
+    from app.executor_registry import execute_file_change_task
+    from app.file_change_executor import FileChangeExecutionError
+
+    try:
+        return execute_file_change_task(DB_PATH, task_id)
+    except FileChangeExecutionError as exc:
+        raise HTTPException(exc.status_code, str(exc))

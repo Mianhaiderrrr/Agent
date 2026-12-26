@@ -1,0 +1,3 @@
+APPROVAL_FUNCTIONS_FOUND 14 / 14
+MISSING NONE
+BRIDGE_CONTRACT=C:\CreatorStudioAI\agent\reports\full_project_inventory_20261226_100927\bridge_contract.json

@@ -1,0 +1,6 @@
+INFO:     127.0.0.1:64855 - "GET /api/dependencies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64906 - "GET /api/dependencies HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64906 - "GET /api/dependencies/graph HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64906 - "GET /api/dependencies/cycles HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64906 - "GET /api/dependencies/risk?path=frontend/src/api.ts HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64923 - "GET /openapi.json HTTP/1.1" 200 OK

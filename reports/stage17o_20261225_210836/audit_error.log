@@ -1,0 +1,13 @@
+test_approval_bridge_enforces_identity_and_state (__main__.Stage17OAudit.test_approval_bridge_enforces_identity_and_state) ... ok
+test_executor_entrypoints_are_present (__main__.Stage17OAudit.test_executor_entrypoints_are_present) ... ok
+test_local_security_and_auth_middleware (__main__.Stage17OAudit.test_local_security_and_auth_middleware) ... ok
+test_permission_consumption_is_conditional (__main__.Stage17OAudit.test_permission_consumption_is_conditional) ... ok
+test_protected_writer_hash_lock_and_recovery (__main__.Stage17OAudit.test_protected_writer_hash_lock_and_recovery) ... ok
+test_registry_routes_all_executor_categories (__main__.Stage17OAudit.test_registry_routes_all_executor_categories) ... ok
+test_routes_use_registry_after_governance_validation (__main__.Stage17OAudit.test_routes_use_registry_after_governance_validation) ... ok
+test_security_sources_parse_and_hash (__main__.Stage17OAudit.test_security_sources_parse_and_hash) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.253s
+
+OK

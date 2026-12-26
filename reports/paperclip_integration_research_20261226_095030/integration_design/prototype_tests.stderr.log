@@ -1,0 +1,275 @@
+test_approval_must_be_released_to_queue_with_reference (test_task_store_prototype.TaskStoreTests.test_approval_must_be_released_to_queue_with_reference) ... ERROR
+test_approval_state_cannot_directly_start_running (test_task_store_prototype.TaskStoreTests.test_approval_state_cannot_directly_start_running) ... ERROR
+test_awaiting_approval_requires_reference (test_task_store_prototype.TaskStoreTests.test_awaiting_approval_requires_reference) ... ERROR
+test_claim_is_atomic_and_claims_only_one (test_task_store_prototype.TaskStoreTests.test_claim_is_atomic_and_claims_only_one) ... ERROR
+test_concurrent_claims_do_not_duplicate_task (test_task_store_prototype.TaskStoreTests.test_concurrent_claims_do_not_duplicate_task) ... ERROR
+test_conditional_transition_rejects_stale_status (test_task_store_prototype.TaskStoreTests.test_conditional_transition_rejects_stale_status) ... ERROR
+test_create_and_read_task (test_task_store_prototype.TaskStoreTests.test_create_and_read_task) ... ERROR
+test_list_filters_and_limits (test_task_store_prototype.TaskStoreTests.test_list_filters_and_limits) ... ERROR
+test_terminal_state_cannot_be_reopened (test_task_store_prototype.TaskStoreTests.test_terminal_state_cannot_be_reopened) ... ERROR
+test_unknown_task_is_rejected (test_task_store_prototype.TaskStoreTests.test_unknown_task_is_rejected) ... ERROR
+
+======================================================================
+ERROR: test_approval_must_be_released_to_queue_with_reference (test_task_store_prototype.TaskStoreTests.test_approval_must_be_released_to_queue_with_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmp3bi6ub1w\\tasks.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\test_task_store_prototype.py", line 17, in tearDown
+    self.tmp.cleanup()
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmp3bi6ub1w\\tasks.sqlite3'
+
+======================================================================
+ERROR: test_approval_state_cannot_directly_start_running (test_task_store_prototype.TaskStoreTests.test_approval_state_cannot_directly_start_running)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmp69ja_qq3\\tasks.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\test_task_store_prototype.py", line 17, in tearDown
+    self.tmp.cleanup()
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmp69ja_qq3\\tasks.sqlite3'
+
+======================================================================
+ERROR: test_awaiting_approval_requires_reference (test_task_store_prototype.TaskStoreTests.test_awaiting_approval_requires_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmpgd5hrvl8\\tasks.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\test_task_store_prototype.py", line 17, in tearDown
+    self.tmp.cleanup()
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmpgd5hrvl8\\tasks.sqlite3'
+
+======================================================================
+ERROR: test_claim_is_atomic_and_claims_only_one (test_task_store_prototype.TaskStoreTests.test_claim_is_atomic_and_claims_only_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmpg_trjmst\\tasks.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\test_task_store_prototype.py", line 17, in tearDown
+    self.tmp.cleanup()
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmpg_trjmst\\tasks.sqlite3'
+
+======================================================================
+ERROR: test_concurrent_claims_do_not_duplicate_task (test_task_store_prototype.TaskStoreTests.test_concurrent_claims_do_not_duplicate_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmp7ghfavr2\\tasks.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\test_task_store_prototype.py", line 17, in tearDown
+    self.tmp.cleanup()
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmp7ghfavr2\\tasks.sqlite3'
+
+======================================================================
+ERROR: test_conditional_transition_rejects_stale_status (test_task_store_prototype.TaskStoreTests.test_conditional_transition_rejects_stale_status)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmp3h4gdtv9\\tasks.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\test_task_store_prototype.py", line 17, in tearDown
+    self.tmp.cleanup()
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmp3h4gdtv9\\tasks.sqlite3'
+
+======================================================================
+ERROR: test_create_and_read_task (test_task_store_prototype.TaskStoreTests.test_create_and_read_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmp9do19yrw\\tasks.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\test_task_store_prototype.py", line 17, in tearDown
+    self.tmp.cleanup()
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmp9do19yrw\\tasks.sqlite3'
+
+======================================================================
+ERROR: test_list_filters_and_limits (test_task_store_prototype.TaskStoreTests.test_list_filters_and_limits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmpkr65lify\\tasks.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\test_task_store_prototype.py", line 17, in tearDown
+    self.tmp.cleanup()
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmpkr65lify\\tasks.sqlite3'
+
+======================================================================
+ERROR: test_terminal_state_cannot_be_reopened (test_task_store_prototype.TaskStoreTests.test_terminal_state_cannot_be_reopened)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmpoz_nha0s\\tasks.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\test_task_store_prototype.py", line 17, in tearDown
+    self.tmp.cleanup()
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmpoz_nha0s\\tasks.sqlite3'
+
+======================================================================
+ERROR: test_unknown_task_is_rejected (test_task_store_prototype.TaskStoreTests.test_unknown_task_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmpqtb32ql4\\tasks.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\test_task_store_prototype.py", line 17, in tearDown
+    self.tmp.cleanup()
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ARIABA~1\\AppData\\Local\\Temp\\tmpqtb32ql4\\tasks.sqlite3'
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.940s
+
+FAILED (errors=10)

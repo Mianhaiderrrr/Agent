@@ -1,0 +1,340 @@
+{
+  "modules": {
+    "app/main.py": {
+      "classes": [
+        "ChatIn",
+        "ApprovalIn"
+      ],
+      "functions": [
+        {
+          "name": "now",
+          "line": 33
+        },
+        {
+          "name": "db",
+          "line": 36
+        },
+        {
+          "name": "init_db",
+          "line": 41
+        },
+        {
+          "name": "event",
+          "line": 53
+        },
+        {
+          "name": "safe_path",
+          "line": 58
+        },
+        {
+          "name": "task",
+          "line": 66
+        },
+        {
+          "name": "approval",
+          "line": 74
+        },
+        {
+          "name": "startup",
+          "line": 89
+        },
+        {
+          "name": "home",
+          "line": 95
+        },
+        {
+          "name": "status",
+          "line": 99
+        },
+        {
+          "name": "get_tasks",
+          "line": 115
+        },
+        {
+          "name": "get_approvals",
+          "line": 121
+        },
+        {
+          "name": "get_events",
+          "line": 130
+        },
+        {
+          "name": "inspect_project",
+          "line": 135
+        },
+        {
+          "name": "search_project",
+          "line": 146
+        },
+        {
+          "name": "read_project_file",
+          "line": 150
+        },
+        {
+          "name": "respond",
+          "line": 157
+        },
+        {
+          "name": "start_project_index",
+          "line": 188
+        },
+        {
+          "name": "project_index_status",
+          "line": 193
+        },
+        {
+          "name": "project_index_search",
+          "line": 198
+        },
+        {
+          "name": "dependency_report",
+          "line": 205
+        },
+        {
+          "name": "dependency_impact",
+          "line": 210
+        },
+        {
+          "name": "chat",
+          "line": 220
+        },
+        {
+          "name": "voice_transcribe",
+          "line": 227
+        },
+        {
+          "name": "decide_approval",
+          "line": 257
+        }
+      ],
+      "imports": [
+        "from __future__ import annotations",
+        "import json, os, re, sqlite3, subprocess, tempfile, uuid",
+        "from datetime import datetime, timezone",
+        "from pathlib import Path",
+        "from typing import Optional",
+        "import requests",
+        "import threading",
+        "from app.project_index import init_index_db, start_indexing, get_index_status, search_index",
+        "from app.dependency_intelligence import build_report, impact_report",
+        "from fastapi import FastAPI, File, HTTPException, UploadFile",
+        "from fastapi.responses import HTMLResponse",
+        "from fastapi.staticfiles import StaticFiles",
+        "from pydantic import BaseModel"
+      ],
+      "lines": 270
+    },
+    "app/project_index.py": {
+      "classes": [],
+      "functions": [
+        {
+          "name": "utcnow",
+          "line": 42
+        },
+        {
+          "name": "connect",
+          "line": 46
+        },
+        {
+          "name": "init_index_db",
+          "line": 53
+        },
+        {
+          "name": "is_junction",
+          "line": 180
+        },
+        {
+          "name": "ignored_filename",
+          "line": 189
+        },
+        {
+          "name": "discover_files",
+          "line": 200
+        },
+        {
+          "name": "_walk_nodes",
+          "line": 258
+        },
+        {
+          "name": "_node_text",
+          "line": 264
+        },
+        {
+          "name": "_python_extract",
+          "line": 270
+        },
+        {
+          "name": "_typescript_extract",
+          "line": 321
+        },
+        {
+          "name": "extract_symbols",
+          "line": 391
+        },
+        {
+          "name": "extract_imports",
+          "line": 405
+        },
+        {
+          "name": "make_chunks",
+          "line": 419
+        },
+        {
+          "name": "index_file",
+          "line": 442
+        },
+        {
+          "name": "run_index",
+          "line": 517
+        },
+        {
+          "name": "start_indexing",
+          "line": 568
+        },
+        {
+          "name": "get_index_status",
+          "line": 602
+        },
+        {
+          "name": "_search_tokens",
+          "line": 637
+        },
+        {
+          "name": "_path_priority",
+          "line": 644
+        },
+        {
+          "name": "search_index",
+          "line": 667
+        },
+        {
+          "name": "onerror",
+          "line": 205
+        }
+      ],
+      "imports": [
+        "from __future__ import annotations",
+        "import ast",
+        "import hashlib",
+        "import os",
+        "import re",
+        "import sqlite3",
+        "import threading",
+        "from datetime import datetime, timezone",
+        "from pathlib import Path",
+        "from tree_sitter import Language, Parser",
+        "import tree_sitter_typescript"
+      ],
+      "lines": 752
+    },
+    "app/dependency_intelligence.py": {
+      "error": "invalid non-printable character U+FEFF (<unknown>, line 1)"
+    },
+    "app/asr_worker.py": {
+      "classes": [],
+      "functions": [
+        {
+          "name": "main",
+          "line": 5
+        }
+      ],
+      "imports": [
+        "import json",
+        "import sys",
+        "from faster_whisper import WhisperModel"
+      ],
+      "lines": 25
+    },
+    "tests/safety_checks.py": {
+      "classes": [],
+      "functions": [],
+      "imports": [
+        "from pathlib import Path"
+      ],
+      "lines": 12
+    }
+  },
+  "database": {
+    "exists": true,
+    "tables": [
+      {
+        "name": "tasks",
+        "schema": "CREATE TABLE tasks(\n            id TEXT PRIMARY KEY, created_at TEXT, status TEXT, title TEXT,\n            detail TEXT, result TEXT)"
+      },
+      {
+        "name": "approvals",
+        "schema": "CREATE TABLE approvals(\n            id TEXT PRIMARY KEY, created_at TEXT, status TEXT, action TEXT,\n            payload TEXT, note TEXT)"
+      },
+      {
+        "name": "events",
+        "schema": "CREATE TABLE events(\n            id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT,\n            level TEXT, message TEXT)"
+      },
+      {
+        "name": "sqlite_sequence",
+        "schema": "CREATE TABLE sqlite_sequence(name,seq)"
+      },
+      {
+        "name": "project_files",
+        "schema": "CREATE TABLE project_files(\n                path TEXT PRIMARY KEY,\n                extension TEXT,\n                size INTEGER,\n                mtime_ns INTEGER,\n                sha256 TEXT,\n                indexed_at TEXT\n            )"
+      },
+      {
+        "name": "project_chunks",
+        "schema": "CREATE TABLE project_chunks(\n                id INTEGER PRIMARY KEY AUTOINCREMENT,\n                path TEXT NOT NULL,\n                start_line INTEGER NOT NULL,\n                end_line INTEGER NOT NULL,\n                content TEXT NOT NULL\n            )"
+      },
+      {
+        "name": "project_symbols",
+        "schema": "CREATE TABLE project_symbols(\n                id INTEGER PRIMARY KEY AUTOINCREMENT,\n                path TEXT NOT NULL,\n                kind TEXT NOT NULL,\n                name TEXT NOT NULL,\n                line INTEGER,\n                signature TEXT\n            )"
+      },
+      {
+        "name": "index_runs",
+        "schema": "CREATE TABLE index_runs(\n                id INTEGER PRIMARY KEY AUTOINCREMENT,\n                started_at TEXT,\n                finished_at TEXT,\n                status TEXT,\n                files_seen INTEGER DEFAULT 0,\n                files_indexed INTEGER DEFAULT 0,\n                files_skipped INTEGER DEFAULT 0,\n                error TEXT\n            )"
+      },
+      {
+        "name": "project_junctions",
+        "schema": "CREATE TABLE project_junctions(\n                path TEXT PRIMARY KEY,\n                target TEXT,\n                recorded_at TEXT\n            )"
+      },
+      {
+        "name": "project_imports",
+        "schema": "CREATE TABLE project_imports(\n                id INTEGER PRIMARY KEY AUTOINCREMENT,\n                path TEXT NOT NULL,\n                imported_module TEXT NOT NULL,\n                line INTEGER\n            )"
+      },
+      {
+        "name": "project_index_meta",
+        "schema": "CREATE TABLE project_index_meta(\n                key TEXT PRIMARY KEY,\n                value TEXT\n            )"
+      },
+      {
+        "name": "project_fts",
+        "schema": "CREATE VIRTUAL TABLE project_fts USING fts5(\n                path UNINDEXED,\n                kind UNINDEXED,\n                line UNINDEXED,\n                content,\n                tokenize='unicode61'\n            )"
+      },
+      {
+        "name": "project_fts_data",
+        "schema": "CREATE TABLE 'project_fts_data'(id INTEGER PRIMARY KEY, block BLOB)"
+      },
+      {
+        "name": "project_fts_idx",
+        "schema": "CREATE TABLE 'project_fts_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID"
+      },
+      {
+        "name": "project_fts_content",
+        "schema": "CREATE TABLE 'project_fts_content'(id INTEGER PRIMARY KEY, c0, c1, c2, c3)"
+      },
+      {
+        "name": "project_fts_docsize",
+        "schema": "CREATE TABLE 'project_fts_docsize'(id INTEGER PRIMARY KEY, sz BLOB)"
+      },
+      {
+        "name": "project_fts_config",
+        "schema": "CREATE TABLE 'project_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID"
+      }
+    ]
+  },
+  "local_models": [],
+  "important_directories": [
+    ".",
+    "logs",
+    "reports"
+  ],
+  "project_configs": [
+    "requirements.txt",
+    "README.md"
+  ]
+}

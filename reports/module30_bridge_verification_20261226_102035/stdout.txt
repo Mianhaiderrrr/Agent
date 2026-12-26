@@ -1,0 +1,455 @@
+=== BRIDGE IMPLEMENTATION ===
+
+[AgentApprovalBridgeError] line=15
+class AgentApprovalBridgeError(RuntimeError):
+
+[AgentApprovalBridge] line=19
+class AgentApprovalBridge:
+REQUIRED_ACTIONS = {
+def __init__(self, connection_factory):
+def _payload(value: Any) -> dict:
+def _row_value(row, key):
+def validate(
+expected_action, expected_status = self.REQUIRED_ACTIONS[category]
+status = self._row_value(row, "status")
+task_status = self._row_value(task, "status")
+task_category = self._row_value(task, "category")
+
+=== LEGACY APPROVAL ROUTES ===
+
+[approval] line=157
+def approval(action, payload, note):
+
+[get_approvals] line=308
+def get_approvals():
+
+[decide_approval] line=580
+def decide_approval(approval_id: str, body: ApprovalIn):
+if row["status"] != "pending": raise HTTPException(409, "Already reviewed.")
+("approved_for_manual_work" if body.decision.startswith("approve") else "rejected",
+return {"status": "recorded", "execution": "not_performed_in_phase_1"}
+
+[request_project_search_execution_approval] line=921
+def request_project_search_execution_approval(task_id: str):
+if row["status"] != "approved_not_executed":
+if plan.get("category") != "project_search":
+if p.get("task_id") == task_id and old["status"] in (
+"pending", "approved_for_read_only_execution", "consumed"
+"task_id": task_id,
+"plan_sha256": hashlib.sha256(row["detail"].encode()).hexdigest(),
+"category": "project_search",
+return {"task_id": task_id, "approval_id": aid,
+
+[decide_project_search_execution_approval] line=1017
+def decide_project_search_execution_approval(approval_id: str, body: ApprovalIn):
+if row["action"] != "project_search_execution_authorization":
+if row["status"] != "pending":
+tid = payload.get("task_id")
+if not taskrow or taskrow["status"] != "approved_not_executed":
+if hashlib.sha256(taskrow["detail"].encode()).hexdigest() != payload.get("plan_sha256"):
+if plan.get("category") != "project_search":
+astat = "approved_for_read_only_execution" if yes else "rejected"
+tstat = "ready_for_execution" if yes else "rejected"
+return {"task_id": tid, "task_status": tstat,
+
+[execute_approved_project_search] line=1115
+def execute_approved_project_search(task_id: str):
+
+[decide_task_governance_approval] line=1263
+def decide_task_governance_approval(approval_id: str, body: ApprovalIn):
+if row["action"] != "task_execution_authorization":
+if row["status"] != "pending":
+task_id = payload.get("task_id")
+if not task_row or task_row["status"] != "awaiting_approval":
+if current_hash != payload.get("plan_sha256"):
+"approved_for_manual_work"
+"task_id": task_id,
+
+[request_project_analysis_execution_approval] line=1432
+def request_project_analysis_execution_approval(task_id: str):
+if row["status"] != "approved_not_executed":
+if plan.get("category") != "project_analysis":
+if old_payload.get("task_id") == task_id and old["status"] in (
+"pending", "approved_for_read_only_execution", "consumed"
+"task_id": task_id,
+"plan_sha256": hashlib.sha256(row["detail"].encode()).hexdigest(),
+"category": "project_analysis",
+return {"task_id": task_id, "approval_id": aid,
+
+[decide_project_analysis_execution_approval] line=1484
+def decide_project_analysis_execution_approval(approval_id: str, body: ApprovalIn):
+if row["action"] != "project_analysis_execution_authorization":
+if row["status"] != "pending":
+tid = payload.get("task_id")
+if not taskrow or taskrow["status"] != "approved_not_executed":
+if hashlib.sha256(taskrow["detail"].encode()).hexdigest() != payload.get("plan_sha256"):
+if plan.get("category") != "project_analysis":
+approval_status = "approved_for_read_only_execution" if yes else "rejected"
+task_status = "ready_for_execution" if yes else "rejected"
+return {"task_id": tid, "task_status": task_status,
+
+[execute_approved_project_analysis] line=1544
+def execute_approved_project_analysis(task_id: str):
+
+[request_testing_execution_approval] line=1552
+def request_testing_execution_approval(task_id: str):
+if row["status"] != "approved_not_executed":
+if plan.get("category") != "testing":
+if p.get("task_id") == task_id and old["status"] in (
+"pending", "approved_for_test_execution", "consumed"
+"task_id": task_id,
+"plan_sha256": hashlib.sha256(row["detail"].encode()).hexdigest(),
+"category": "testing",
+return {"task_id": task_id, "approval_id": aid,
+
+[decide_testing_execution_approval] line=1597
+def decide_testing_execution_approval(approval_id: str, body: ApprovalIn):
+if row["action"] != "testing_execution_authorization":
+if row["status"] != "pending":
+tid = payload.get("task_id")
+if not taskrow or taskrow["status"] != "approved_not_executed":
+if hashlib.sha256(taskrow["detail"].encode()).hexdigest() != payload.get("plan_sha256"):
+if plan.get("category") != "testing":
+ast = "approved_for_test_execution" if yes else "rejected"
+tst = "ready_for_execution" if yes else "rejected"
+return {"task_id": tid, "task_status": tst,
+
+[execute_approved_tests] line=1642
+def execute_approved_tests(task_id: str):
+
+[request_file_change_execution_approval] line=1650
+def request_file_change_execution_approval(task_id: str, body: dict):
+protected_id = body.get("protected_change_approval_id")
+raise HTTPException(400, "protected_change_approval_id is required.")
+if taskrow["status"] != "approved_not_executed":
+if plan.get("category") != "file_change":
+if not protected or protected["action"] != "protected_file_change":
+if protected["status"] != "pending":
+old_payload.get("task_id") == task_id
+and old["status"] in (
+"approved_for_file_change_execution",
+"task_id": task_id,
+"plan_sha256": hashlib.sha256(
+"protected_change_approval_id": protected_id,
+"task_id": task_id,
+
+[decide_file_change_execution_approval] line=1757
+def decide_file_change_execution_approval(approval_id: str, body: ApprovalIn):
+if row["action"] != "file_change_execution_authorization":
+if row["status"] != "pending":
+task_id = payload.get("task_id")
+if not taskrow or taskrow["status"] != "approved_not_executed":
+if digest != payload.get("plan_sha256"):
+if plan.get("category") != "file_change":
+(payload.get("protected_change_approval_id"),),
+if not protected or protected["status"] != "pending":
+"approved_for_file_change_execution" if approved else "rejected"
+task_status = "ready_for_execution" if approved else "rejected"
+payload["protected_change_approval_id"],
+"task_id": task_id,
+
+[execute_approved_file_change] line=1881
+def execute_approved_file_change(task_id: str):
+
+=== DATABASE TABLE COLUMNS ===
+
+[tasks]
+id TEXT PRIMARY KEY, created_at TEXT, status TEXT, title TEXT,
+detail TEXT, result TEXT)""")
+con.execute("""CREATE TABLE IF NOT EXISTS approvals(
+id TEXT PRIMARY KEY, created_at TEXT, status TEXT, action TEXT,
+payload TEXT, note TEXT)""")
+con.execute("""CREATE TABLE IF NOT EXISTS events(
+id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT,
+level TEXT, message TEXT)""")
+def event(level, message):
+with db() as con:
+con.execute("INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+(now(), level, message[:2000]))
+def safe_path(raw: str) -> Path:
+p = (PROJECT / raw).resolve() if not Path(raw).is_absolute() else Path(raw).resolve()
+try:
+p.relative_to(PROJECT)
+except ValueError:
+raise HTTPException(403, "Path is outside the CreatorStudio project.")
+return p
+def task(title, detail="", status="queued", result=""):
+tid = str(uuid.uuid4())
+with db() as con:
+con.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?)",
+(tid, now(), status, title[:200], detail[:4000], result[:4000]))
+event("info", f"Task created: {title}")
+return tid
+def approval(action, payload, note):
+aid = str(uuid.uuid4())
+with db() as con:
+con.execute("INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+(aid, now(), "pending", action, json.dumps(payload), note[:2000]))
+event("warning", f"Approval requested: {action}")
+return aid
+class ChatIn(BaseModel):
+message: str
+class ApprovalIn(BaseModel):
+decision: str
+class ProtectedChangeIn(BaseModel):
+path: str
+content: str
+@app.on_event("startup")
+def startup():
+init_db()
+init_auth(DB_PATH, AUTH_KEY_PATH)
+init_permission_db(DB_PATH)
+init_index_db(DB_PATH)
+event("info", "Jarvis server started on loopback.")
+class AuthSetupIn(BaseModel):
+setup_key: str
+password: str
+class AuthLoginIn(BaseModel):
+password: str
+@app.get("/api/auth/status")
+def get_auth_status():
+return auth_status(DB_PATH, AUTH_KEY_PATH)
+@app.post("/api/auth/setup")
+def post_auth_setup(body: AuthSetupIn):
+try:
+setup_account(DB_PATH, AUTH_KEY_PATH, body.setup_key, body.password)
+return {"status": "configured"}
+except ValueError as exc:
+raise HTTPException(400, str(exc))
+@app.post("/api/auth/login")
+def post_auth_login(body: AuthLoginIn, request: Request, response: Response):
+client_key = request.client.host if request.client else "local"
+try:
+token = create_session(DB_PATH, body.password, client_key)
+except ValueError as exc:
+code = 429 if str(exc).startswith("Too many login attempts") else 401
+raise HTTPException(code, str(exc))
+response.set_cookie(
+COOKIE_NAME, token, httponly=True, secure=False,
+samesite="strict", path="/", max_age=12 * 60 * 60
+)
+response.headers["Cache-Control"] = "no-store"
+return {"status": "authenticated"}
+@app.post("/api/auth/logout")
+def post_auth_logout(request: Request, response: Response):
+token = request.cookies.get(COOKIE_NAME)
+revoke_session(DB_PATH, token)
+response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="strict")
+return {"status": "logged_out"}
+@app.get("/", response_class=HTMLResponse)
+def home():
+return (STATIC / "index.html").read_text(encoding="utf-8")
+@app.get("/api/status")
+def status():
+asr = Path(CONFIG["asr_python"])
+return {
+"name": "CreatorStudio Jarvis",
+"version": "0.1.0",
+"project_exists": PROJECT.exists(),
+"project_root": str(PROJECT),
+"asr_python_exists": asr.exists(),
+"asr_available": asr.exists() and (asr.parent / "python.exe").exists(),
+"asr_model": CONFIG["asr_model"],
+"llm_enabled": CONFIG["llm_enabled"],
+"llm_note": "Disabled until Windows/model compatibility is resolved.",
+"safety": "Loopback only;
+
+[approvals]
+id TEXT PRIMARY KEY, created_at TEXT, status TEXT, action TEXT,
+payload TEXT, note TEXT)""")
+con.execute("""CREATE TABLE IF NOT EXISTS events(
+id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT,
+level TEXT, message TEXT)""")
+def event(level, message):
+with db() as con:
+con.execute("INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+(now(), level, message[:2000]))
+def safe_path(raw: str) -> Path:
+p = (PROJECT / raw).resolve() if not Path(raw).is_absolute() else Path(raw).resolve()
+try:
+p.relative_to(PROJECT)
+except ValueError:
+raise HTTPException(403, "Path is outside the CreatorStudio project.")
+return p
+def task(title, detail="", status="queued", result=""):
+tid = str(uuid.uuid4())
+with db() as con:
+con.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?)",
+(tid, now(), status, title[:200], detail[:4000], result[:4000]))
+event("info", f"Task created: {title}")
+return tid
+def approval(action, payload, note):
+aid = str(uuid.uuid4())
+with db() as con:
+con.execute("INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+(aid, now(), "pending", action, json.dumps(payload), note[:2000]))
+event("warning", f"Approval requested: {action}")
+return aid
+class ChatIn(BaseModel):
+message: str
+class ApprovalIn(BaseModel):
+decision: str
+class ProtectedChangeIn(BaseModel):
+path: str
+content: str
+@app.on_event("startup")
+def startup():
+init_db()
+init_auth(DB_PATH, AUTH_KEY_PATH)
+init_permission_db(DB_PATH)
+init_index_db(DB_PATH)
+event("info", "Jarvis server started on loopback.")
+class AuthSetupIn(BaseModel):
+setup_key: str
+password: str
+class AuthLoginIn(BaseModel):
+password: str
+@app.get("/api/auth/status")
+def get_auth_status():
+return auth_status(DB_PATH, AUTH_KEY_PATH)
+@app.post("/api/auth/setup")
+def post_auth_setup(body: AuthSetupIn):
+try:
+setup_account(DB_PATH, AUTH_KEY_PATH, body.setup_key, body.password)
+return {"status": "configured"}
+except ValueError as exc:
+raise HTTPException(400, str(exc))
+@app.post("/api/auth/login")
+def post_auth_login(body: AuthLoginIn, request: Request, response: Response):
+client_key = request.client.host if request.client else "local"
+try:
+token = create_session(DB_PATH, body.password, client_key)
+except ValueError as exc:
+code = 429 if str(exc).startswith("Too many login attempts") else 401
+raise HTTPException(code, str(exc))
+response.set_cookie(
+COOKIE_NAME, token, httponly=True, secure=False,
+samesite="strict", path="/", max_age=12 * 60 * 60
+)
+response.headers["Cache-Control"] = "no-store"
+return {"status": "authenticated"}
+@app.post("/api/auth/logout")
+def post_auth_logout(request: Request, response: Response):
+token = request.cookies.get(COOKIE_NAME)
+revoke_session(DB_PATH, token)
+response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="strict")
+return {"status": "logged_out"}
+@app.get("/", response_class=HTMLResponse)
+def home():
+return (STATIC / "index.html").read_text(encoding="utf-8")
+@app.get("/api/status")
+def status():
+asr = Path(CONFIG["asr_python"])
+return {
+"name": "CreatorStudio Jarvis",
+"version": "0.1.0",
+"project_exists": PROJECT.exists(),
+"project_root": str(PROJECT),
+"asr_python_exists": asr.exists(),
+"asr_available": asr.exists() and (asr.parent / "python.exe").exists(),
+"asr_model": CONFIG["asr_model"],
+"llm_enabled": CONFIG["llm_enabled"],
+"llm_note": "Disabled until Windows/model compatibility is resolved.",
+"safety": "Loopback only;
+
+[events]
+id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT,
+level TEXT, message TEXT)""")
+def event(level, message):
+with db() as con:
+con.execute("INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+(now(), level, message[:2000]))
+def safe_path(raw: str) -> Path:
+p = (PROJECT / raw).resolve() if not Path(raw).is_absolute() else Path(raw).resolve()
+try:
+p.relative_to(PROJECT)
+except ValueError:
+raise HTTPException(403, "Path is outside the CreatorStudio project.")
+return p
+def task(title, detail="", status="queued", result=""):
+tid = str(uuid.uuid4())
+with db() as con:
+con.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?)",
+(tid, now(), status, title[:200], detail[:4000], result[:4000]))
+event("info", f"Task created: {title}")
+return tid
+def approval(action, payload, note):
+aid = str(uuid.uuid4())
+with db() as con:
+con.execute("INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+(aid, now(), "pending", action, json.dumps(payload), note[:2000]))
+event("warning", f"Approval requested: {action}")
+return aid
+class ChatIn(BaseModel):
+message: str
+class ApprovalIn(BaseModel):
+decision: str
+class ProtectedChangeIn(BaseModel):
+path: str
+content: str
+@app.on_event("startup")
+def startup():
+init_db()
+init_auth(DB_PATH, AUTH_KEY_PATH)
+init_permission_db(DB_PATH)
+init_index_db(DB_PATH)
+event("info", "Jarvis server started on loopback.")
+class AuthSetupIn(BaseModel):
+setup_key: str
+password: str
+class AuthLoginIn(BaseModel):
+password: str
+@app.get("/api/auth/status")
+def get_auth_status():
+return auth_status(DB_PATH, AUTH_KEY_PATH)
+@app.post("/api/auth/setup")
+def post_auth_setup(body: AuthSetupIn):
+try:
+setup_account(DB_PATH, AUTH_KEY_PATH, body.setup_key, body.password)
+return {"status": "configured"}
+except ValueError as exc:
+raise HTTPException(400, str(exc))
+@app.post("/api/auth/login")
+def post_auth_login(body: AuthLoginIn, request: Request, response: Response):
+client_key = request.client.host if request.client else "local"
+try:
+token = create_session(DB_PATH, body.password, client_key)
+except ValueError as exc:
+code = 429 if str(exc).startswith("Too many login attempts") else 401
+raise HTTPException(code, str(exc))
+response.set_cookie(
+COOKIE_NAME, token, httponly=True, secure=False,
+samesite="strict", path="/", max_age=12 * 60 * 60
+)
+response.headers["Cache-Control"] = "no-store"
+return {"status": "authenticated"}
+@app.post("/api/auth/logout")
+def post_auth_logout(request: Request, response: Response):
+token = request.cookies.get(COOKIE_NAME)
+revoke_session(DB_PATH, token)
+response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="strict")
+return {"status": "logged_out"}
+@app.get("/", response_class=HTMLResponse)
+def home():
+return (STATIC / "index.html").read_text(encoding="utf-8")
+@app.get("/api/status")
+def status():
+asr = Path(CONFIG["asr_python"])
+return {
+"name": "CreatorStudio Jarvis",
+"version": "0.1.0",
+"project_exists": PROJECT.exists(),
+"project_root": str(PROJECT),
+"asr_python_exists": asr.exists(),
+"asr_available": asr.exists() and (asr.parent / "python.exe").exists(),
+"asr_model": CONFIG["asr_model"],
+"llm_enabled": CONFIG["llm_enabled"],
+"llm_note": "Disabled until Windows/model compatibility is resolved.",
+"safety": "Loopback only;
+
+=== AUDIT INPUT ===
+SOURCE_FILES:
+app\agent_approval_bridge.py SHA256=d230bb3115b6d1154a8a40bfa48e63769cedbfc935ea05e2ff52e3369ac33966
+app\main.py SHA256=05adb43777d61c724a38ed6b3f4288c6f82e91a0fe1fb5d085f4d9b5716e20ad
+app\permission_engine.py SHA256=870f970a3a0ad6e2bf6be5887295eaaaab92da3b5f53b35f6fbd3f754d25a143
+app\agent_policy.py SHA256=be94e09e14c10ea9705b0ce45cbda622198e55a300a6140d30122105310e11ba

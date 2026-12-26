@@ -1,0 +1,7 @@
+{
+    "Time":  "2026-12-25T12:40:18.1030632+05:00",
+    "ListenerPID":  7996,
+    "ParentPID":  21604,
+    "ListenerCommand":  "\"C:\\Users\\Ariaba Imtiaz\\AppData\\Local\\Programs\\Python\\Python312\\python.exe\" -m uvicorn app.main:app --host 127.0.0.1 --port 8765 ",
+    "ParentCommand":  "\"C:\\CreatorStudioAI\\agent\\.venv\\Scripts\\python.exe\" -m uvicorn app.main:app --host 127.0.0.1 --port 8765 "
+}

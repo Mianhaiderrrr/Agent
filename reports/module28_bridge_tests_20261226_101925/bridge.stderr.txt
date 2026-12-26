@@ -1,0 +1,14 @@
+test_rejects_plan_hash_mismatch (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_plan_hash_mismatch) ... ok
+test_rejects_self_approval (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_self_approval) ... ok
+test_rejects_unapproved_task (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_unapproved_task) ... ok
+test_rejects_unknown_category (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_unknown_category) ... ok
+test_rejects_wrong_approval_id (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_wrong_approval_id) ... ok
+test_rejects_wrong_approval_status (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_wrong_approval_status) ... ok
+test_rejects_wrong_category (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_wrong_category) ... ok
+test_rejects_wrong_task_reference (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_wrong_task_reference) ... ok
+test_valid_approval (test_agent_approval_bridge.ApprovalBridgeTests.test_valid_approval) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.963s
+
+OK

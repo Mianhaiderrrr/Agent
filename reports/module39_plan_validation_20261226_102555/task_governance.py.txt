@@ -1,0 +1,53 @@
+===== app/task_governance.py =====
+
+SHA256=dc164ba7da601ee270d9024bcc81f642a56d46b77d9d59e02456f22db198d72e
+
+21: def validate_plan_detail(detail: str) -> dict[str, Any]:
+22:     if not isinstance(detail, str) or not detail.strip():
+23:         raise GovernanceError("Task plan is missing.")
+24: 
+25:     try:
+26:         plan = json.loads(detail)
+27:     except (ValueError, TypeError) as exc:
+28:         raise GovernanceError("Task plan is not valid JSON.") from exc
+29: 
+30:     if not isinstance(plan, dict):
+31:         raise GovernanceError("Task plan must be an object.")
+32: 
+33:     if plan.get("version") != 1 or plan.get("status") != "planned":
+34:         raise GovernanceError("Unsupported plan version or status.")
+35: 
+36:     if plan.get("category") not in ALLOWED_CATEGORIES:
+37:         raise GovernanceError("Unsupported task category.")
+38: 
+39:     if not isinstance(plan.get("title"), str) or not plan["title"].strip():
+40:         raise GovernanceError("Plan title is missing.")
+41: 
+42:     if not isinstance(plan.get("request"), str) or not plan["request"].strip():
+43:         raise GovernanceError("Plan request is missing.")
+44: 
+45:     steps = plan.get("steps")
+46:     if (
+47:         not isinstance(steps, list)
+48:         or not steps
+49:         or len(steps) > 30
+50:         or any(not isinstance(s, str) or not s.strip() or len(s) > 1000 for s in steps)
+51:     ):
+52:         raise GovernanceError("Plan steps are invalid.")
+53: 
+54:     if plan.get("requires_user_approval") is not True:
+55:         raise GovernanceError("User approval must be required.")
+56: 
+57:     execution = plan.get("execution")
+58:     if not isinstance(execution, dict):
+59:         raise GovernanceError("Execution safety metadata is missing.")
+60: 
+61:     for key in ("performed", "commands_executed", "files_modified"):
+62:         if execution.get(key) is not False:
+63:             raise GovernanceError("Plan claims execution has already occurred.")
+64: 
+65:     if plan["category"] == "file_change":
+66:         if plan.get("requires_protected_change_approval") is not True:
+67:             raise GovernanceError("File changes require protected-change approval.")
+68: 
+69:     return plan

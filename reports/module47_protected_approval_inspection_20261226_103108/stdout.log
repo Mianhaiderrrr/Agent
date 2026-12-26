@@ -1,0 +1,181 @@
+MODULE=Agent Approval Bridge — Protected File-Change Contract Inspection
+FUNCTIONS_FOUND=5
+BRIDGE_CLASS_FOUND=True
+
+=== request_project_search_execution_approval (921-1009) ===
+921: def request_project_search_execution_approval(task_id: str):
+935: if row["status"] != "approved_not_executed":
+937: raise HTTPException(409, "Task must first receive manual-work approval.")
+947: if plan.get("category") != "project_search":
+953: "SELECT status,payload FROM approvals WHERE action=?",
+961: p = json.loads(old["payload"])
+967: if p.get("task_id") == task_id and old["status"] in (
+977: payload = {
+981: "plan_sha256": hashlib.sha256(row["detail"].encode()).hexdigest(),
+983: "category": "project_search",
+991: "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+995: json.dumps(payload), "Explicit read-only execution approval required.")
+1003: (now(), "warning", f"Read-only execution approval requested: {task_id}")
+1007: return {"task_id": task_id, "approval_id": aid,
+1009: "approval_status": "pending", "execution_performed": False}
+
+=== request_project_analysis_execution_approval (1432-1480) ===
+1432: def request_project_analysis_execution_approval(task_id: str):
+1440: if row["status"] != "approved_not_executed":
+1441: raise HTTPException(409, "Task must first receive manual-work approval.")
+1446: if plan.get("category") != "project_analysis":
+1450: "SELECT status,payload FROM approvals WHERE action=?",
+1455: old_payload = json.loads(old["payload"])
+1458: if old_payload.get("task_id") == task_id and old["status"] in (
+1464: payload = {
+1466: "plan_sha256": hashlib.sha256(row["detail"].encode()).hexdigest(),
+1467: "category": "project_analysis",
+1471: "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+1473: json.dumps(payload), "Explicit read-only project analysis approval required.")
+1477: (now(), "warning", f"Project analysis approval requested: {task_id}")
+1479: return {"task_id": task_id, "approval_id": aid,
+1480: "approval_status": "pending", "execution_performed": False}
+
+=== request_testing_execution_approval (1552-1593) ===
+1552: def request_testing_execution_approval(task_id: str):
+1559: if row["status"] != "approved_not_executed":
+1560: raise HTTPException(409, "Manual-work approval required.")
+1565: if plan.get("category") != "testing":
+1568: "SELECT status,payload FROM approvals WHERE action=?",
+1573: p = json.loads(old["payload"])
+1576: if p.get("task_id") == task_id and old["status"] in (
+1581: payload = {
+1583: "plan_sha256": hashlib.sha256(row["detail"].encode()).hexdigest(),
+1584: "category": "testing",
+1587: con.execute("INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+1589: json.dumps(payload), "Explicit test execution approval required."))
+1591: (now(), "warning", f"Testing approval requested: {task_id}"))
+1592: return {"task_id": task_id, "approval_id": aid,
+1593: "approval_status": "pending", "execution_performed": False}
+
+=== request_file_change_execution_approval (1650-1753) ===
+1650: def request_file_change_execution_approval(task_id: str, body: dict):
+1654: protected_id = body.get("protected_change_approval_id")
+1656: if not isinstance(protected_id, str) or not protected_id:
+1657: raise HTTPException(400, "protected_change_approval_id is required.")
+1667: if taskrow["status"] != "approved_not_executed":
+1668: raise HTTPException(409, "Manual task approval is required.")
+1675: if plan.get("category") != "file_change":
+1678: protected = con.execute(
+1679: "SELECT * FROM approvals WHERE id=?", (protected_id,)
+1682: if not protected or protected["action"] != "protected_file_change":
+1683: raise HTTPException(404, "Protected change approval not found.")
+1685: if protected["status"] != "pending":
+1686: raise HTTPException(409, "Protected change is not pending.")
+1689: staged = json.loads(protected["payload"])
+1691: raise HTTPException(422, "Protected change payload is invalid.")
+1693: if not isinstance(staged, dict) or not all(
+1694: isinstance(staged.get(k), str)
+1695: for k in ("path", "content", "original_sha256")
+1697: raise HTTPException(422, "Protected change payload fields are invalid.")
+1700: "SELECT status,payload FROM approvals WHERE action=?",
+1706: old_payload = json.loads(old["payload"])
+1711: old_payload.get("task_id") == task_id
+1712: and old["status"] in (
+1718: raise HTTPException(409, "File-change execution approval already exists.")
+1722: payload = {
+1724: "plan_sha256": hashlib.sha256(
+1727: "protected_change_approval_id": protected_id,
+1728: "staged_payload_sha256": hashlib.sha256(
+1729: protected["payload"].encode("utf-8")
+1734: "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+1738: json.dumps(payload),
+1739: "Explicit protected file-change execution approval required.",
+1745: (now(), "warning", f"File-change execution approval requested: {task_id}"),
+1750: "approval_id": aid,
+1751: "approval_status": "pending",
+
+=== decide_file_change_execution_approval (1757-1877) ===
+1757: def decide_file_change_execution_approval(approval_id: str, body: ApprovalIn):
+1765: raise HTTPException(400, "Invalid file-change approval decision.")
+1769: "SELECT * FROM approvals WHERE id=?", (approval_id,)
+1773: raise HTTPException(404, "Approval not found.")
+1775: if row["action"] != "file_change_execution_authorization":
+1776: raise HTTPException(400, "Not a file-change execution approval.")
+1778: if row["status"] != "pending":
+1779: raise HTTPException(409, "Approval already reviewed.")
+1782: payload = json.loads(row["payload"])
+1784: raise HTTPException(422, "Approval payload invalid.")
+1786: task_id = payload.get("task_id")
+1792: if not taskrow or taskrow["status"] != "approved_not_executed":
+1795: digest = hashlib.sha256(
+1799: if digest != payload.get("plan_sha256"):
+1807: if plan.get("category") != "file_change":
+1810: protected = con.execute(
+1811: "SELECT * FROM approvals WHERE id=?",
+1812: (payload.get("protected_change_approval_id"),),
+1815: if not protected or protected["status"] != "pending":
+1816: raise HTTPException(409, "Protected change is no longer pending.")
+1818: staged_hash = hashlib.sha256(
+1819: protected["payload"].encode("utf-8")
+1822: if staged_hash != payload.get("staged_payload_sha256"):
+1823: raise HTTPException(409, "Staged protected change has changed.")
+1827: approval_status = (
+1830: task_status = "ready_for_execution" if approved else "rejected"
+1832: updated_approval = con.execute(
+1833: """UPDATE approvals SET status=?,note=?
+1834: WHERE id=? AND status='pending'""",
+1836: approval_status,
+1838: approval_id,
+1843: """UPDATE tasks SET status=?,result=?
+1844: WHERE id=? AND status='approved_not_executed'""",
+1846: task_status,
+1847: "Approved protected file change; not yet executed."
+1853: if updated_approval.rowcount != 1 or updated_task.rowcount != 1:
+1854: raise HTTPException(409, "Concurrent approval change.")
+1858: """UPDATE approvals SET status=?,note=?
+1859: WHERE id=? AND status='pending'""",
+1863: payload["protected_change_approval_id"],
+1869: (now(), "info", f"File-change execution decision: {task_id} ({task_status})"),
+1874: "task_status": task_status,
+1875: "approval_status": approval_status,
+
+=== BRIDGE ===
+19: class AgentApprovalBridge:
+21: Read-only validation bridge for legacy CreatorStudio approvals.
+24: It verifies existing approval records before the orchestrator
+25: is allowed to change an agent task's approval state.
+28: REQUIRED_ACTIONS = {
+49: raise AgentApprovalBridgeError("A database connection factory is required.")
+53: def _payload(value: Any) -> dict:
+60: raise AgentApprovalBridgeError("Invalid approval payload.") from None
+63: raise AgentApprovalBridgeError("Invalid approval payload.")
+77: approval_id: str,
+78: category: str,
+82: validate_approval_actor(agent_id, approver_id)
+84: raise AgentApprovalBridgeError(str(exc)) from None
+86: if category not in self.REQUIRED_ACTIONS:
+87: raise AgentApprovalBridgeError("Unsupported approval category.")
+90: raise AgentApprovalBridgeError("Legacy task reference is required.")
+92: expected_action, expected_status = self.REQUIRED_ACTIONS[category]
+98: "SELECT * FROM approvals WHERE id = ?",
+99: (approval_id,),
+103: raise AgentApprovalBridgeError("Approval record not found.")
+105: action = self._row_value(row, "action")
+106: status = self._row_value(row, "status")
+108: if action != expected_action or status != expected_status:
+109: raise AgentApprovalBridgeError("Approval action or status mismatch.")
+111: payload = self._payload(self._row_value(row, "payload"))
+112: if str(payload.get("task_id", "")) != legacy_task_id:
+113: raise AgentApprovalBridgeError("Approval task reference mismatch.")
+121: raise AgentApprovalBridgeError("Legacy task not found.")
+123: task_status = self._row_value(task, "status")
+124: if task_status != "ready_for_execution":
+125: raise AgentApprovalBridgeError("Legacy task is not approved for execution.")
+129: raise AgentApprovalBridgeError("Legacy task plan is unavailable.")
+131: expected_hash = hashlib.sha256(detail.encode("utf-8")).hexdigest()
+132: stored_hash = payload.get("plan_sha256")
+135: raise AgentApprovalBridgeError("Approval plan hash mismatch.")
+140: raise AgentApprovalBridgeError("Legacy task plan is invalid.") from None
+143: raise AgentApprovalBridgeError("Legacy task plan is invalid.")
+145: if plan.get("category") != category:
+146: raise AgentApprovalBridgeError("Legacy task category mismatch.")
+151: raise AgentApprovalBridgeError("Approval database validation failed.") from exc
+
+CONTRACT_REPORT=C:\CreatorStudioAI\agent\reports\module47_protected_approval_inspection_20261226_103108\protected_contract.json
+PRODUCTION_FILES_MODIFIED=NO

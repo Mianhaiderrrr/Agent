@@ -1,0 +1,8 @@
+{
+  "all_approval_functions_found": true,
+  "file_request_binds_protected_approval": true,
+  "file_request_binds_staged_hash": true,
+  "file_decision_checks_protected_approval": true,
+  "file_decision_checks_staged_hash": true,
+  "all_requests_bind_task_and_plan": true
+}

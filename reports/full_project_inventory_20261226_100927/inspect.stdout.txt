@@ -1,0 +1,5 @@
+ARCHITECTURE_REPORT=C:\CreatorStudioAI\agent\reports\full_project_inventory_20261226_100927\architecture.json
+MODULES=22
+TEST_FILES=16
+TEST_CASES=105
+AST_ERRORS=0

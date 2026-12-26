@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\v26_stage12e_20261225_162629\isolated_server.py", line 3, in <module>
+    import app.main as main
+ModuleNotFoundError: No module named 'app'

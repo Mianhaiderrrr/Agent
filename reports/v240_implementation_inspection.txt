@@ -1,0 +1,454 @@
+
+========== PROTECTED CHANGE SERVICE ==========
+   1: from __future__ import annotations
+   2: 
+   3: import hashlib
+   4: from pathlib import Path
+   5: 
+   6: from app.critical_protection import manager
+   7: 
+   8: 
+   9: MAX_CONTENT_BYTES = 300 * 1024
+  10: 
+  11: 
+  12: class ProtectedChangeError(Exception):
+  13:     pass
+  14: 
+  15: 
+  16: def _target(relative_path: str, protection_manager=manager) -> tuple[Path, str]:
+  17:     if not isinstance(relative_path, str) or not relative_path.strip():
+  18:         raise ProtectedChangeError("A relative file path is required.")
+  19: 
+  20:     candidate = Path(relative_path)
+  21:     if candidate.is_absolute():
+  22:         raise ProtectedChangeError("Absolute paths are not allowed.")
+  23: 
+  24:     root = Path(protection_manager.root).resolve()
+  25:     target = (root / candidate).resolve(strict=True)
+  26: 
+  27:     try:
+  28:         target.relative_to(root)
+  29:     except ValueError:
+  30:         raise ProtectedChangeError("Target is outside the Jarvis directory.")
+  31: 
+  32:     if not target.is_file():
+  33:         raise ProtectedChangeError("Target must be an existing file.")
+  34: 
+  35:     if target.suffix.lower() != ".py":
+  36:         raise ProtectedChangeError("Only existing Python files are allowed in this phase.")
+  37: 
+  38:     return target, target.relative_to(root).as_posix()
+  39: 
+  40: 
+  41: def inspect_target(relative_path: str, protection_manager=manager) -> dict:
+  42:     target, relative = _target(relative_path, protection_manager)
+  43:     raw = target.read_bytes()
+  44:     return {
+  45:         "path": relative,
+  46:         "sha256": hashlib.sha256(raw).hexdigest(),
+  47:         "size": len(raw),
+  48:     }
+  49: 
+  50: 
+  51: def execute_approved_change(payload: dict, protection_manager=manager) -> dict:
+  52:     if not isinstance(payload, dict):
+  53:         raise ProtectedChangeError("Invalid staged change.")
+  54: 
+  55:     relative_path = payload.get("path")
+  56:     content = payload.get("content")
+  57:     expected_hash = payload.get("original_sha256")
+  58: 
+  59:     if not isinstance(content, str):
+  60:         raise ProtectedChangeError("Staged content must be text.")
+  61: 
+  62:     encoded = content.encode("utf-8")
+  63:     if len(encoded) > MAX_CONTENT_BYTES:
+  64:         raise ProtectedChangeError("Staged content exceeds the 300 KB limit.")
+  65: 
+  66:     if not isinstance(expected_hash, str) or len(expected_hash) != 64:
+  67:         raise ProtectedChangeError("Original file hash is missing or invalid.")
+  68: 
+  69:     target, relative = _target(relative_path, protection_manager)
+  70: 
+  71:     current_hash = hashlib.sha256(target.read_bytes()).hexdigest()
+  72:     if current_hash.lower() != expected_hash.lower():
+  73:         raise ProtectedChangeError("File changed after approval was requested. Create a new request.")
+  74: 
+  75:     # Compile staged Python before touching the target.
+  76:     try:
+  77:         compile(content, str(target), "exec")
+  78:     except SyntaxError as exc:
+  79:         raise ProtectedChangeError(f"Python syntax validation failed: {exc}")
+  80: 
+  81:     result = protection_manager.write_text(
+  82:         relative,
+  83:         content,
+  84:         approved=True,
+  85:     )
+  86: 
+  87:     # Verify the saved bytes and compile the actual on-disk file.
+  88:     try:
+  89:         saved = target.read_bytes()
+  90:         saved_text = saved.decode("utf-8")
+  91:         compile(saved_text, str(target), "exec")
+  92:     except Exception as exc:
+  93:         backup = result.get("backup")
+  94:         if backup:
+  95:             protection_manager.rollback(relative, backup, approved=True)
+  96:         raise ProtectedChangeError(f"Post-write validation failed; rollback attempted: {exc}")
+  97: 
+  98:     return {
+  99:         "status": "applied",
+ 100:         "path": relative,
+ 101:         "backup": result.get("backup"),
+ 102:         "original_sha256": current_hash,
+ 103:         "new_sha256": hashlib.sha256(saved).hexdigest(),
+ 104:         "bytes": len(saved),
+ 105:     }
+
+========== PROTECTION MANAGER WRITE AND ROLLBACK ==========
+   1: """Local-first protected file modification service."""
+   2: from __future__ import annotations
+   3: 
+   4: import hashlib
+   5: import json
+   6: import os
+   7: import shutil
+   8: import tempfile
+   9: import time
+  10: from pathlib import Path
+  11: from typing import Callable
+  12: 
+  13: 
+  14: CRITICAL_PATHS = {
+  15:     "app/main.py",
+  16:     "app/dependency_intelligence.py",
+  17:     "app/dependency_graph.py",
+  18:     "app/project_index.py",
+  19:     "app/asr_worker.py",
+  20:     "tests/safety_checks.py",
+  21: }
+  22: 
+  23: 
+  24: class ProtectionError(RuntimeError):
+  25:     pass
+  26: 
+  27: 
+  28: class ProtectionManager:
+  29:     def __init__(self, root=None, critical_paths=None):
+  30:         self.root = Path(root or Path(__file__).resolve().parents[1]).resolve()
+  31:         self.backup_root = self.root / "reports" / "critical_protection_backups"
+  32:         self.audit_path = self.root / "reports" / "critical_protection_audit.jsonl"
+  33:         self.critical_paths = set(
+  34:             critical_paths if critical_paths is not None else CRITICAL_PATHS
+  35:         )
+  36: 
+  37:     def _resolve(self, relative_path):
+  38:         candidate = Path(relative_path)
+  39:         if candidate.is_absolute():
+  40:             raise ProtectionError("Absolute paths are not accepted.")
+  41: 
+  42:         target = (self.root / candidate).resolve()
+  43:         if not target.is_relative_to(self.root):
+  44:             raise ProtectionError("Path escapes the protected project root.")
+  45: 
+  46:         return target, target.relative_to(self.root).as_posix()
+  47: 
+  48:     @staticmethod
+  49:     def _hash(data):
+  50:         return hashlib.sha256(data).hexdigest()
+  51: 
+  52:     def _record(self, event):
+  53:         self.audit_path.parent.mkdir(parents=True, exist_ok=True)
+  54:         with self.audit_path.open("a", encoding="utf-8") as stream:
+  55:             stream.write(json.dumps(event, sort_keys=True) + "\n")
+  56: 
+  57:     def _backup(self, target, relative):
+  58:         original = target.read_bytes()
+  59:         backup = self.backup_root / str(time.time_ns()) / relative
+  60:         backup.parent.mkdir(parents=True, exist_ok=True)
+  61:         shutil.copy2(target, backup)
+  62: 
+  63:         if self._hash(backup.read_bytes()) != self._hash(original):
+  64:             raise ProtectionError("Backup checksum verification failed.")
+  65: 
+  66:         return backup, self._hash(original)
+  67: 
+  68:     @staticmethod
+  69:     def _atomic_bytes(target, data):
+  70:         target.parent.mkdir(parents=True, exist_ok=True)
+  71:         fd, temporary = tempfile.mkstemp(
+  72:             prefix=".jarvis_protected_", dir=str(target.parent)
+  73:         )
+  74:         try:
+  75:             with os.fdopen(fd, "wb") as stream:
+  76:                 stream.write(data)
+  77:                 stream.flush()
+  78:                 os.fsync(stream.fileno())
+  79:             os.replace(temporary, target)
+  80:         finally:
+  81:             if os.path.exists(temporary):
+  82:                 os.unlink(temporary)
+  83: 
+  84:     def _restore(self, target, backup, existed):
+  85:         if existed:
+  86:             self._atomic_bytes(target, backup.read_bytes())
+  87:         elif target.exists():
+  88:             target.unlink()
+  89: 
+  90:     def write_text(
+  91:         self,
+  92:         relative_path,
+  93:         content,
+  94:         *,
+  95:         approved=False,
+  96:         validator: Callable[[Path], bool] | None = None,
+  97:     ):
+  98:         target, relative = self._resolve(relative_path)
+  99: 
+ 100:         if relative in self.critical_paths and not approved:
+ 101:             raise ProtectionError(
+ 102:                 f"Critical module requires explicit approval: {relative}"
+ 103:             )
+ 104: 
+ 105:         if not isinstance(content, str):
+ 106:             raise ProtectionError("Content must be text.")
+ 107: 
+ 108:         existed = target.is_file()
+ 109:         backup = None
+ 110:         original_hash = None
+ 111:         changed = False
+ 112: 
+ 113:         try:
+ 114:             if existed:
+ 115:                 backup, original_hash = self._backup(target, relative)
+ 116: 
+ 117:             self._atomic_bytes(target, content.encode("utf-8"))
+ 118:             changed = True
+ 119: 
+ 120:             if validator is not None and validator(target) is not True:
+ 121:                 raise ProtectionError("Post-write validation failed.")
+ 122: 
+ 123:             result = {
+ 124:                 "status": "success",
+ 125:                 "path": relative,
+ 126:                 "backup": str(backup.relative_to(self.root)) if backup else None,
+ 127:                 "original_sha256": original_hash,
+ 128:                 "new_sha256": self._hash(target.read_bytes()),
+ 129:             }
+ 130: 
+ 131:             self._record({
+ 132:                 "event": "write_success",
+ 133:                 "timestamp_ns": time.time_ns(),
+ 134:                 **result,
+ 135:             })
+ 136:             return result
+ 137: 
+ 138:         except Exception as exc:
+ 139:             if changed:
+ 140:                 self._restore(target, backup, existed)
+ 141: 
+ 142:             self._record({
+ 143:                 "event": "write_rollback" if changed else "write_rejected",
+ 144:                 "timestamp_ns": time.time_ns(),
+ 145:                 "path": relative,
+ 146:                 "reason": str(exc),
+ 147:             })
+ 148:             raise
+ 149: 
+ 150:     def rollback(self, relative_path, backup_path, *, approved=False):
+ 151:         target, relative = self._resolve(relative_path)
+ 152:         backup = Path(backup_path).resolve()
+ 153: 
+ 154:         if not backup.is_relative_to(self.backup_root.resolve()):
+ 155:             raise ProtectionError("Backup is outside the managed backup directory.")
+ 156:         if not backup.is_file():
+ 157:             raise ProtectionError("Backup file does not exist.")
+ 158:         if relative in self.critical_paths and not approved:
+ 159:             raise ProtectionError("Critical module rollback requires approval.")
+ 160: 
+ 161:         self._atomic_bytes(target, backup.read_bytes())
+ 162:         self._record({
+ 163:             "event": "manual_rollback",
+ 164:             "timestamp_ns": time.time_ns(),
+ 165:             "path": relative,
+ 166:             "backup": str(backup.relative_to(self.root)),
+ 167:             "restored_sha256": self._hash(target.read_bytes()),
+ 168:         })
+ 169:         return {"status": "success", "path": relative}
+ 170: 
+ 171: 
+ 172: manager = ProtectionManager()
+
+========== PROTECTED CHANGE TESTS ==========
+   1: import hashlib
+   2: import tempfile
+   3: import unittest
+   4: from pathlib import Path
+   5: 
+   6: from app.critical_protection import ProtectionManager
+   7: from app.protected_change_service import (
+   8:     ProtectedChangeError,
+   9:     execute_approved_change,
+  10:     inspect_target,
+  11: )
+  12: 
+  13: 
+  14: class ProtectedChangeServiceTests(unittest.TestCase):
+  15:     def setUp(self):
+  16:         self.temp = tempfile.TemporaryDirectory()
+  17:         self.root = Path(self.temp.name)
+  18:         (self.root / "sample.py").write_text("VALUE = 1\n", encoding="utf-8")
+  19:         self.manager = ProtectionManager(root=self.root)
+  20: 
+  21:     def tearDown(self):
+  22:         self.temp.cleanup()
+  23: 
+  24:     def payload(self, content="VALUE = 2\n"):
+  25:         info = inspect_target("sample.py", self.manager)
+  26:         return {
+  27:             "path": "sample.py",
+  28:             "content": content,
+  29:             "original_sha256": info["sha256"],
+  30:         }
+  31: 
+  32:     def test_applies_valid_change_and_creates_backup(self):
+  33:         result = execute_approved_change(self.payload(), self.manager)
+  34:         self.assertEqual(result["status"], "applied")
+  35:         self.assertEqual(
+  36:             (self.root / "sample.py").read_text(encoding="utf-8"),
+  37:             "VALUE = 2\n",
+  38:         )
+  39:         self.assertTrue(result["backup"])
+  40:         self.assertEqual(
+  41:             hashlib.sha256((self.root / "sample.py").read_bytes()).hexdigest(),
+  42:             result["new_sha256"],
+  43:         )
+  44: 
+  45:     def test_stale_hash_rejected_without_write(self):
+  46:         payload = self.payload()
+  47:         (self.root / "sample.py").write_text("VALUE = 99\n", encoding="utf-8")
+  48:         with self.assertRaises(ProtectedChangeError):
+  49:             execute_approved_change(payload, self.manager)
+  50:         self.assertEqual(
+  51:             (self.root / "sample.py").read_text(encoding="utf-8"),
+  52:             "VALUE = 99\n",
+  53:         )
+  54: 
+  55:     def test_invalid_python_rejected_without_write(self):
+  56:         payload = self.payload("def broken(:\n")
+  57:         with self.assertRaises(ProtectedChangeError):
+  58:             execute_approved_change(payload, self.manager)
+  59:         self.assertEqual(
+  60:             (self.root / "sample.py").read_text(encoding="utf-8"),
+  61:             "VALUE = 1\n",
+  62:         )
+  63: 
+  64:     def test_non_python_target_rejected(self):
+  65:         (self.root / "notes.txt").write_text("keep", encoding="utf-8")
+  66:         with self.assertRaises(ProtectedChangeError):
+  67:             inspect_target("notes.txt", self.manager)
+  68: 
+  69:     def test_path_traversal_rejected(self):
+  70:         with self.assertRaises(Exception):
+  71:             inspect_target("../outside.py", self.manager)
+  72: 
+  73: 
+  74: if __name__ == "__main__":
+  75:     unittest.main()
+
+========== CRITICAL PROTECTION TESTS ==========
+   1: import tempfile
+   2: import unittest
+   3: from pathlib import Path
+   4: 
+   5: from app.critical_protection import ProtectionManager, ProtectionError
+   6: 
+   7: 
+   8: class ProtectionTests(unittest.TestCase):
+   9:     def setUp(self):
+  10:         self.temp = tempfile.TemporaryDirectory()
+  11:         self.root = Path(self.temp.name)
+  12:         self.manager = ProtectionManager(
+  13:             root=self.root,
+  14:             critical_paths={"app/main.py"},
+  15:         )
+  16: 
+  17:     def tearDown(self):
+  18:         self.temp.cleanup()
+  19: 
+  20:     def test_critical_write_requires_approval(self):
+  21:         target = self.root / "app/main.py"
+  22:         target.parent.mkdir()
+  23:         target.write_text("original", encoding="utf-8")
+  24: 
+  25:         with self.assertRaises(ProtectionError):
+  26:             self.manager.write_text("app/main.py", "changed")
+  27: 
+  28:         self.assertEqual(target.read_text(encoding="utf-8"), "original")
+  29: 
+  30:     def test_successful_write_creates_verified_backup(self):
+  31:         target = self.root / "app/main.py"
+  32:         target.parent.mkdir()
+  33:         target.write_text("original", encoding="utf-8")
+  34: 
+  35:         result = self.manager.write_text(
+  36:             "app/main.py", "updated", approved=True
+  37:         )
+  38: 
+  39:         self.assertEqual(result["status"], "success")
+  40:         self.assertEqual(target.read_text(encoding="utf-8"), "updated")
+  41:         backup = self.root / result["backup"]
+  42:         self.assertEqual(backup.read_text(encoding="utf-8"), "original")
+  43:         self.assertEqual(result["original_sha256"],
+  44:                          result["new_sha256"] if False else
+  45:                          __import__("hashlib").sha256(b"original").hexdigest())
+  46: 
+  47:     def test_failed_validation_rolls_back(self):
+  48:         target = self.root / "app/main.py"
+  49:         target.parent.mkdir()
+  50:         target.write_text("original", encoding="utf-8")
+  51: 
+  52:         with self.assertRaises(ProtectionError):
+  53:             self.manager.write_text(
+  54:                 "app/main.py",
+  55:                 "invalid",
+  56:                 approved=True,
+  57:                 validator=lambda path: False,
+  58:             )
+  59: 
+  60:         self.assertEqual(target.read_text(encoding="utf-8"), "original")
+  61: 
+  62:     def test_new_file_is_removed_on_validation_failure(self):
+  63:         with self.assertRaises(ProtectionError):
+  64:             self.manager.write_text(
+  65:                 "new_file.py",
+  66:                 "invalid",
+  67:                 validator=lambda path: False,
+  68:             )
+  69: 
+  70:         self.assertFalse((self.root / "new_file.py").exists())
+  71: 
+  72:     def test_path_traversal_is_rejected(self):
+  73:         with self.assertRaises(ProtectionError):
+  74:             self.manager.write_text("../outside.txt", "unsafe")
+  75: 
+  76:     def test_manual_rollback_restores_backup(self):
+  77:         target = self.root / "app/main.py"
+  78:         target.parent.mkdir()
+  79:         target.write_text("original", encoding="utf-8")
+  80: 
+  81:         result = self.manager.write_text(
+  82:             "app/main.py", "updated", approved=True
+  83:         )
+  84:         self.manager.rollback(
+  85:             "app/main.py",
+  86:             self.root / result["backup"],
+  87:             approved=True,
+  88:         )
+  89: 
+  90:         self.assertEqual(target.read_text(encoding="utf-8"), "original")
+  91: 
+  92: 
+  93: if __name__ == "__main__":
+  94:     unittest.main()

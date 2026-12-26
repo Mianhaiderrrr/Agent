@@ -1,0 +1,1555 @@
+﻿{
+    "timestamp":  "2026-12-25T12:29:21.3490001+05:00",
+    "project":  "C:\\CreatorStudioAI\\agent",
+    "python_exists":  true,
+    "python_version":  "Python 3.12.10",
+    "python_packages":  [
+                            "annotated-doc==0.0.7",
+                            "annotated-types==0.8.0",
+                            "anyio==4.16.0",
+                            "certifi==2026.11.20",
+                            "charset-normalizer==3.5.3",
+                            "click==8.5.1",
+                            "fastapi==0.168.4",
+                            "h11==0.16.0",
+                            "httptools==0.9.0",
+                            "idna==3.22",
+                            "opentelemetry-api==1.46.2",
+                            "pip==26.3.1",
+                            "pydantic==2.14.4",
+                            "pydantic_core==2.50.5",
+                            "python-dotenv==1.2.4",
+                            "python-multipart==0.0.37",
+                            "PyYAML==6.0.5",
+                            "requests==2.34.2",
+                            "starlette==1.11.2",
+                            "tree-sitter==0.27.0",
+                            "tree-sitter-python==0.25.0",
+                            "tree-sitter-typescript==0.23.2",
+                            "typing_extensions==4.16.0",
+                            "typing-inspection==0.4.5",
+                            "urllib3==2.8.1",
+                            "uvicorn==0.58.0",
+                            "watchfiles==1.3.0",
+                            "websockets==17.4"
+                        ],
+    "important_files":  [
+                            {
+                                "file":  "app\\main.py",
+                                "exists":  true
+                            },
+                            {
+                                "file":  "app\\project_index.py",
+                                "exists":  true
+                            },
+                            {
+                                "file":  "app\\dependency_intelligence.py",
+                                "exists":  true
+                            },
+                            {
+                                "file":  "app\\database.py",
+                                "exists":  false
+                            },
+                            {
+                                "file":  "app\\memory.py",
+                                "exists":  false
+                            },
+                            {
+                                "file":  "app\\automation.py",
+                                "exists":  false
+                            },
+                            {
+                                "file":  "app\\security.py",
+                                "exists":  false
+                            },
+                            {
+                                "file":  "jarvis.sqlite3",
+                                "exists":  true
+                            }
+                        ],
+    "python_module_count":  6,
+    "frontend_files":  [
+
+                       ],
+    "server_8765":  true,
+    "dependency_api":  {
+                           "status":  "ok",
+                           "version":  2,
+                           "active_file_count":  417,
+                           "total_import_records":  833,
+                           "confirmed_static_import_edges":  20,
+                           "unresolved_import_count":  218,
+                           "import_classification_counts":  {
+                                                                "third_party_or_alias":  12,
+                                                                "local":  20,
+                                                                "standard_library":  149,
+                                                                "unresolved_local_candidate":  46,
+                                                                "third_party":  11
+                                                            },
+                           "coverage":  {
+                                            "classified_import_records":  238,
+                                            "total_import_records":  833,
+                                            "classification_ratio":  0.2857
+                                        },
+                           "edges":  [
+                                         {
+                                             "source":  "frontend/src/App.tsx",
+                                             "target":  "frontend/src/App.css",
+                                             "line":  3,
+                                             "import":  "./App.css",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  "frontend/src/App.tsx",
+                                             "target":  "frontend/src/api.ts",
+                                             "line":  4,
+                                             "import":  "./api",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  "frontend/src/main.tsx",
+                                             "target":  "frontend/src/index.css",
+                                             "line":  3,
+                                             "import":  "./index.css",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  "frontend/src/main.tsx",
+                                             "target":  "frontend/src/App.tsx",
+                                             "line":  4,
+                                             "import":  "./App.tsx",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/brains.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  18,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/cli.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/__init__.py",
+                                             "line":  8,
+                                             "import":  ".",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/cli.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  9,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/discover.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  12,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/discover.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/media.py",
+                                             "line":  13,
+                                             "import":  ".media",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/frame.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  16,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/highlights.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/__init__.py",
+                                             "line":  13,
+                                             "import":  ".",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/highlights.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  14,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/listen.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  11,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/media.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  8,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/pipeline.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/__init__.py",
+                                             "line":  6,
+                                             "import":  ".",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/pipeline.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  7,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/produce.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/__init__.py",
+                                             "line":  9,
+                                             "import":  ".",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/produce.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  10,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/settings.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  3,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         },
+                                         {
+                                             "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/titlecard.py",
+                                             "target":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                             "line":  11,
+                                             "import":  ".common",
+                                             "confidence":  "confirmed_static_import"
+                                         }
+                                     ],
+                           "unresolved":  [
+                                              {
+                                                  "source":  "frontend/eslint.config.js",
+                                                  "line":  1,
+                                                  "import":  "@eslint/js",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/eslint.config.js",
+                                                  "line":  2,
+                                                  "import":  "globals",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/eslint.config.js",
+                                                  "line":  3,
+                                                  "import":  "eslint-plugin-react-hooks",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/eslint.config.js",
+                                                  "line":  4,
+                                                  "import":  "eslint-plugin-react-refresh",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/eslint.config.js",
+                                                  "line":  5,
+                                                  "import":  "typescript-eslint",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/eslint.config.js",
+                                                  "line":  6,
+                                                  "import":  "eslint/config",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/vite.config.ts",
+                                                  "line":  1,
+                                                  "import":  "@vitejs/plugin-react",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/vite.config.ts",
+                                                  "line":  2,
+                                                  "import":  "vite",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/src/App.tsx",
+                                                  "line":  2,
+                                                  "import":  "react",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/src/Director.tsx",
+                                                  "line":  2,
+                                                  "import":  "react",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/src/main.tsx",
+                                                  "line":  1,
+                                                  "import":  "react",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "frontend/src/main.tsx",
+                                                  "line":  2,
+                                                  "import":  "react-dom/client",
+                                                  "status":  "third_party_or_alias"
+                                              },
+                                              {
+                                                  "source":  "patch_classifier.py",
+                                                  "line":  1,
+                                                  "import":  "pathlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/captions.py",
+                                                  "line":  8,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/captions.py",
+                                                  "line":  9,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/captions.py",
+                                                  "line":  10,
+                                                  "import":  "re",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/captions.py",
+                                                  "line":  11,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/captions.py",
+                                                  "line":  14,
+                                                  "import":  "common",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/common.py",
+                                                  "line":  2,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/common.py",
+                                                  "line":  3,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/common.py",
+                                                  "line":  4,
+                                                  "import":  "shutil",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/common.py",
+                                                  "line":  5,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/common.py",
+                                                  "line":  6,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/common.py",
+                                                  "line":  7,
+                                                  "import":  "threading",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/common.py",
+                                                  "line":  8,
+                                                  "import":  "http.server",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/common.py",
+                                                  "line":  136,
+                                                  "import":  "urllib.parse",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/preview.py",
+                                                  "line":  8,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/preview.py",
+                                                  "line":  9,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/preview.py",
+                                                  "line":  10,
+                                                  "import":  "time",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/preview.py",
+                                                  "line":  11,
+                                                  "import":  "webbrowser",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/preview.py",
+                                                  "line":  14,
+                                                  "import":  "common",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  11,
+                                                  "import":  "argparse",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  12,
+                                                  "import":  "asyncio",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  13,
+                                                  "import":  "base64",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  14,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  15,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  16,
+                                                  "import":  "shutil",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  17,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  18,
+                                                  "import":  "time",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  19,
+                                                  "import":  "wave",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  22,
+                                                  "import":  "common",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  122,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  200,
+                                                  "import":  "playwright.async_api",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/render.py",
+                                                  "line":  256,
+                                                  "import":  "captions",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/setup.py",
+                                                  "line":  9,
+                                                  "import":  "importlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/setup.py",
+                                                  "line":  10,
+                                                  "import":  "importlib.util",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/setup.py",
+                                                  "line":  11,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/setup.py",
+                                                  "line":  12,
+                                                  "import":  "platform",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/setup.py",
+                                                  "line":  13,
+                                                  "import":  "shutil",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/setup.py",
+                                                  "line":  14,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/setup.py",
+                                                  "line":  15,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/setup.py",
+                                                  "line":  31,
+                                                  "import":  "playwright.sync_api",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/setup.py",
+                                                  "line":  81,
+                                                  "import":  "ctranslate2",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/transcribe.py",
+                                                  "line":  15,
+                                                  "import":  "argparse",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/transcribe.py",
+                                                  "line":  16,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/transcribe.py",
+                                                  "line":  17,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/transcribe.py",
+                                                  "line":  18,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/transcribe.py",
+                                                  "line":  19,
+                                                  "import":  "time",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/transcribe.py",
+                                                  "line":  22,
+                                                  "import":  "common",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/transcribe.py",
+                                                  "line":  41,
+                                                  "import":  "faster_whisper",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/ai-video-editor/ai-video-editor/scripts/transcribe.py",
+                                                  "line":  34,
+                                                  "import":  "ctranslate2",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/setup_env.py",
+                                                  "line":  9,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/setup_env.py",
+                                                  "line":  10,
+                                                  "import":  "shutil",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/setup_env.py",
+                                                  "line":  11,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/setup_env.py",
+                                                  "line":  12,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/setup_env.py",
+                                                  "line":  13,
+                                                  "import":  "urllib.request",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/setup_env.py",
+                                                  "line":  14,
+                                                  "import":  "pathlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/streamclips.py",
+                                                  "line":  13,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/streamclips.py",
+                                                  "line":  14,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/streamclips.py",
+                                                  "line":  15,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/streamclips.py",
+                                                  "line":  16,
+                                                  "import":  "pathlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/streamclips.py",
+                                                  "line":  52,
+                                                  "import":  "sc.cli",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/brains.py",
+                                                  "line":  12,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/brains.py",
+                                                  "line":  13,
+                                                  "import":  "shutil",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/brains.py",
+                                                  "line":  14,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/brains.py",
+                                                  "line":  15,
+                                                  "import":  "tempfile",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/brains.py",
+                                                  "line":  16,
+                                                  "import":  "pathlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/cli.py",
+                                                  "line":  3,
+                                                  "import":  "argparse",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/cli.py",
+                                                  "line":  4,
+                                                  "import":  "shutil",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/cli.py",
+                                                  "line":  5,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/cli.py",
+                                                  "line":  6,
+                                                  "import":  "concurrent.futures",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                                  "line":  3,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                                  "line":  4,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                                  "line":  5,
+                                                  "import":  "re",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                                  "line":  6,
+                                                  "import":  "shutil",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                                  "line":  7,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                                  "line":  8,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                                  "line":  9,
+                                                  "import":  "threading",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                                  "line":  10,
+                                                  "import":  "time",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                                  "line":  11,
+                                                  "import":  "pathlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/common.py",
+                                                  "line":  13,
+                                                  "import":  "numpy",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/discover.py",
+                                                  "line":  6,
+                                                  "import":  "base64",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/discover.py",
+                                                  "line":  7,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/discover.py",
+                                                  "line":  8,
+                                                  "import":  "time",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/discover.py",
+                                                  "line":  9,
+                                                  "import":  "urllib.parse",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/discover.py",
+                                                  "line":  10,
+                                                  "import":  "concurrent.futures",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/frame.py",
+                                                  "line":  12,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/frame.py",
+                                                  "line":  14,
+                                                  "import":  "numpy",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/frame.py",
+                                                  "line":  44,
+                                                  "import":  "cv2",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/frame.py",
+                                                  "line":  101,
+                                                  "import":  "cv2",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/highlights.py",
+                                                  "line":  7,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/highlights.py",
+                                                  "line":  8,
+                                                  "import":  "re",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/highlights.py",
+                                                  "line":  9,
+                                                  "import":  "concurrent.futures",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/highlights.py",
+                                                  "line":  11,
+                                                  "import":  "numpy",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/listen.py",
+                                                  "line":  5,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/listen.py",
+                                                  "line":  6,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/listen.py",
+                                                  "line":  7,
+                                                  "import":  "threading",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/listen.py",
+                                                  "line":  9,
+                                                  "import":  "numpy",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/listen.py",
+                                                  "line":  25,
+                                                  "import":  "faster_whisper",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/media.py",
+                                                  "line":  4,
+                                                  "import":  "shutil",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/media.py",
+                                                  "line":  5,
+                                                  "import":  "time",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/media.py",
+                                                  "line":  6,
+                                                  "import":  "pathlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/media.py",
+                                                  "line":  54,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/pipeline.py",
+                                                  "line":  3,
+                                                  "import":  "datetime",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/pipeline.py",
+                                                  "line":  4,
+                                                  "import":  "hashlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/produce.py",
+                                                  "line":  4,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/produce.py",
+                                                  "line":  5,
+                                                  "import":  "functools",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/produce.py",
+                                                  "line":  7,
+                                                  "import":  "numpy",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/produce.py",
+                                                  "line":  67,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/titlecard.py",
+                                                  "line":  6,
+                                                  "import":  "unicodedata",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/titlecard.py",
+                                                  "line":  8,
+                                                  "import":  "numpy",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  ".claude/skills/stream-clips/stream-clips/scripts/sc/titlecard.py",
+                                                  "line":  9,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "05_TOOLS_AND_SCRIPTS/historical_patches/patch_classifier.py",
+                                                  "line":  1,
+                                                  "import":  "pathlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/asr_worker.py",
+                                                  "line":  1,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/asr_worker.py",
+                                                  "line":  2,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/asr_worker.py",
+                                                  "line":  3,
+                                                  "import":  "faster_whisper",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  1,
+                                                  "import":  "__future__",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  3,
+                                                  "import":  "ast",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  4,
+                                                  "import":  "hashlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  5,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  6,
+                                                  "import":  "re",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  7,
+                                                  "import":  "sqlite3",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  8,
+                                                  "import":  "threading",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  9,
+                                                  "import":  "datetime",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  10,
+                                                  "import":  "pathlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  12,
+                                                  "import":  "tree_sitter",
+                                                  "status":  "third_party"
+                                              },
+                                              {
+                                                  "source":  "agent/app/project_index.py",
+                                                  "line":  13,
+                                                  "import":  "tree_sitter_typescript",
+                                                  "status":  "third_party"
+                                              },
+                                              {
+                                                  "source":  "agent/tests/safety_checks.py",
+                                                  "line":  2,
+                                                  "import":  "pathlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_caption_task_test.py",
+                                                  "line":  1,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_caption_task_test.py",
+                                                  "line":  2,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_caption_task_test.py",
+                                                  "line":  3,
+                                                  "import":  "time",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_caption_task_test.py",
+                                                  "line":  4,
+                                                  "import":  "argparse",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_caption_task_test.py",
+                                                  "line":  5,
+                                                  "import":  "traceback",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_caption_task_test.py",
+                                                  "line":  6,
+                                                  "import":  "numpy",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_caption_task_test.py",
+                                                  "line":  7,
+                                                  "import":  "onnxruntime",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_caption_task_test.py",
+                                                  "line":  8,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_caption_task_test.py",
+                                                  "line":  9,
+                                                  "import":  "transformers",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_prompt_token_trace.py",
+                                                  "line":  2,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_prompt_token_trace.py",
+                                                  "line":  3,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_prompt_token_trace.py",
+                                                  "line":  4,
+                                                  "import":  "numpy",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_prompt_token_trace.py",
+                                                  "line":  5,
+                                                  "import":  "onnxruntime",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_prompt_token_trace.py",
+                                                  "line":  6,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_prompt_token_trace.py",
+                                                  "line":  7,
+                                                  "import":  "transformers",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v3.py",
+                                                  "line":  2,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v3.py",
+                                                  "line":  3,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v3.py",
+                                                  "line":  4,
+                                                  "import":  "time",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v3.py",
+                                                  "line":  5,
+                                                  "import":  "numpy",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v3.py",
+                                                  "line":  6,
+                                                  "import":  "onnxruntime",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v3.py",
+                                                  "line":  7,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v3.py",
+                                                  "line":  8,
+                                                  "import":  "transformers",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v4_10images.py",
+                                                  "line":  2,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v4_10images.py",
+                                                  "line":  3,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v4_10images.py",
+                                                  "line":  4,
+                                                  "import":  "time",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v4_10images.py",
+                                                  "line":  5,
+                                                  "import":  "numpy",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v4_10images.py",
+                                                  "line":  6,
+                                                  "import":  "onnxruntime",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v4_10images.py",
+                                                  "line":  7,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "tools/florence_scene_prompt_v4_10images.py",
+                                                  "line":  8,
+                                                  "import":  "transformers",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  2,
+                                                  "import":  "re",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  3,
+                                                  "import":  "fastapi",
+                                                  "status":  "third_party"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  4,
+                                                  "import":  "fastapi.middleware.cors",
+                                                  "status":  "third_party"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  5,
+                                                  "import":  "fastapi.responses",
+                                                  "status":  "third_party"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  6,
+                                                  "import":  "pydantic",
+                                                  "status":  "third_party"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  7,
+                                                  "import":  "typing",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  8,
+                                                  "import":  "concurrent.futures",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  9,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  10,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  11,
+                                                  "import":  "uuid",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  12,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  13,
+                                                  "import":  "hashlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  14,
+                                                  "import":  "threading",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  15,
+                                                  "import":  "datetime",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  16,
+                                                  "import":  "sys",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  17,
+                                                  "import":  "xml.etree.ElementTree",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  18,
+                                                  "import":  "math",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  19,
+                                                  "import":  "shutil",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  20,
+                                                  "import":  "fractions",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  21,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  535,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  536,
+                                                  "import":  "glob",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  586,
+                                                  "import":  "glob",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  587,
+                                                  "import":  "pytesseract",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  588,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  750,
+                                                  "import":  "glob",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  751,
+                                                  "import":  "PIL",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  908,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  909,
+                                                  "import":  "re",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  968,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  969,
+                                                  "import":  "re",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  250,
+                                                  "import":  "shutil",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "main.py",
+                                                  "line":  1567,
+                                                  "import":  "re",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  1,
+                                                  "import":  "__future__",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  2,
+                                                  "import":  "json",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  2,
+                                                  "import":  "os",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  2,
+                                                  "import":  "re",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  2,
+                                                  "import":  "sqlite3",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  2,
+                                                  "import":  "subprocess",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  2,
+                                                  "import":  "tempfile",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  2,
+                                                  "import":  "uuid",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  3,
+                                                  "import":  "datetime",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  4,
+                                                  "import":  "pathlib",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  5,
+                                                  "import":  "typing",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  6,
+                                                  "import":  "requests",
+                                                  "status":  "third_party"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  7,
+                                                  "import":  "threading",
+                                                  "status":  "standard_library"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  8,
+                                                  "import":  "app.project_index",
+                                                  "status":  "unresolved_local_candidate"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  9,
+                                                  "import":  "fastapi",
+                                                  "status":  "third_party"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  10,
+                                                  "import":  "fastapi.responses",
+                                                  "status":  "third_party"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  11,
+                                                  "import":  "fastapi.staticfiles",
+                                                  "status":  "third_party"
+                                              },
+                                              {
+                                                  "source":  "agent/app/main.py",
+                                                  "line":  12,
+                                                  "import":  "pydantic",
+                                                  "status":  "third_party"
+                                              }
+                                          ],
+                           "scope":  "Indexed project files only; historical backups and frontend_review are excluded.",
+                           "limitations":  [
+                                               "Dynamic imports, reflection, runtime plugin loading, and constructed paths may be missed.",
+                                               "Python third-party classification uses installed distribution metadata and may miss packages.",
+                                               "Bare JavaScript imports are classified as third_party_or_alias because alias configuration is not parsed.",
+                                               "Frontend/backend API relationships are not asserted as confirmed dependency edges."
+                                           ]
+                       },
+    "git_status":  null
+}

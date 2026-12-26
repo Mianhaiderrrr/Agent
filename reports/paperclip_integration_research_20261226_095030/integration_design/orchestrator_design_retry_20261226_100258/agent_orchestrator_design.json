@@ -1,0 +1,131 @@
+{
+  "design_version": 1,
+  "production_changes": false,
+  "source_manifest": {
+    "app/main.py": {
+      "sha256": "05adb43777d61c724a38ed6b3f4288c6f82e91a0fe1fb5d085f4d9b5716e20ad",
+      "size": 48051
+    },
+    "app/permission_engine.py": {
+      "sha256": "870f970a3a0ad6e2bf6be5887295eaaaab92da3b5f53b35f6fbd3f754d25a143",
+      "size": 8827
+    },
+    "app/executor_registry.py": {
+      "sha256": "0af9a5306665478c823a5462979b003c4544e29e6fdf0317530d0bd5145d7538",
+      "size": 2658
+    },
+    "app/agent_task_store.py": {
+      "sha256": "0b39f6cd1539cd5b46cd66caf38d0615b163aef188071f1300b47bb901d2dae4",
+      "size": 10593
+    },
+    "app/task_governance.py": {
+      "sha256": "dc164ba7da601ee270d9024bcc81f642a56d46b77d9d59e02456f22db198d72e",
+      "size": 2430
+    },
+    "app/file_change_executor.py": {
+      "sha256": "05f1d51a800fd356ee3ded44220cd56d95a995af807751728431d9e847331629",
+      "size": 9124
+    },
+    "app/testing_executor.py": {
+      "sha256": "cd030919cf3090f4054e4a3cae8e51bc936a21145fae2a9c7bc6c8749629c752",
+      "size": 6546
+    },
+    "app/task_executor.py": {
+      "sha256": "832ed38ed20a35897adfaeef5403b71689d75e64489e4378c09bc6a2b87a565a",
+      "size": 4955
+    },
+    "app/project_analysis_executor.py": {
+      "sha256": "60ff26d8637250c8bffc72d0104d916b9285da1830f82536867a2f29057c36be",
+      "size": 6664
+    }
+  },
+  "registry_categories": [
+    "development",
+    "file_change",
+    "general",
+    "project_analysis",
+    "project_search",
+    "testing"
+  ],
+  "proposed_modules": {
+    "app/agent_policy.py": [
+      "validate_agent_identity",
+      "validate_task_input",
+      "classify_agent_task",
+      "validate_execution_consent",
+      "validate_protected_change_consent"
+    ],
+    "app/agent_orchestrator.py": [
+      "AgentOrchestrator",
+      "submit_task",
+      "approve_task",
+      "reject_task",
+      "run_task",
+      "get_task",
+      "list_tasks"
+    ],
+    "app/agent_events.py": [
+      "AgentEventStore",
+      "append_event",
+      "list_events"
+    ]
+  },
+  "security_contract": {
+    "allowed_categories": [
+      "development",
+      "file_change",
+      "general",
+      "project_analysis",
+      "project_search",
+      "testing"
+    ],
+    "read_categories": [
+      "project_search",
+      "project_analysis"
+    ],
+    "approval_categories": [
+      "testing",
+      "file_change"
+    ],
+    "blocked_categories": [
+      "development",
+      "general"
+    ],
+    "external_and_system_actions": "denied",
+    "file_change_requires": [
+      "manual_task_approval",
+      "protected_file_change_approval",
+      "file_change_execution_approval",
+      "plan_hash_match",
+      "staged_payload_hash_match"
+    ],
+    "execution_dispatch": "executor_registry.execute_registered",
+    "never_use_claim_next_as_authorization": true,
+    "never_execute_on_approval_decision": true,
+    "legacy_tasks_and_agent_tasks_are_distinct": true,
+    "agent_self_approval": false,
+    "arbitrary_shell": false,
+    "direct_file_writes": false,
+    "remote_services": false
+  },
+  "critical_findings": [
+    "Executor categories differ from permission-engine categories.",
+    "Legacy approvals are stored in the main approvals table.",
+    "Agent task IDs cannot be passed directly to legacy executors.",
+    "authorize_existing_approval validates but does not consume consent.",
+    "authorize_action consumes permission_approvals and is not interchangeable with legacy approvals.",
+    "File changes require validation of both execution and protected-change approvals.",
+    "Approval decisions must never execute tasks.",
+    "claim_next claims queued work without policy authorization.",
+    "Existing executor wrappers require DB_PATH and legacy task IDs."
+  ],
+  "implementation_order": [
+    "Test isolated policy contracts.",
+    "Implement agent_policy.py without modifying existing modules.",
+    "Test category restrictions, approval binding, payload integrity and size limits.",
+    "Implement an adapter between agent tasks and legacy tasks.",
+    "Implement orchestrator with explicit approval and execution separation.",
+    "Add event logging and concurrency tests.",
+    "Consider API integration only after all tests pass."
+  ]
+}

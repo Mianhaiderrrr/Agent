@@ -1,0 +1,189 @@
+MODULE=32
+=== BRIDGE CONTRACT ===
+REQUIRED_ACTIONS:
+REQUIRED_ACTIONS = {
+        "project_search": (
+            "project_search_execution_authorization",
+            "approved_for_read_only_execution",
+        ),
+        "project_analysis": (
+            "project_analysis_execution_authorization",
+            "approved_for_read_only_execution",
+        ),
+        "testing": (
+            "testing_execution_authorization",
+            "approved_for_test_execution",
+        ),
+        "file_change": (
+            "file_change_execution_authorization",
+            "approved_for_file_change_execution",
+        ),
+    }
+
+VALIDATE METHOD:
+def validate(
+        self,
+        *,
+        agent_id: str,
+        approver_id: str,
+        approval_id: str,
+        category: str,
+        legacy_task_id: str,
+    ) -> bool:
+        try:
+            validate_approval_actor(agent_id, approver_id)
+            validate_approval_reference(approval_id, approval_id)
+        except AgentPolicyError as exc:
+            raise AgentApprovalBridgeError(str(exc)) from None
+
+        if category not in self.REQUIRED_ACTIONS:
+            raise AgentApprovalBridgeError("Unsupported approval category.")
+
+        if not isinstance(legacy_task_id, str) or not legacy_task_id.strip():
+            raise AgentApprovalBridgeError("Legacy task reference is required.")
+
+        expected_action, expected_status = self.REQUIRED_ACTIONS[category]
+
+        con = self._connection_factory()
+        try:
+            con.row_factory = sqlite3.Row
+            row = con.execute(
+                "SELECT * FROM approvals WHERE id = ?",
+                (approval_id,),
+            ).fetchone()
+
+            if row is None:
+                raise AgentApprovalBridgeError("Approval record not found.")
+
+            action = self._row_value(row, "action")
+            status = self._row_value(row, "status")
+
+            if action != expected_action or status != expected_status:
+                raise AgentApprovalBridgeError("Approval action or status mismatch.")
+
+            payload = self._payload(self._row_value(row, "payload"))
+            if str(payload.get("task_id", "")) != legacy_task_id:
+                raise AgentApprovalBridgeError("Approval task reference mismatch.")
+
+            task = con.execute(
+                "SELECT * FROM tasks WHERE id = ?",
+                (legacy_task_id,),
+            ).fetchone()
+
+            if task is None:
+                raise AgentApprovalBridgeError("Legacy task not found.")
+
+            task_status = self._row_value(task, "status")
+            if task_status != "ready_for_execution":
+                raise AgentApprovalBridgeError("Legacy task is not approved for execution.")
+
+            detail = self._row_value(task, "detail")
+            if not isinstance(detail, str):
+                raise AgentApprovalBridgeError("Legacy task plan is unavailable.")
+
+            expected_hash = hashlib.sha256(detail.encode("utf-8")).hexdigest()
+            stored_hash = payload.get("plan_sha256")
+
+            if not isinstance(stored_hash, str) or stored_hash != expected_hash:
+                raise AgentApprovalBridgeError("Approval plan hash mismatch.")
+
+            task_category = self._row_value(task, "category")
+            if task_category != category:
+                raise AgentApprovalBridgeError("Legacy task category mismatch.")
+
+            return True
+
+        except sqlite3.Error as exc:
+            raise AgentApprovalBridgeError("Approval database validation failed.") from exc
+        finally:
+            con.close()
+
+=== AUTHORITATIVE ROUTE CONTRACTS ===
+
+decide_project_search_execution_approval:
+  payload.get("task_id")
+  'task_id'
+  'project_search_execution_authorization'
+  'pending'
+  json.loads(row["payload"])
+  'task_id'
+  hashlib.sha256(taskrow["detail"].encode()).hexdigest()
+  payload.get("plan_sha256")
+  'approved_for_read_only_execution'
+  'rejected'
+  'ready_for_execution'
+  'rejected'
+  "UPDATE approvals SET status=?,note=? WHERE id=? AND status='pending'"
+  'plan_sha256'
+  'category'
+  hashlib.sha256(taskrow["detail"].encode())
+  'Execution authorization rejected.'
+
+decide_project_analysis_execution_approval:
+  payload.get("task_id")
+  'task_id'
+  'project_analysis_execution_authorization'
+  'pending'
+  json.loads(row["payload"])
+  'task_id'
+  hashlib.sha256(taskrow["detail"].encode()).hexdigest()
+  payload.get("plan_sha256")
+  'approved_for_read_only_execution'
+  'rejected'
+  'ready_for_execution'
+  'rejected'
+  "UPDATE approvals SET status=?,note=? WHERE id=? AND status='pending'"
+  'plan_sha256'
+  'category'
+  hashlib.sha256(taskrow["detail"].encode())
+  'Project analysis rejected.'
+
+decide_testing_execution_approval:
+  payload.get("task_id")
+  'task_id'
+  'testing_execution_authorization'
+  'pending'
+  json.loads(row["payload"])
+  'task_id'
+  hashlib.sha256(taskrow["detail"].encode()).hexdigest()
+  payload.get("plan_sha256")
+  'approved_for_test_execution'
+  'rejected'
+  'ready_for_execution'
+  'rejected'
+  "UPDATE approvals SET status=?,note=? WHERE id=? AND status='pending'"
+  'plan_sha256'
+  'category'
+  hashlib.sha256(taskrow["detail"].encode())
+  'Testing rejected.'
+
+decide_file_change_execution_approval:
+  payload.get("task_id")
+  hashlib.sha256( taskrow["detail"].encode("utf-8") ).hexdigest()
+  con.execute( "SELECT * FROM approvals WHERE id=?", (payload.get("protected_change_approval_id"),), ).fetchone()
+  hashlib.sha256( protected["payload"].encode("utf-8") ).hexdigest()
+  'task_id'
+  'file_change_execution_authorization'
+  'pending'
+  json.loads(row["payload"])
+  'task_id'
+  payload.get("plan_sha256")
+  payload.get("staged_payload_sha256")
+  'approved_for_file_change_execution'
+  'rejected'
+  'ready_for_execution'
+  'rejected'
+  "UPDATE approvals SET status=?,note=?\n               WHERE id=? AND status='pending'"
+  con.execute( """UPDATE approvals SET status=?,note=? WHERE id=? AND status='pending'""", ( "rejected", "Associated task execution was rejected.", payload["protected_change_approval_id"], ), )
+  hashlib.sha256( taskrow["detail"].encode("utf-8") )
+  'plan_sha256'
+  'category'
+  con.execute( "SELECT * FROM approvals WHERE id=?", (payload.get("protected_change_approval_id"),), )
+  'pending'
+  'Protected change is no longer pending.'
+  hashlib.sha256( protected["payload"].encode("utf-8") )
+  "UPDATE approvals SET status=?,note=?\n                   WHERE id=? AND status='pending'"
+  'File change rejected; no write performed.'
+  'rejected'
+  'Associated task execution was rejected.'
+  payload.get("protected_change_approval_id")

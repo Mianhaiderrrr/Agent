@@ -1,0 +1,38 @@
+{
+  "request_project_search_execution_approval": [
+    "approval_id",
+    "approval_status",
+    "category",
+    "execution_performed",
+    "plan_sha256",
+    "scope",
+    "task_id"
+  ],
+  "request_project_analysis_execution_approval": [
+    "approval_id",
+    "approval_status",
+    "category",
+    "execution_performed",
+    "plan_sha256",
+    "scope",
+    "task_id"
+  ],
+  "request_testing_execution_approval": [
+    "approval_id",
+    "approval_status",
+    "category",
+    "execution_performed",
+    "plan_sha256",
+    "scope",
+    "task_id"
+  ],
+  "request_file_change_execution_approval": [
+    "approval_id",
+    "approval_status",
+    "execution_performed",
+    "plan_sha256",
+    "protected_change_approval_id",
+    "staged_payload_sha256",
+    "task_id"
+  ]
+}

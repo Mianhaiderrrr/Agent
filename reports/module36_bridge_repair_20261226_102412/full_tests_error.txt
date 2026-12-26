@@ -1,0 +1,19 @@
+........E.......................................................................................................................
+======================================================================
+ERROR: test_valid_approval (test_agent_approval_bridge.ApprovalBridgeTests.test_valid_approval)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\tests\test_agent_approval_bridge.py", line 74, in test_valid_approval
+    self.assertTrue(self.validate())
+                    ^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\tests\test_agent_approval_bridge.py", line 71, in validate
+    return self.bridge.validate(**args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\app\agent_approval_bridge.py", line 145, in validate
+    raise AgentApprovalBridgeError("Legacy task category mismatch.")
+app.agent_approval_bridge.AgentApprovalBridgeError: Legacy task category mismatch.
+
+----------------------------------------------------------------------
+Ran 128 tests in 12.718s
+
+FAILED (errors=1)

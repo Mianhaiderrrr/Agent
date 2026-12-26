@@ -1,0 +1,10 @@
+test_agent_cannot_approve_itself (test_agent_integration_contract.IntegrationContractTests.test_agent_cannot_approve_itself) ... ok
+test_approval_gated_task_does_not_execute (test_agent_integration_contract.IntegrationContractTests.test_approval_gated_task_does_not_execute) ... ok
+test_event_store_records_task_activity (test_agent_integration_contract.IntegrationContractTests.test_event_store_records_task_activity) ... ok
+test_read_task_submission_and_execution (test_agent_integration_contract.IntegrationContractTests.test_read_task_submission_and_execution) ... ok
+test_unknown_category_fails_closed (test_agent_integration_contract.IntegrationContractTests.test_unknown_category_fails_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.478s
+
+OK

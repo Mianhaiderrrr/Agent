@@ -1,0 +1,28 @@
+test_rejects_plan_hash_mismatch (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_plan_hash_mismatch) ... ok
+test_rejects_self_approval (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_self_approval) ... ok
+test_rejects_unapproved_task (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_unapproved_task) ... ok
+test_rejects_unknown_category (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_unknown_category) ... ok
+test_rejects_wrong_approval_id (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_wrong_approval_id) ... ok
+test_rejects_wrong_approval_status (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_wrong_approval_status) ... ok
+test_rejects_wrong_category (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_wrong_category) ... ok
+test_rejects_wrong_task_reference (test_agent_approval_bridge.ApprovalBridgeTests.test_rejects_wrong_task_reference) ... ok
+test_valid_approval (test_agent_approval_bridge.ApprovalBridgeTests.test_valid_approval) ... ERROR
+
+======================================================================
+ERROR: test_valid_approval (test_agent_approval_bridge.ApprovalBridgeTests.test_valid_approval)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\tests\test_agent_approval_bridge.py", line 74, in test_valid_approval
+    self.assertTrue(self.validate())
+                    ^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\tests\test_agent_approval_bridge.py", line 71, in validate
+    return self.bridge.validate(**args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\app\agent_approval_bridge.py", line 145, in validate
+    raise AgentApprovalBridgeError("Legacy task category mismatch.")
+app.agent_approval_bridge.AgentApprovalBridgeError: Legacy task category mismatch.
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.466s
+
+FAILED (errors=1)

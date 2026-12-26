@@ -1,0 +1,48 @@
+OK app/main.py SHA256=05adb43777d61c724a38ed6b3f4288c6f82e91a0fe1fb5d085f4d9b5716e20ad
+OK app/permission_engine.py SHA256=870f970a3a0ad6e2bf6be5887295eaaaab92da3b5f53b35f6fbd3f754d25a143
+OK app/protected_change_service.py SHA256=f983e0946ae2d6673f0e07fdb0566cc084f87053e92804452434d2d9871568b3
+OK app/file_change_executor.py SHA256=05f1d51a800fd356ee3ded44220cd56d95a995af807751728431d9e847331629
+OK app/task_executor.py SHA256=832ed38ed20a35897adfaeef5403b71689d75e64489e4378c09bc6a2b87a565a
+OK app/project_analysis_executor.py SHA256=60ff26d8637250c8bffc72d0104d916b9285da1830f82536867a2f29057c36be
+OK app/testing_executor.py SHA256=cd030919cf3090f4054e4a3cae8e51bc936a21145fae2a9c7bc6c8749629c752
+OK app/dependency_graph.py SHA256=09554f3ab66b52f7f2e0d1d315ae3181845c166549c3cd488f90bce522d2b763
+OK app/dependency_intelligence.py SHA256=9417533164addfd672caab7c6f8da12a389693609b82570f17b633aed8f18690
+OK app/local_auth.py SHA256=f7c86d200688dbc96279d7cb9d9395d8e9222b4c71048f0ba86409868dbe7071
+OK app/local_security.py SHA256=5a68de7bf0814f502732593ba2ea5e0b4d19a0e8fee293318f285d24e227f5e8
+
+=== SECURITY ENTRYPOINTS ===
+app/main.py:658 request_protected_change
+app/main.py:716 decide_protected_change
+app/main.py:1115 execute_approved_project_search
+app/main.py:1135 validate_task_for_governance
+app/main.py:1544 execute_approved_project_analysis
+app/main.py:1642 execute_approved_tests
+app/main.py:1650 request_file_change_execution_approval
+app/main.py:1757 decide_file_change_execution_approval
+app/main.py:1881 execute_approved_file_change
+app/permission_engine.py:40 init_permission_db
+app/permission_engine.py:125 authorize_action
+app/permission_engine.py:177 authorize_existing_approval
+app/protected_change_service.py:141 execute_approved_change
+app/file_change_executor.py:21 execute_file_change
+app/task_executor.py:13 execute_project_search
+app/project_analysis_executor.py:15 execute_project_analysis
+app/testing_executor.py:36 execute_testing
+
+=== TEST INVENTORY ===
+tests\test_critical_protection.py (94 lines)
+tests\test_executor_registry.py (58 lines)
+tests\test_file_change_executor.py (234 lines)
+tests\test_local_auth.py (132 lines)
+tests\test_local_security.py (18 lines)
+tests\test_permission_engine.py (126 lines)
+tests\test_permission_executor_bridge.py (135 lines)
+tests\test_project_analysis_executor.py (144 lines)
+tests\test_project_intelligence.py (79 lines)
+tests\test_protected_change_recovery.py (92 lines)
+tests\test_protected_change_regression.py (63 lines)
+tests\test_protected_change_service.py (75 lines)
+tests\test_task_executor.py (101 lines)
+tests\test_task_governance.py (87 lines)
+tests\test_task_planner.py (48 lines)
+tests\test_testing_executor.py (110 lines)

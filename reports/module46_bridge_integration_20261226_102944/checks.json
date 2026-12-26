@@ -1,0 +1,10 @@
+{
+  "bridge_validates_plan_category": true,
+  "bridge_validates_plan_hash": true,
+  "bridge_checks_legacy_task_status": true,
+  "bridge_does_not_require_tasks_category_column": true,
+  "four_category_actions_defined": true,
+  "all_request_functions_present": true,
+  "all_decision_functions_present": true,
+  "test_fixture_uses_valid_plan": true
+}

@@ -1,0 +1,219 @@
+
+===== app\main.py =====
+SHA256=39b446479c776cb8e39d28bb4b212892018604bf3526e898e66ebd70f1ee8104
+FUNCTION task(title, detail, status, result) LINES 141-153
+141: def task(title, detail="", status="queued", result=""):
+142: 
+143:     tid = str(uuid.uuid4())
+144: 
+145:     with db() as con:
+146: 
+147:         con.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?)",
+148: 
+149:                     (tid, now(), status, title[:200], detail[:4000], result[:4000]))
+150: 
+151:     event("info", f"Task created: {title}")
+152: 
+FUNCTION get_tasks() LINES 296-302
+296: def get_tasks():
+297: 
+298:     with db() as con:
+299: 
+300:         rows = con.execute("SELECT * FROM tasks ORDER BY created_at DESC LIMIT 50").fetchall()
+301: 
+302:     return [dict(r) for r in rows]
+FUNCTION execute_approved_project_search(task_id) LINES 1100-1111
+1100: def execute_approved_project_search(task_id: str):
+1101: 
+1102:     from app.executor_registry import execute_project_search
+1103:     from app.task_executor import TaskExecutionError
+1104: 
+1105:     try:
+1106: 
+1107:         return execute_project_search(DB_PATH, task_id)
+1108: 
+1109:     except TaskExecutionError as exc:
+1110: 
+1111:         raise HTTPException(exc.status_code, str(exc))
+FUNCTION validate_task_for_governance(task_id) LINES 1120-1240
+1120: def validate_task_for_governance(task_id: str):
+1121: 
+1122:     import hashlib
+1123: 
+1124:     from app.task_governance import validate_plan_detail, GovernanceError
+1125: 
+1126: 
+1127: 
+1128:     with db() as con:
+1129: 
+1130:         row = con.execute(
+1131: 
+FUNCTION decide_task_governance_approval(approval_id, body) LINES 1248-1412
+1248: def decide_task_governance_approval(approval_id: str, body: ApprovalIn):
+1249: 
+1250:     from app.task_governance import task_status_after_decision, GovernanceError
+1251: 
+1252: 
+1253: 
+1254:     try:
+1255: 
+1256:         next_status = task_status_after_decision(body.decision)
+1257: 
+1258:     except GovernanceError as exc:
+1259: 
+FUNCTION execute_approved_project_analysis(task_id) LINES 1529-1534
+1529: def execute_approved_project_analysis(task_id: str):
+1530:     from app.executor_registry import execute_project_analysis, ProjectAnalysisError
+1531:     try:
+1532:         return execute_project_analysis(DB_PATH, task_id)
+1533:     except ProjectAnalysisError as exc:
+1534:         raise HTTPException(exc.status_code, str(exc))
+FUNCTION execute_approved_tests(task_id) LINES 1627-1632
+1627: def execute_approved_tests(task_id: str):
+1628:     from app.executor_registry import execute_testing_task, TestingExecutionError
+1629:     try:
+1630:         return execute_testing_task(DB_PATH, task_id)
+1631:     except TestingExecutionError as exc:
+1632:         raise HTTPException(exc.status_code, str(exc))
+FUNCTION execute_approved_file_change(task_id) LINES 1866-1873
+1866: def execute_approved_file_change(task_id: str):
+1867:     from app.executor_registry import execute_file_change_task
+1868:     from app.file_change_executor import FileChangeExecutionError
+1869: 
+1870:     try:
+1871:         return execute_file_change_task(DB_PATH, task_id)
+1872:     except FileChangeExecutionError as exc:
+1873:         raise HTTPException(exc.status_code, str(exc))
+
+===== app\executor_registry.py =====
+SHA256=0af9a5306665478c823a5462979b003c4544e29e6fdf0317530d0bd5145d7538
+CLASS ExecutorRegistryError LINES 18-19
+FUNCTION execute_registered(category) LINES 67-77
+67: def execute_registered(category: str, *args: Any, **kwargs: Any) -> Any:
+68:     if not isinstance(category, str) or category not in ALLOWED_CATEGORIES:
+69:         raise ExecutorRegistryError("Unsupported executor category.")
+70: 
+71:     with _LOCK:
+72:         handler = _EXECUTORS.get(category)
+73: 
+74:     if handler is None:
+75:         raise ExecutorRegistryError("No executor registered for this category.")
+76: 
+77:     return handler(*args, **kwargs)
+FUNCTION execute_project_search(db_path, task_id) LINES 80-81
+80: def execute_project_search(db_path: Any, task_id: str) -> Any:
+81:     return execute_registered("project_search", db_path, task_id)
+FUNCTION execute_project_analysis(db_path, task_id) LINES 84-85
+84: def execute_project_analysis(db_path: Any, task_id: str) -> Any:
+85:     return execute_registered("project_analysis", db_path, task_id)
+FUNCTION execute_testing_task(db_path, task_id) LINES 88-89
+88: def execute_testing_task(db_path: Any, task_id: str) -> Any:
+89:     return execute_registered("testing", db_path, task_id)
+FUNCTION execute_file_change_task(db_path, task_id) LINES 92-93
+92: def execute_file_change_task(db_path: Any, task_id: str) -> Any:
+93:     return execute_registered("file_change", db_path, task_id)
+
+===== app\task_executor.py =====
+SHA256=a798eec2dbbe5bb0a2f55c443a54a459f8f4a8d325e7edf4046d568d79d6703d
+CLASS TaskExecutionError LINES 8-11
+FUNCTION execute_project_search(db_path, task_id, search_fn) LINES 13-105
+13: def execute_project_search(db_path, task_id, search_fn=None):
+14:     if search_fn is None:
+15:         from app.project_index import search_index
+16:         search_fn = search_index
+17: 
+18:     con = sqlite3.connect(str(db_path), timeout=15)
+19:     con.row_factory = sqlite3.Row
+20:     try:
+21:         con.execute("BEGIN IMMEDIATE")
+22:         task = con.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+23:         if task is None:
+24:             raise TaskExecutionError(404, "Task not found.")
+
+===== app\task_governance.py =====
+SHA256=dc164ba7da601ee270d9024bcc81f642a56d46b77d9d59e02456f22db198d72e
+FUNCTION task_status_after_decision(decision) LINES 72-77
+72: def task_status_after_decision(decision: str) -> str:
+73:     if decision == "approve_for_manual_work":
+74:         return "approved_not_executed"
+75:     if decision == "reject":
+76:         return "rejected"
+77:     raise GovernanceError("Unsupported task approval decision.")
+
+===== app\permission_engine.py =====
+SHA256=b8716bc2eff96fcf4aacd36aa365e0d078ec6a90f5643211a2a9dcbf31ca25f6
+CLASS PermissionDenied LINES 21-22
+FUNCTION init_permission_db(db_path) LINES 40-61
+40: def init_permission_db(db_path):
+41:     with _connect(db_path) as con:
+42:         con.execute("""
+43:             CREATE TABLE IF NOT EXISTS permission_audit (
+44:                 id TEXT PRIMARY KEY, action TEXT NOT NULL,
+45:                 category TEXT NOT NULL, risk_level INTEGER NOT NULL,
+46:                 decision TEXT NOT NULL, approval_id TEXT,
+47:                 details_hash TEXT NOT NULL, created_at REAL NOT NULL
+48:             )
+49:         """)
+50:         con.execute("""
+51:             CREATE TABLE IF NOT EXISTS permission_approvals (
+FUNCTION authorize_action(db_path, action, category, details, approval_id) LINES 125-174
+125: def authorize_action(db_path, action, category, details, approval_id=None):
+126:     policy = classify_action(category)
+127:     digest = _details_hash(details)
+128:     now = time.time()
+129:     decision = "denied"
+130: 
+131:     # A write lock serializes approval consumption across concurrent callers.
+132:     with _connect(db_path) as con:
+133:         con.execute("BEGIN IMMEDIATE")
+134: 
+135:         if not policy["allowed"]:
+136:             decision = "denied"
+
+===== app\file_change_executor.py =====
+SHA256=155f6e682837692dd916e06cf09d85a18fdbd5ac7a4d1c0d3b93c35fac349735
+FUNCTION execute_file_change(db_path, task_id, protection_manager, change_fn) LINES 21-244
+21: def execute_file_change(db_path, task_id, protection_manager=None,
+22:                         change_fn=None):
+23:     if change_fn is None:
+24:         change_fn = execute_approved_change
+25: 
+26:     with closing(sqlite3.connect(str(db_path), timeout=20)) as con:
+27:         con.row_factory = sqlite3.Row
+28: 
+29:         try:
+30:             con.execute("BEGIN IMMEDIATE")
+31: 
+32:             task = con.execute(
+
+===== app\project_analysis_executor.py =====
+SHA256=687948dbe53ac5ac29fa7fd0df3160119f4045948e52f8bc0324d0056bae25f7
+FUNCTION execute_project_analysis(db_path, task_id, report_fn) LINES 15-158
+15: def execute_project_analysis(db_path, task_id, report_fn=None):
+16:     if report_fn is None:
+17:         from app.project_intelligence import intelligence_report
+18:         report_fn = intelligence_report
+19: 
+20:     con = sqlite3.connect(str(db_path), timeout=15)
+21:     con.row_factory = sqlite3.Row
+22:     try:
+23:         con.execute("BEGIN IMMEDIATE")
+24:         task = con.execute(
+25:             "SELECT * FROM tasks WHERE id=?", (task_id,)
+26:         ).fetchone()
+
+===== app\testing_executor.py =====
+SHA256=091c32701dfcacea6b1189bfc22a2516b68c2a6619f89ec21d03c1abb3aacc92
+FUNCTION execute_testing(db_path, task_id, runner) LINES 36-151
+36: def execute_testing(db_path, task_id, runner=None):
+37:     root = _root(db_path)
+38:     for module in TEST_MODULES:
+39:         path = (root / Path(*module.split(".")).with_suffix(".py")).resolve()
+40:         try:
+41:             path.relative_to(root)
+42:         except ValueError:
+43:             raise TestingExecutionError(500, "Invalid test module path.")
+44:         if not path.is_file():
+45:             raise TestingExecutionError(500, f"Missing approved module: {module}")
+46: 
+47:     if runner is None:

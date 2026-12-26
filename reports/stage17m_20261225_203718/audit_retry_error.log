@@ -1,0 +1,27 @@
+test_all_security_sources_parse_and_hash (__main__.Stage17MAudit.test_all_security_sources_parse_and_hash) ... ok
+test_executor_permission_bridge_is_present (__main__.Stage17MAudit.test_executor_permission_bridge_is_present) ... FAIL
+test_main_routes_use_registry_dispatch (__main__.Stage17MAudit.test_main_routes_use_registry_dispatch) ... ok
+test_permission_bridge_validates_approval_identity (__main__.Stage17MAudit.test_permission_bridge_validates_approval_identity) ... ok
+test_protected_writer_preserves_hash_rollback_controls (__main__.Stage17MAudit.test_protected_writer_preserves_hash_rollback_controls) ... ok
+test_registry_dispatches_are_registered (__main__.Stage17MAudit.test_registry_dispatches_are_registered) ... FAIL
+
+======================================================================
+FAIL: test_executor_permission_bridge_is_present (__main__.Stage17MAudit.test_executor_permission_bridge_is_present)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17m_20261225_203718\stage17m_audit.py", line 103, in test_executor_permission_bridge_is_present
+    self.assertIn("authorize", registry)
+AssertionError: 'authorize' not found in 'from __future__ import annotations\n\nfrom collections.abc import Callable\nfrom threading import RLock\nfrom typing import Any\n\nfrom app.file_change_executor import (\n    FileChangeExecutionError,\n    execute_file_change as _execute_file_change,\n)\n\nfrom app.task_executor import (\n    TaskExecutionError,\n    execute_project_search as _execute_project_search,\n)\n\n\nclass ExecutorRegistryError(Exception):\n    pass\n\n\nALLOWED_CATEGORIES = frozenset({\n    "project_search",\n    "testing",\n    "file_change",\n    "project_analysis",\n    "development",\n    "general",\n})\n\n_LOCK = RLock()\nfrom app.testing_executor import (\n    TestingExecutionError,\n    execute_testing as _execute_testing,\n)\n\nfrom app.project_analysis_executor import (\n    ProjectAnalysisError,\n    execute_project_analysis as _execute_project_analysis,\n)\n\n_EXECUTORS: dict[str, Callable[..., Any]] = {\n    "project_search": _execute_project_search,\n    "project_analysis": _execute_project_analysis,\n    "testing": _execute_testing,\n    "file_change": _execute_file_change,\n}\n\n\ndef register_executor(category: str, handler: Callable[..., Any]) -> None:\n    if not isinstance(category, str) or category not in ALLOWED_CATEGORIES:\n        raise ExecutorRegistryError("Unsupported executor category.")\n    if not callable(handler):\n        raise ExecutorRegistryError("Executor handler must be callable.")\n\n    with _LOCK:\n        if category in _EXECUTORS:\n            raise ExecutorRegistryError("Executor already registered.")\n        _EXECUTORS[category] = handler\n\n\ndef registered_executors() -> tuple[str, ...]:\n    with _LOCK:\n        return tuple(sorted(_EXECUTORS))\n\n\ndef execute_registered(category: str, *args: Any, **kwargs: Any) -> Any:\n    if not isinstance(category, str) or category not in ALLOWED_CATEGORIES:\n        raise ExecutorRegistryError("Unsupported executor category.")\n\n    with _LOCK:\n        handler = _EXECUTORS.get(category)\n\n    if handler is None:\n        raise ExecutorRegistryError("No executor registered for this category.")\n\n    return handler(*args, **kwargs)\n\n\ndef execute_project_search(db_path: Any, task_id: str) -> Any:\n    return execute_registered("project_search", db_path, task_id)\n\n\ndef execute_project_analysis(db_path: Any, task_id: str) -> Any:\n    return execute_registered("project_analysis", db_path, task_id)\n\n\ndef execute_testing_task(db_path: Any, task_id: str) -> Any:\n    return execute_registered("testing", db_path, task_id)\n\n\ndef execute_file_change_task(db_path: Any, task_id: str) -> Any:\n    return execute_registered("file_change", db_path, task_id)'
+
+======================================================================
+FAIL: test_registry_dispatches_are_registered (__main__.Stage17MAudit.test_registry_dispatches_are_registered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17m_20261225_203718\stage17m_audit.py", line 54, in test_registry_dispatches_are_registered
+    self.assertIn(key, registry_text)
+AssertionError: 'project_search' not found in 'def execute_registered(category: str, *args: Any, **kwargs: Any) -> Any:\n    if not isinstance(category, str) or category not in ALLOWED_CATEGORIES:\n        raise ExecutorRegistryError("Unsupported executor category.")\n\n    with _LOCK:\n        handler = _EXECUTORS.get(category)\n\n    if handler is None:\n        raise ExecutorRegistryError("No executor registered for this category.")\n\n    return handler(*args, **kwargs)'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.068s
+
+FAILED (failures=2)

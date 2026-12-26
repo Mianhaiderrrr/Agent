@@ -1,0 +1,13 @@
+test_all_security_sources_parse (__main__.Stage17AAudit.test_all_security_sources_parse) ... ok
+test_executor_entrypoints_exist (__main__.Stage17AAudit.test_executor_entrypoints_exist) ... ok
+test_permission_bridge_exists_in_each_executor (__main__.Stage17AAudit.test_permission_bridge_exists_in_each_executor) ... ok
+test_permission_policy_is_explicit (__main__.Stage17AAudit.test_permission_policy_is_explicit) ... ok
+test_protected_writer_has_hash_and_lock_contract (__main__.Stage17AAudit.test_protected_writer_has_hash_and_lock_contract) ... ok
+test_source_hashes_are_stable_during_audit (__main__.Stage17AAudit.test_source_hashes_are_stable_during_audit) ... ok
+test_sqlite_transaction_primitives_available (__main__.Stage17AAudit.test_sqlite_transaction_primitives_available) ... ok
+test_testing_executor_has_fixed_allowlist (__main__.Stage17AAudit.test_testing_executor_has_fixed_allowlist) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 8 tests in 0.055s
+System.Management.Automation.RemoteException
+OK

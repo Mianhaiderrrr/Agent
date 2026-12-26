@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\module18_1_static_audit_20261226_105954\audit.py", line 71, in <module>
+    check("task_identity_binding", 'payload.get("task_id")' in source)
+  File "C:\CreatorStudioAI\agent\reports\module18_1_static_audit_20261226_105954\audit.py", line 19, in check
+    raise AssertionError("FAILED: " + name)
+AssertionError: FAILED: task_identity_binding

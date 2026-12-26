@@ -1,0 +1,18 @@
+test_all_security_sources_parse_and_hash (__main__.Stage17KAudit.test_all_security_sources_parse_and_hash) ... ok
+test_executor_entrypoints_exist (__main__.Stage17KAudit.test_executor_entrypoints_exist) ... ok
+test_main_routes_reference_permission_validation (__main__.Stage17KAudit.test_main_routes_reference_permission_validation) ... FAIL
+test_permission_bridge_is_present_in_executor_paths (__main__.Stage17KAudit.test_permission_bridge_is_present_in_executor_paths) ... ok
+test_protected_writer_has_hash_and_lock_checks (__main__.Stage17KAudit.test_protected_writer_has_hash_and_lock_checks) ... ok
+
+======================================================================
+FAIL: test_main_routes_reference_permission_validation (__main__.Stage17KAudit.test_main_routes_reference_permission_validation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17k_20261225_203010\stage17k_audit.py", line 99, in test_main_routes_reference_permission_validation
+    self.assertTrue(
+AssertionError: False is not true : execute_approved_tests has no visible authorization/executor handoff
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.035s
+
+FAILED (failures=1)

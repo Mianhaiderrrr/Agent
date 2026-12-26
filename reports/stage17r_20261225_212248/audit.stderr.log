@@ -1,0 +1,22 @@
+test_all_security_sources_parse_and_hash (__main__.Stage17RAudit.test_all_security_sources_parse_and_hash) ... ok
+test_approval_consumption_is_atomic_and_conditional (__main__.Stage17RAudit.test_approval_consumption_is_atomic_and_conditional) ... FAIL
+test_approval_validator_checks_primary_and_related_records (__main__.Stage17RAudit.test_approval_validator_checks_primary_and_related_records) ... ok
+test_authentication_and_security_middleware_exist (__main__.Stage17RAudit.test_authentication_and_security_middleware_exist) ... ok
+test_executor_entrypoints_exist (__main__.Stage17RAudit.test_executor_entrypoints_exist) ... ok
+test_main_routes_use_registry_dispatch (__main__.Stage17RAudit.test_main_routes_use_registry_dispatch) ... ok
+test_protected_change_checks_hash_and_recovers (__main__.Stage17RAudit.test_protected_change_checks_hash_and_recovers) ... ok
+test_protected_route_validates_before_reserving_execution (__main__.Stage17RAudit.test_protected_route_validates_before_reserving_execution) ... ok
+test_registry_dispatch_table_is_fixed (__main__.Stage17RAudit.test_registry_dispatch_table_is_fixed) ... ok
+
+======================================================================
+FAIL: test_approval_consumption_is_atomic_and_conditional (__main__.Stage17RAudit.test_approval_consumption_is_atomic_and_conditional)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17r_20261225_212248\stage17r_audit.py", line 58, in test_approval_consumption_is_atomic_and_conditional
+    self.assertIn("commit", body.lower())
+AssertionError: 'commit' not found in 'def authorize_action(db_path, action, category, details, approval_id=none):\n    policy = classify_action(category)\n    digest = _details_hash(details)\n    now = time.time()\n    decision = "denied"\n\n    # a write lock serializes approval consumption across concurrent callers.\n    with _connect(db_path) as con:\n        con.execute("begin immediate")\n\n        if not policy["allowed"]:\n            decision = "denied"\n        elif policy["approval_required"] and not approval_id:\n            decision = "approval_required"\n        elif policy["approval_required"]:\n            row = con.execute("""\n                select * from permission_approvals where id = ?\n            """, (approval_id,)).fetchone()\n\n            if (\n                row is not none\n                and not row["consumed"]\n                and row["expires_at"] > now\n                and row["action"] == action\n                and row["category"] == category\n                and row["details_hash"] == digest\n            ):\n                changed = con.execute("""\n                    update permission_approvals\n                    set consumed = 1\n                    where id = ? and consumed = 0 and expires_at > ?\n                """, (approval_id, now)).rowcount\n                decision = "approved" if changed == 1 else "denied"\n        else:\n            decision = "approved"\n\n        _audit(\n            con, action, category, policy, decision,\n            approval_id, digest, now\n        )\n\n    if decision == "approval_required":\n        raise approvalrequired("explicit approval is required.")\n    if decision != "approved":\n        raise permissiondenied("action authorization denied.")\n\n    return {\n        "authorized": true, "action": action,\n        "category": category, "decision": decision,\n    }\n\n'
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.069s
+
+FAILED (failures=1)

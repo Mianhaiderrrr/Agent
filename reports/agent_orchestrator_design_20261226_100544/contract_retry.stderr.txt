@@ -1,0 +1,14 @@
+test_approval_gated_task_requires_reference (__main__.OrchestratorContractTests.test_approval_gated_task_requires_reference) ... ok
+test_approval_gated_task_starts_waiting_with_reference (__main__.OrchestratorContractTests.test_approval_gated_task_starts_waiting_with_reference) ... ok
+test_blocked_categories_rejected (__main__.OrchestratorContractTests.test_blocked_categories_rejected) ... ok
+test_claim_is_not_policy_authorization (__main__.OrchestratorContractTests.test_claim_is_not_policy_authorization) ... ok
+test_file_change_policy_requires_approval (__main__.OrchestratorContractTests.test_file_change_policy_requires_approval) ... ok
+test_payload_validation_before_store (__main__.OrchestratorContractTests.test_payload_validation_before_store) ... ok
+test_read_policy_does_not_require_approval (__main__.OrchestratorContractTests.test_read_policy_does_not_require_approval) ... ok
+test_task_creation_and_read (__main__.OrchestratorContractTests.test_task_creation_and_read) ... ok
+test_testing_policy_requires_approval (__main__.OrchestratorContractTests.test_testing_policy_requires_approval) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.443s
+
+OK

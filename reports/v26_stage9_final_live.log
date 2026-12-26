@@ -1,0 +1,8 @@
+INFO:     127.0.0.1:51382 - "GET /api/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51382 - "POST /api/plans HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51382 - "POST /api/tasks/56d3e002-9ecb-4521-b394-a5354862c852/validate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51382 - "POST /api/task-approvals/7b7cc49b-46ad-4e11-940c-441ba6a87d95/decision HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51382 - "POST /api/tasks/56d3e002-9ecb-4521-b394-a5354862c852/analysis-execution-approval HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51382 - "POST /api/project-analysis-approvals/e1ad39a0-9516-4680-817b-97a8b11a58db/decision HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51382 - "POST /api/tasks/56d3e002-9ecb-4521-b394-a5354862c852/execute-analysis HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51382 - "POST /api/tasks/56d3e002-9ecb-4521-b394-a5354862c852/execute-analysis HTTP/1.1" 409 Conflict

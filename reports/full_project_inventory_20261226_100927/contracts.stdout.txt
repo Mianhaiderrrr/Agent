@@ -1,0 +1,4 @@
+CONTRACT_REPORT=C:\CreatorStudioAI\agent\reports\full_project_inventory_20261226_100927\approval_executor_contracts.txt
+TEST_INVENTORY=C:\CreatorStudioAI\agent\reports\full_project_inventory_20261226_100927\test_inventory.json
+TEST_METHODS=105
+PRODUCTION_FILES_MODIFIED=NO

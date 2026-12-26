@@ -1,0 +1,1294 @@
+
+==================== app/permission_engine.py ====================
+SHA256=870f970a3a0ad6e2bf6be5887295eaaaab92da3b5f53b35f6fbd3f754d25a143
+
+--- CONSTANT RISK_LEVELS lines 9-12 ---
+RISK_LEVELS = {
+    "read": 0, "local_write": 1, "protected_write": 2,
+    "external": 3, "system": 4,
+}
+
+--- CONSTANT POLICIES lines 13-19 ---
+POLICIES = {
+    "read": {"approval": False, "allowed": True},
+    "local_write": {"approval": True, "allowed": True},
+    "protected_write": {"approval": True, "allowed": True},
+    "external": {"approval": True, "allowed": False},
+    "system": {"approval": True, "allowed": False},
+}
+
+--- FunctionDef init_permission_db lines 40-61 ---
+def init_permission_db(db_path):
+    with _connect(db_path) as con:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS permission_audit (
+                id TEXT PRIMARY KEY, action TEXT NOT NULL,
+                category TEXT NOT NULL, risk_level INTEGER NOT NULL,
+                decision TEXT NOT NULL, approval_id TEXT,
+                details_hash TEXT NOT NULL, created_at REAL NOT NULL
+            )
+        """)
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS permission_approvals (
+                id TEXT PRIMARY KEY, action TEXT NOT NULL,
+                category TEXT NOT NULL, details_hash TEXT NOT NULL,
+                created_at REAL NOT NULL, expires_at REAL NOT NULL,
+                consumed INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        con.execute("""
+            CREATE INDEX IF NOT EXISTS idx_permission_audit_created
+            ON permission_audit(created_at)
+        """)
+
+--- FunctionDef classify_action lines 75-83 ---
+def classify_action(category):
+    if category not in POLICIES:
+        raise PermissionDenied("Unknown action category.")
+    return {
+        "category": category,
+        "risk": RISK_LEVELS[category],
+        "approval_required": POLICIES[category]["approval"],
+        "allowed": POLICIES[category]["allowed"],
+    }
+
+--- FunctionDef authorize_action lines 125-174 ---
+def authorize_action(db_path, action, category, details, approval_id=None):
+    policy = classify_action(category)
+    digest = _details_hash(details)
+    now = time.time()
+    decision = "denied"
+
+    # A write lock serializes approval consumption across concurrent callers.
+    with _connect(db_path) as con:
+        con.execute("BEGIN IMMEDIATE")
+
+        if not policy["allowed"]:
+            decision = "denied"
+        elif policy["approval_required"] and not approval_id:
+            decision = "approval_required"
+        elif policy["approval_required"]:
+            row = con.execute("""
+                SELECT * FROM permission_approvals WHERE id = ?
+            """, (approval_id,)).fetchone()
+
+            if (
+                row is not None
+                and not row["consumed"]
+                and row["expires_at"] > now
+                and row["action"] == action
+                and row["category"] == category
+                and row["details_hash"] == digest
+            ):
+                changed = con.execute("""
+                    UPDATE permission_approvals
+                    SET consumed = 1
+                    WHERE id = ? AND consumed = 0 AND expires_at > ?
+                """, (approval_id, now)).rowcount
+                decision = "approved" if changed == 1 else "denied"
+        else:
+            decision = "approved"
+
+        _audit(
+            con, action, category, policy, decision,
+            approval_id, digest, now
+        )
+
+    if decision == "approval_required":
+        raise ApprovalRequired("Explicit approval is required.")
+    if decision != "approved":
+        raise PermissionDenied("Action authorization denied.")
+
+    return {
+        "authorized": True, "action": action,
+        "category": category, "decision": decision,
+    }
+
+--- FunctionDef authorize_existing_approval lines 177-241 ---
+def authorize_existing_approval(
+    con, action, category, details, approval_id,
+    expected_action, expected_status, expected_payload,
+    related_approval=None
+):
+    """Validate existing execution consent and audit inside its transaction."""
+    if not isinstance(action, str) or not action.strip():
+        raise PermissionDenied("Invalid permission action.")
+    if not isinstance(approval_id, str) or not approval_id:
+        raise ApprovalRequired("Existing approval reference is required.")
+    if not isinstance(expected_action, str) or not expected_action:
+        raise PermissionDenied("Invalid expected approval action.")
+    if not isinstance(expected_status, str) or not expected_status:
+        raise PermissionDenied("Invalid expected approval status.")
+    if not isinstance(expected_payload, dict):
+        raise PermissionDenied("Expected approval payload must be an object.")
+
+    policy = classify_action(category)
+    digest = _details_hash(details)
+    now = time.time()
+
+    def validate(reference, action_name, status_name, fields):
+        row = con.execute(
+            "SELECT id, action, status, payload FROM approvals WHERE id=?",
+            (reference,)
+        ).fetchone()
+        if row is None or row["action"] != action_name:
+            return False
+        if row["status"] != status_name:
+            return False
+        try:
+            payload = json.loads(row["payload"])
+        except Exception:
+            return False
+        if not isinstance(payload, dict):
+            return False
+        return all(payload.get(key) == value for key, value in fields.items())
+
+    valid = policy["allowed"] and validate(
+        approval_id, expected_action, expected_status, expected_payload
+    )
+
+    if related_approval is not None:
+        if not isinstance(related_approval, dict):
+            valid = False
+        else:
+            valid = valid and validate(
+                related_approval.get("id"),
+                related_approval.get("action"),
+                related_approval.get("status"),
+                related_approval.get("payload")
+            )
+
+    decision = "approved" if valid else "denied"
+    _audit(con, action, category, policy, decision, approval_id, digest, now)
+
+    if not valid:
+        raise PermissionDenied("Existing execution approval validation failed.")
+
+    return {
+        "authorized": True,
+        "action": action,
+        "category": category,
+        "decision": decision,
+    }
+
+==================== app/agent_task_store.py ====================
+SHA256=0b39f6cd1539cd5b46cd66caf38d0615b163aef188071f1300b47bb901d2dae4
+
+--- CONSTANT STATUSES lines 17-20 ---
+STATUSES = frozenset({
+    "queued", "awaiting_approval", "running",
+    "succeeded", "failed", "cancelled",
+})
+
+--- CONSTANT ALLOWED_TRANSITIONS lines 22-29 ---
+ALLOWED_TRANSITIONS = {
+    "queued": frozenset({"awaiting_approval", "running", "cancelled"}),
+    "awaiting_approval": frozenset({"queued", "cancelled"}),
+    "running": frozenset({"succeeded", "failed", "cancelled"}),
+    "succeeded": frozenset(),
+    "failed": frozenset(),
+    "cancelled": frozenset(),
+}
+
+--- ClassDef AgentTaskStore lines 44-284 ---
+class AgentTaskStore:
+    """SQLite-backed task metadata store with atomic conditional transitions."""
+
+    def __init__(self, database_path: str | Path):
+        self.database_path = str(database_path)
+        self._init_lock = threading.Lock()
+        self._initialize()
+
+    @contextmanager
+    def _connect(self):
+        con = sqlite3.connect(
+            self.database_path,
+            timeout=10,
+            isolation_level=None,
+        )
+        try:
+            con.row_factory = sqlite3.Row
+            con.execute("PRAGMA busy_timeout=10000")
+            con.execute("PRAGMA foreign_keys=ON")
+            yield con
+        finally:
+            con.close()
+
+    def _initialize(self) -> None:
+        with self._init_lock:
+            Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
+            with self._connect() as con:
+                con.execute("PRAGMA journal_mode=WAL")
+                con.execute("""
+                    CREATE TABLE IF NOT EXISTS agent_tasks (
+                        task_id TEXT PRIMARY KEY,
+                        agent_id TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        payload_json TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        approval_id TEXT,
+                        result_json TEXT,
+                        error TEXT,
+                        created_at REAL NOT NULL,
+                        updated_at REAL NOT NULL,
+                        claimed_at REAL,
+                        version INTEGER NOT NULL DEFAULT 0,
+                        CHECK(status IN (
+                            'queued', 'awaiting_approval', 'running',
+                            'succeeded', 'failed', 'cancelled'
+                        ))
+                    )
+                """)
+                con.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_agent_tasks_status_created
+                    ON agent_tasks(status, created_at)
+                """)
+                con.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_agent_tasks_agent_created
+                    ON agent_tasks(agent_id, created_at)
+                """)
+
+    @staticmethod
+    def _json(value: Any) -> str:
+        try:
+            return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        except (TypeError, ValueError) as exc:
+            raise TaskStoreError("Task data must be JSON serializable.") from exc
+
+    @staticmethod
+    def _decode(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        item["payload"] = json.loads(item.pop("payload_json"))
+        result = item.pop("result_json")
+        item["result"] = json.loads(result) if result is not None else None
+        return item
+
+    def create_task(
+        self,
+        agent_id: str,
+        category: str,
+        payload: dict[str, Any],
+        *,
+        awaiting_approval: bool = False,
+        approval_id: str | None = None,
+    ) -> dict[str, Any]:
+        if not isinstance(agent_id, str) or not agent_id.strip():
+            raise TaskStoreError("agent_id is required.")
+        if not isinstance(category, str) or not category.strip():
+            raise TaskStoreError("category is required.")
+        if not isinstance(payload, dict):
+            raise TaskStoreError("payload must be an object.")
+        if awaiting_approval and not approval_id:
+            raise TaskStoreError("An approval reference is required.")
+        if not awaiting_approval and approval_id is not None:
+            raise TaskStoreError("Approval reference is only valid while awaiting approval.")
+
+        now = time.time()
+        task_id = uuid.uuid4().hex
+        status = "awaiting_approval" if awaiting_approval else "queued"
+
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            con.execute("""
+                INSERT INTO agent_tasks (
+                    task_id, agent_id, category, payload_json, status,
+                    approval_id, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                task_id, agent_id.strip(), category.strip(),
+                self._json(payload), status, approval_id, now, now,
+            ))
+            row = con.execute(
+                "SELECT * FROM agent_tasks WHERE task_id = ?", (task_id,)
+            ).fetchone()
+            con.commit()
+        return self._decode(row)
+
+    def get_task(self, task_id: str) -> dict[str, Any]:
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT * FROM agent_tasks WHERE task_id = ?", (task_id,)
+            ).fetchone()
+        if row is None:
+            raise TaskNotFound("Task not found.")
+        return self._decode(row)
+
+    def list_tasks(
+        self,
+        *,
+        agent_id: str | None = None,
+        status: str | None = None,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        if not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise TaskStoreError("limit must be between 1 and 500.")
+        if status is not None and status not in STATUSES:
+            raise TaskStoreError("Unknown task status.")
+
+        clauses, values = [], []
+        if agent_id is not None:
+            clauses.append("agent_id = ?")
+            values.append(agent_id)
+        if status is not None:
+            clauses.append("status = ?")
+            values.append(status)
+        where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+
+        with self._connect() as con:
+            rows = con.execute(
+                f"SELECT * FROM agent_tasks{where} ORDER BY created_at DESC LIMIT ?",
+                (*values, limit),
+            ).fetchall()
+        return [self._decode(row) for row in rows]
+
+    def transition(
+        self,
+        task_id: str,
+        expected_status: str,
+        new_status: str,
+        *,
+        approval_id: str | None = None,
+        result: Any = None,
+        error: str | None = None,
+    ) -> dict[str, Any]:
+        if expected_status not in STATUSES or new_status not in STATUSES:
+            raise InvalidTaskTransition("Unknown task status.")
+        if new_status not in ALLOWED_TRANSITIONS[expected_status]:
+            raise InvalidTaskTransition(
+                f"Transition {expected_status} -> {new_status} is not allowed."
+            )
+        if new_status == "running" and expected_status == "awaiting_approval":
+            raise InvalidTaskTransition(
+                "Approval completion must be validated by the permission layer first."
+            )
+        if new_status == "queued" and expected_status == "awaiting_approval":
+            if not approval_id:
+                raise InvalidTaskTransition("Validated approval reference is required.")
+        if new_status == "succeeded" and result is None:
+            result_json = None
+        else:
+            result_json = self._json(result) if result is not None else None
+
+        now = time.time()
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            cursor = con.execute("""
+                UPDATE agent_tasks
+                SET status = ?,
+                    approval_id = CASE WHEN ? IS NULL THEN approval_id ELSE ? END,
+                    result_json = ?,
+                    error = ?,
+                    claimed_at = CASE WHEN ? = 'running' THEN ? ELSE claimed_at END,
+                    updated_at = ?,
+                    version = version + 1
+                WHERE task_id = ? AND status = ?
+            """, (
+                new_status, approval_id, approval_id, result_json,
+                error[:2000] if isinstance(error, str) else None,
+                new_status, now, now, task_id, expected_status,
+            ))
+            if cursor.rowcount != 1:
+                con.rollback()
+                exists = con.execute(
+                    "SELECT 1 FROM agent_tasks WHERE task_id = ?", (task_id,)
+                ).fetchone()
+                if exists is None:
+                    raise TaskNotFound("Task not found.")
+                raise InvalidTaskTransition(
+                    "Task status changed or expected status did not match."
+                )
+            row = con.execute(
+                "SELECT * FROM agent_tasks WHERE task_id = ?", (task_id,)
+            ).fetchone()
+            con.commit()
+        return self._decode(row)
+
+    def claim_next(self) -> dict[str, Any] | None:
+        """Atomically claim one queued task; does not execute it."""
+        now = time.time()
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            row = con.execute("""
+                SELECT task_id FROM agent_tasks
+                WHERE status = 'queued'
+                ORDER BY created_at ASC
+                LIMIT 1
+            """).fetchone()
+            if row is None:
+                con.commit()
+                return None
+            cursor = con.execute("""
+                UPDATE agent_tasks
+                SET status = 'running', claimed_at = ?,
+                    updated_at = ?, version = version + 1
+                WHERE task_id = ? AND status = 'queued'
+            """, (now, now, row["task_id"]))
+            if cursor.rowcount != 1:
+                con.rollback()
+                return None
+            claimed = con.execute(
+                "SELECT * FROM agent_tasks WHERE task_id = ?",
+                (row["task_id"],),
+            ).fetchone()
+            con.commit()
+        return self._decode(claimed)
+
+--- METHOD __init__ lines 47-50 ---
+    def __init__(self, database_path: str | Path):
+        self.database_path = str(database_path)
+        self._init_lock = threading.Lock()
+        self._initialize()
+
+--- METHOD _connect lines 53-65 ---
+    def _connect(self):
+        con = sqlite3.connect(
+            self.database_path,
+            timeout=10,
+            isolation_level=None,
+        )
+        try:
+            con.row_factory = sqlite3.Row
+            con.execute("PRAGMA busy_timeout=10000")
+            con.execute("PRAGMA foreign_keys=ON")
+            yield con
+        finally:
+            con.close()
+
+--- METHOD _initialize lines 67-99 ---
+    def _initialize(self) -> None:
+        with self._init_lock:
+            Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
+            with self._connect() as con:
+                con.execute("PRAGMA journal_mode=WAL")
+                con.execute("""
+                    CREATE TABLE IF NOT EXISTS agent_tasks (
+                        task_id TEXT PRIMARY KEY,
+                        agent_id TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        payload_json TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        approval_id TEXT,
+                        result_json TEXT,
+                        error TEXT,
+                        created_at REAL NOT NULL,
+                        updated_at REAL NOT NULL,
+                        claimed_at REAL,
+                        version INTEGER NOT NULL DEFAULT 0,
+                        CHECK(status IN (
+                            'queued', 'awaiting_approval', 'running',
+                            'succeeded', 'failed', 'cancelled'
+                        ))
+                    )
+                """)
+                con.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_agent_tasks_status_created
+                    ON agent_tasks(status, created_at)
+                """)
+                con.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_agent_tasks_agent_created
+                    ON agent_tasks(agent_id, created_at)
+                """)
+
+--- METHOD _json lines 102-106 ---
+    def _json(value: Any) -> str:
+        try:
+            return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        except (TypeError, ValueError) as exc:
+            raise TaskStoreError("Task data must be JSON serializable.") from exc
+
+--- METHOD _decode lines 109-114 ---
+    def _decode(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        item["payload"] = json.loads(item.pop("payload_json"))
+        result = item.pop("result_json")
+        item["result"] = json.loads(result) if result is not None else None
+        return item
+
+--- METHOD create_task lines 116-155 ---
+    def create_task(
+        self,
+        agent_id: str,
+        category: str,
+        payload: dict[str, Any],
+        *,
+        awaiting_approval: bool = False,
+        approval_id: str | None = None,
+    ) -> dict[str, Any]:
+        if not isinstance(agent_id, str) or not agent_id.strip():
+            raise TaskStoreError("agent_id is required.")
+        if not isinstance(category, str) or not category.strip():
+            raise TaskStoreError("category is required.")
+        if not isinstance(payload, dict):
+            raise TaskStoreError("payload must be an object.")
+        if awaiting_approval and not approval_id:
+            raise TaskStoreError("An approval reference is required.")
+        if not awaiting_approval and approval_id is not None:
+            raise TaskStoreError("Approval reference is only valid while awaiting approval.")
+
+        now = time.time()
+        task_id = uuid.uuid4().hex
+        status = "awaiting_approval" if awaiting_approval else "queued"
+
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            con.execute("""
+                INSERT INTO agent_tasks (
+                    task_id, agent_id, category, payload_json, status,
+                    approval_id, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                task_id, agent_id.strip(), category.strip(),
+                self._json(payload), status, approval_id, now, now,
+            ))
+            row = con.execute(
+                "SELECT * FROM agent_tasks WHERE task_id = ?", (task_id,)
+            ).fetchone()
+            con.commit()
+        return self._decode(row)
+
+--- METHOD get_task lines 157-164 ---
+    def get_task(self, task_id: str) -> dict[str, Any]:
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT * FROM agent_tasks WHERE task_id = ?", (task_id,)
+            ).fetchone()
+        if row is None:
+            raise TaskNotFound("Task not found.")
+        return self._decode(row)
+
+--- METHOD list_tasks lines 166-192 ---
+    def list_tasks(
+        self,
+        *,
+        agent_id: str | None = None,
+        status: str | None = None,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        if not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise TaskStoreError("limit must be between 1 and 500.")
+        if status is not None and status not in STATUSES:
+            raise TaskStoreError("Unknown task status.")
+
+        clauses, values = [], []
+        if agent_id is not None:
+            clauses.append("agent_id = ?")
+            values.append(agent_id)
+        if status is not None:
+            clauses.append("status = ?")
+            values.append(status)
+        where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+
+        with self._connect() as con:
+            rows = con.execute(
+                f"SELECT * FROM agent_tasks{where} ORDER BY created_at DESC LIMIT ?",
+                (*values, limit),
+            ).fetchall()
+        return [self._decode(row) for row in rows]
+
+--- METHOD transition lines 194-254 ---
+    def transition(
+        self,
+        task_id: str,
+        expected_status: str,
+        new_status: str,
+        *,
+        approval_id: str | None = None,
+        result: Any = None,
+        error: str | None = None,
+    ) -> dict[str, Any]:
+        if expected_status not in STATUSES or new_status not in STATUSES:
+            raise InvalidTaskTransition("Unknown task status.")
+        if new_status not in ALLOWED_TRANSITIONS[expected_status]:
+            raise InvalidTaskTransition(
+                f"Transition {expected_status} -> {new_status} is not allowed."
+            )
+        if new_status == "running" and expected_status == "awaiting_approval":
+            raise InvalidTaskTransition(
+                "Approval completion must be validated by the permission layer first."
+            )
+        if new_status == "queued" and expected_status == "awaiting_approval":
+            if not approval_id:
+                raise InvalidTaskTransition("Validated approval reference is required.")
+        if new_status == "succeeded" and result is None:
+            result_json = None
+        else:
+            result_json = self._json(result) if result is not None else None
+
+        now = time.time()
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            cursor = con.execute("""
+                UPDATE agent_tasks
+                SET status = ?,
+                    approval_id = CASE WHEN ? IS NULL THEN approval_id ELSE ? END,
+                    result_json = ?,
+                    error = ?,
+                    claimed_at = CASE WHEN ? = 'running' THEN ? ELSE claimed_at END,
+                    updated_at = ?,
+                    version = version + 1
+                WHERE task_id = ? AND status = ?
+            """, (
+                new_status, approval_id, approval_id, result_json,
+                error[:2000] if isinstance(error, str) else None,
+                new_status, now, now, task_id, expected_status,
+            ))
+            if cursor.rowcount != 1:
+                con.rollback()
+                exists = con.execute(
+                    "SELECT 1 FROM agent_tasks WHERE task_id = ?", (task_id,)
+                ).fetchone()
+                if exists is None:
+                    raise TaskNotFound("Task not found.")
+                raise InvalidTaskTransition(
+                    "Task status changed or expected status did not match."
+                )
+            row = con.execute(
+                "SELECT * FROM agent_tasks WHERE task_id = ?", (task_id,)
+            ).fetchone()
+            con.commit()
+        return self._decode(row)
+
+--- METHOD claim_next lines 256-284 ---
+    def claim_next(self) -> dict[str, Any] | None:
+        """Atomically claim one queued task; does not execute it."""
+        now = time.time()
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            row = con.execute("""
+                SELECT task_id FROM agent_tasks
+                WHERE status = 'queued'
+                ORDER BY created_at ASC
+                LIMIT 1
+            """).fetchone()
+            if row is None:
+                con.commit()
+                return None
+            cursor = con.execute("""
+                UPDATE agent_tasks
+                SET status = 'running', claimed_at = ?,
+                    updated_at = ?, version = version + 1
+                WHERE task_id = ? AND status = 'queued'
+            """, (now, now, row["task_id"]))
+            if cursor.rowcount != 1:
+                con.rollback()
+                return None
+            claimed = con.execute(
+                "SELECT * FROM agent_tasks WHERE task_id = ?",
+                (row["task_id"],),
+            ).fetchone()
+            con.commit()
+        return self._decode(claimed)
+
+==================== app/main.py ====================
+SHA256=05adb43777d61c724a38ed6b3f4288c6f82e91a0fe1fb5d085f4d9b5716e20ad
+
+--- CONSTANT DB_PATH lines 46-46 ---
+DB_PATH = ROOT / "jarvis.sqlite3"
+
+--- FunctionDef db lines 81-87 ---
+def db():
+
+    con = sqlite3.connect(DB_PATH)
+
+    con.row_factory = sqlite3.Row
+
+    return con
+
+--- FunctionDef startup lines 197-206 ---
+def startup():
+
+    init_db()
+
+    init_auth(DB_PATH, AUTH_KEY_PATH)
+    init_permission_db(DB_PATH)
+
+    init_index_db(DB_PATH)
+
+    event("info", "Jarvis server started on loopback.")
+
+--- FunctionDef request_project_search_execution_approval lines 921-1009 ---
+def request_project_search_execution_approval(task_id: str):
+
+    import hashlib
+
+    from app.task_governance import validate_plan_detail, GovernanceError
+
+    with db() as con:
+
+        row = con.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+
+        if not row:
+
+            raise HTTPException(404, "Task not found.")
+
+        if row["status"] != "approved_not_executed":
+
+            raise HTTPException(409, "Task must first receive manual-work approval.")
+
+        try:
+
+            plan = validate_plan_detail(row["detail"])
+
+        except GovernanceError as exc:
+
+            raise HTTPException(422, str(exc))
+
+        if plan.get("category") != "project_search":
+
+            raise HTTPException(403, "Only read-only project_search tasks are supported.")
+
+        for old in con.execute(
+
+            "SELECT status,payload FROM approvals WHERE action=?",
+
+            ("project_search_execution_authorization",)
+
+        ).fetchall():
+
+            try:
+
+                p = json.loads(old["payload"])
+
+            except Exception:
+
+                continue
+
+            if p.get("task_id") == task_id and old["status"] in (
+
+                "pending", "approved_for_read_only_execution", "consumed"
+
+            ):
+
+                raise HTTPException(409, "Execution authorization already exists.")
+
+        aid = str(uuid.uuid4())
+
+        payload = {
+
+            "task_id": task_id,
+
+            "plan_sha256": hashlib.sha256(row["detail"].encode()).hexdigest(),
+
+            "category": "project_search",
+
+            "scope": "read_only_local_project_index",
+
+        }
+
+        con.execute(
+
+            "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+
+            (aid, now(), "pending", "project_search_execution_authorization",
+
+             json.dumps(payload), "Explicit read-only execution approval required.")
+
+        )
+
+        con.execute(
+
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+
+            (now(), "warning", f"Read-only execution approval requested: {task_id}")
+
+        )
+
+    return {"task_id": task_id, "approval_id": aid,
+
+            "approval_status": "pending", "execution_performed": False}
+
+--- FunctionDef validate_task_for_governance lines 1135-1255 ---
+def validate_task_for_governance(task_id: str):
+
+    import hashlib
+
+    from app.task_governance import validate_plan_detail, GovernanceError
+
+
+
+    with db() as con:
+
+        row = con.execute(
+
+            "SELECT * FROM tasks WHERE id=?", (task_id,)
+
+        ).fetchone()
+
+
+
+        if not row:
+
+            raise HTTPException(404, "Task not found.")
+
+
+
+        if row["status"] != "queued":
+
+            raise HTTPException(409, "Task is not queued or was already reviewed.")
+
+
+
+        try:
+
+            plan = validate_plan_detail(row["detail"])
+
+        except GovernanceError as exc:
+
+            raise HTTPException(422, str(exc))
+
+
+
+        plan_hash = hashlib.sha256(row["detail"].encode("utf-8")).hexdigest()
+
+        approval_id = str(uuid.uuid4())
+
+        payload = {
+
+            "task_id": task_id,
+
+            "plan_sha256": plan_hash,
+
+            "category": plan["category"],
+
+            "authorization_only": True,
+
+        }
+
+
+
+        updated = con.execute(
+
+            "UPDATE tasks SET status=?, result=? WHERE id=? AND status='queued'",
+
+            ("awaiting_approval", "Validated; awaiting user approval. Not executed.", task_id),
+
+        )
+
+
+
+        if updated.rowcount != 1:
+
+            raise HTTPException(409, "Task state changed; retry with current task.")
+
+
+
+        con.execute(
+
+            "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+
+            (
+
+                approval_id,
+
+                now(),
+
+                "pending",
+
+                "task_execution_authorization",
+
+                json.dumps(payload),
+
+                "Approval authorizes manual work only; no automatic execution.",
+
+            ),
+
+        )
+
+
+
+        con.execute(
+
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+
+            (now(), "warning", f"Task governance approval requested: {task_id}"),
+
+        )
+
+
+
+    return {
+
+        "task_id": task_id,
+
+        "task_status": "awaiting_approval",
+
+        "approval_id": approval_id,
+
+        "approval_status": "pending",
+
+        "execution_performed": False,
+
+    }
+
+--- FunctionDef decide_task_governance_approval lines 1263-1427 ---
+def decide_task_governance_approval(approval_id: str, body: ApprovalIn):
+
+    from app.task_governance import task_status_after_decision, GovernanceError
+
+
+
+    try:
+
+        next_status = task_status_after_decision(body.decision)
+
+    except GovernanceError as exc:
+
+        raise HTTPException(400, str(exc))
+
+
+
+    with db() as con:
+
+        row = con.execute(
+
+            "SELECT * FROM approvals WHERE id=?", (approval_id,)
+
+        ).fetchone()
+
+
+
+        if not row:
+
+            raise HTTPException(404, "Approval not found.")
+
+
+
+        if row["action"] != "task_execution_authorization":
+
+            raise HTTPException(400, "Not a task governance approval.")
+
+
+
+        if row["status"] != "pending":
+
+            raise HTTPException(409, "Approval has already been reviewed.")
+
+
+
+        try:
+
+            payload = json.loads(row["payload"])
+
+        except (ValueError, TypeError):
+
+            raise HTTPException(422, "Approval payload is invalid.")
+
+
+
+        task_id = payload.get("task_id")
+
+        task_row = con.execute(
+
+            "SELECT * FROM tasks WHERE id=?", (task_id,)
+
+        ).fetchone()
+
+
+
+        if not task_row or task_row["status"] != "awaiting_approval":
+
+            raise HTTPException(409, "Task is no longer awaiting approval.")
+
+
+
+        import hashlib
+
+        current_hash = hashlib.sha256(
+
+            task_row["detail"].encode("utf-8")
+
+        ).hexdigest()
+
+
+
+        if current_hash != payload.get("plan_sha256"):
+
+            raise HTTPException(409, "Task plan changed after approval was requested.")
+
+
+
+        approval_status = (
+
+            "approved_for_manual_work"
+
+            if body.decision == "approve_for_manual_work"
+
+            else "rejected"
+
+        )
+
+
+
+        updated_approval = con.execute(
+
+            "UPDATE approvals SET status=?, note=? WHERE id=? AND status='pending'",
+
+            (
+
+                approval_status,
+
+                "Reviewed by user. No automatic task execution performed.",
+
+                approval_id,
+
+            ),
+
+        )
+
+
+
+        updated_task = con.execute(
+
+            "UPDATE tasks SET status=?, result=? WHERE id=? AND status='awaiting_approval'",
+
+            (
+
+                next_status,
+
+                "Manual work authorized; no actions executed."
+
+                if next_status == "approved_not_executed"
+
+                else "Task approval rejected; no actions executed.",
+
+                task_id,
+
+            ),
+
+        )
+
+
+
+        if updated_approval.rowcount != 1 or updated_task.rowcount != 1:
+
+            raise HTTPException(409, "Concurrent approval change detected.")
+
+
+
+        con.execute(
+
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+
+            (now(), "info", f"Task approval reviewed: {task_id} ({next_status})"),
+
+        )
+
+
+
+    return {
+
+        "task_id": task_id,
+
+        "task_status": next_status,
+
+        "approval_status": approval_status,
+
+        "execution_performed": False,
+
+    }
+
+--- FunctionDef request_project_analysis_execution_approval lines 1432-1480 ---
+def request_project_analysis_execution_approval(task_id: str):
+    import hashlib
+    from app.task_governance import validate_plan_detail, GovernanceError
+
+    with db() as con:
+        row = con.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Task not found.")
+        if row["status"] != "approved_not_executed":
+            raise HTTPException(409, "Task must first receive manual-work approval.")
+        try:
+            plan = validate_plan_detail(row["detail"])
+        except GovernanceError as exc:
+            raise HTTPException(422, str(exc))
+        if plan.get("category") != "project_analysis":
+            raise HTTPException(403, "Only project_analysis tasks are supported.")
+
+        old_rows = con.execute(
+            "SELECT status,payload FROM approvals WHERE action=?",
+            ("project_analysis_execution_authorization",)
+        ).fetchall()
+        for old in old_rows:
+            try:
+                old_payload = json.loads(old["payload"])
+            except Exception:
+                continue
+            if old_payload.get("task_id") == task_id and old["status"] in (
+                "pending", "approved_for_read_only_execution", "consumed"
+            ):
+                raise HTTPException(409, "Analysis authorization already exists.")
+
+        aid = str(uuid.uuid4())
+        payload = {
+            "task_id": task_id,
+            "plan_sha256": hashlib.sha256(row["detail"].encode()).hexdigest(),
+            "category": "project_analysis",
+            "scope": "read_only_project_intelligence"
+        }
+        con.execute(
+            "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+            (aid, now(), "pending", "project_analysis_execution_authorization",
+             json.dumps(payload), "Explicit read-only project analysis approval required.")
+        )
+        con.execute(
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+            (now(), "warning", f"Project analysis approval requested: {task_id}")
+        )
+    return {"task_id": task_id, "approval_id": aid,
+            "approval_status": "pending", "execution_performed": False}
+
+--- FunctionDef request_testing_execution_approval lines 1552-1593 ---
+def request_testing_execution_approval(task_id: str):
+    import hashlib
+    from app.task_governance import validate_plan_detail, GovernanceError
+    with db() as con:
+        row = con.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Task not found.")
+        if row["status"] != "approved_not_executed":
+            raise HTTPException(409, "Manual-work approval required.")
+        try:
+            plan = validate_plan_detail(row["detail"])
+        except GovernanceError as exc:
+            raise HTTPException(422, str(exc))
+        if plan.get("category") != "testing":
+            raise HTTPException(403, "Only testing tasks are supported.")
+        old_rows = con.execute(
+            "SELECT status,payload FROM approvals WHERE action=?",
+            ("testing_execution_authorization",)
+        ).fetchall()
+        for old in old_rows:
+            try:
+                p = json.loads(old["payload"])
+            except Exception:
+                continue
+            if p.get("task_id") == task_id and old["status"] in (
+                "pending", "approved_for_test_execution", "consumed"
+            ):
+                raise HTTPException(409, "Testing authorization already exists.")
+        aid = str(uuid.uuid4())
+        payload = {
+            "task_id": task_id,
+            "plan_sha256": hashlib.sha256(row["detail"].encode()).hexdigest(),
+            "category": "testing",
+            "scope": "approved_unittest_allowlist"
+        }
+        con.execute("INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+            (aid, now(), "pending", "testing_execution_authorization",
+             json.dumps(payload), "Explicit test execution approval required."))
+        con.execute("INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+            (now(), "warning", f"Testing approval requested: {task_id}"))
+    return {"task_id": task_id, "approval_id": aid,
+            "approval_status": "pending", "execution_performed": False}
+
+--- FunctionDef request_file_change_execution_approval lines 1650-1753 ---
+def request_file_change_execution_approval(task_id: str, body: dict):
+    import hashlib
+    from app.task_governance import validate_plan_detail, GovernanceError
+
+    protected_id = body.get("protected_change_approval_id")
+
+    if not isinstance(protected_id, str) or not protected_id:
+        raise HTTPException(400, "protected_change_approval_id is required.")
+
+    with db() as con:
+        taskrow = con.execute(
+            "SELECT * FROM tasks WHERE id=?", (task_id,)
+        ).fetchone()
+
+        if not taskrow:
+            raise HTTPException(404, "Task not found.")
+
+        if taskrow["status"] != "approved_not_executed":
+            raise HTTPException(409, "Manual task approval is required.")
+
+        try:
+            plan = validate_plan_detail(taskrow["detail"])
+        except GovernanceError as exc:
+            raise HTTPException(422, str(exc))
+
+        if plan.get("category") != "file_change":
+            raise HTTPException(403, "Task is not a file_change plan.")
+
+        protected = con.execute(
+            "SELECT * FROM approvals WHERE id=?", (protected_id,)
+        ).fetchone()
+
+        if not protected or protected["action"] != "protected_file_change":
+            raise HTTPException(404, "Protected change approval not found.")
+
+        if protected["status"] != "pending":
+            raise HTTPException(409, "Protected change is not pending.")
+
+        try:
+            staged = json.loads(protected["payload"])
+        except Exception:
+            raise HTTPException(422, "Protected change payload is invalid.")
+
+        if not isinstance(staged, dict) or not all(
+            isinstance(staged.get(k), str)
+            for k in ("path", "content", "original_sha256")
+        ):
+            raise HTTPException(422, "Protected change payload fields are invalid.")
+
+        existing = con.execute(
+            "SELECT status,payload FROM approvals WHERE action=?",
+            ("file_change_execution_authorization",),
+        ).fetchall()
+
+        for old in existing:
+            try:
+                old_payload = json.loads(old["payload"])
+            except Exception:
+                continue
+
+            if (
+                old_payload.get("task_id") == task_id
+                and old["status"] in (
+                    "pending",
+                    "approved_for_file_change_execution",
+                    "consumed",
+                )
+            ):
+                raise HTTPException(409, "File-change execution approval already exists.")
+
+        aid = str(uuid.uuid4())
+
+        payload = {
+            "task_id": task_id,
+            "plan_sha256": hashlib.sha256(
+                taskrow["detail"].encode("utf-8")
+            ).hexdigest(),
+            "protected_change_approval_id": protected_id,
+            "staged_payload_sha256": hashlib.sha256(
+                protected["payload"].encode("utf-8")
+            ).hexdigest(),
+        }
+
+        con.execute(
+            "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+            (
+                aid, now(), "pending",
+                "file_change_execution_authorization",
+                json.dumps(payload),
+                "Explicit protected file-change execution approval required.",
+            ),
+        )
+
+        con.execute(
+            "INSERT INTO events(created_at,level,message) VALUES(?,?,?)",
+            (now(), "warning", f"File-change execution approval requested: {task_id}"),
+        )
+
+    return {
+        "task_id": task_id,
+        "approval_id": aid,
+        "approval_status": "pending",
+        "execution_performed": False,
+    }
+
+
+REPORT=C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\policy_design_inspection_20261226_100139\policy_contracts.txt
+OUTPUT_TRUNCATED=NO
+PRODUCTION_FILES_MODIFIED=NO

@@ -1,0 +1,148 @@
+test_approval_consumption_is_transactional (__main__.Stage17CAudit.test_approval_consumption_is_transactional) ... ERROR
+test_executor_registry_has_no_uncontrolled_fallback (__main__.Stage17CAudit.test_executor_registry_has_no_uncontrolled_fallback) ... ERROR
+test_expiring_and_single_use_approvals (__main__.Stage17CAudit.test_expiring_and_single_use_approvals) ... ERROR
+test_permission_decisions_are_audited (__main__.Stage17CAudit.test_permission_decisions_are_audited) ... ERROR
+test_protected_writer_checks_original_hash (__main__.Stage17CAudit.test_protected_writer_checks_original_hash) ... ERROR
+test_protected_writer_serializes_path_writes (__main__.Stage17CAudit.test_protected_writer_serializes_path_writes) ... ERROR
+test_security_sources_parse (__main__.Stage17CAudit.test_security_sources_parse) ... ok
+test_source_hashes_are_stable_during_audit (__main__.Stage17CAudit.test_source_hashes_are_stable_during_audit) ... FAIL
+test_testing_executor_is_fixed_allowlist (__main__.Stage17CAudit.test_testing_executor_is_fixed_allowlist) ... ERROR
+
+======================================================================
+ERROR: test_approval_consumption_is_transactional (__main__.Stage17CAudit.test_approval_consumption_is_transactional)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 20, in test_approval_consumption_is_transactional
+    src = self.read("app/permission_engine.py")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 12, in read
+    return (ROOT / name).read_text(encoding="utf-8-sig")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\CreatorStudioAI\\agent\\reports\\app\\permission_engine.py'
+
+======================================================================
+ERROR: test_executor_registry_has_no_uncontrolled_fallback (__main__.Stage17CAudit.test_executor_registry_has_no_uncontrolled_fallback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 48, in test_executor_registry_has_no_uncontrolled_fallback
+    src = self.read("app/executor_registry.py").lower()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 12, in read
+    return (ROOT / name).read_text(encoding="utf-8-sig")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\CreatorStudioAI\\agent\\reports\\app\\executor_registry.py'
+
+======================================================================
+ERROR: test_expiring_and_single_use_approvals (__main__.Stage17CAudit.test_expiring_and_single_use_approvals)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 32, in test_expiring_and_single_use_approvals
+    src = self.read("app/permission_engine.py").lower()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 12, in read
+    return (ROOT / name).read_text(encoding="utf-8-sig")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\CreatorStudioAI\\agent\\reports\\app\\permission_engine.py'
+
+======================================================================
+ERROR: test_permission_decisions_are_audited (__main__.Stage17CAudit.test_permission_decisions_are_audited)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 26, in test_permission_decisions_are_audited
+    src = self.read("app/permission_engine.py").lower()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 12, in read
+    return (ROOT / name).read_text(encoding="utf-8-sig")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\CreatorStudioAI\\agent\\reports\\app\\permission_engine.py'
+
+======================================================================
+ERROR: test_protected_writer_checks_original_hash (__main__.Stage17CAudit.test_protected_writer_checks_original_hash)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 37, in test_protected_writer_checks_original_hash
+    src = self.read("app/protected_file_writer.py").lower()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 12, in read
+    return (ROOT / name).read_text(encoding="utf-8-sig")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\CreatorStudioAI\\agent\\reports\\app\\protected_file_writer.py'
+
+======================================================================
+ERROR: test_protected_writer_serializes_path_writes (__main__.Stage17CAudit.test_protected_writer_serializes_path_writes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 43, in test_protected_writer_serializes_path_writes
+    src = self.read("app/protected_file_writer.py")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 12, in read
+    return (ROOT / name).read_text(encoding="utf-8-sig")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\CreatorStudioAI\\agent\\reports\\app\\protected_file_writer.py'
+
+======================================================================
+ERROR: test_testing_executor_is_fixed_allowlist (__main__.Stage17CAudit.test_testing_executor_is_fixed_allowlist)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 57, in test_testing_executor_is_fixed_allowlist
+    src = self.read("app/testing_executor.py").lower()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 12, in read
+    return (ROOT / name).read_text(encoding="utf-8-sig")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\CreatorStudioAI\\agent\\reports\\app\\testing_executor.py'
+
+======================================================================
+FAIL: test_source_hashes_are_stable_during_audit (__main__.Stage17CAudit.test_source_hashes_are_stable_during_audit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\CreatorStudioAI\agent\reports\stage17c_20261225_194724\test_stage17c.py", line 69, in test_source_hashes_are_stable_during_audit
+    self.assertTrue(p.exists(), name)
+AssertionError: False is not true : app/permission_engine.py
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.024s
+
+FAILED (failures=1, errors=7)

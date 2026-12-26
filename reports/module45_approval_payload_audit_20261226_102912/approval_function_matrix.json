@@ -1,0 +1,98 @@
+{
+  "decide_file_change_execution_approval": {
+    "lines": [
+      1757,
+      1877
+    ],
+    "mentions_task_id": true,
+    "mentions_plan_hash": true,
+    "mentions_category": true,
+    "mentions_protected_approval": true,
+    "mentions_staged_hash": true,
+    "mentions_status": true
+  },
+  "decide_project_analysis_execution_approval": {
+    "lines": [
+      1484,
+      1540
+    ],
+    "mentions_task_id": true,
+    "mentions_plan_hash": true,
+    "mentions_category": true,
+    "mentions_protected_approval": false,
+    "mentions_staged_hash": false,
+    "mentions_status": true
+  },
+  "decide_project_search_execution_approval": {
+    "lines": [
+      1017,
+      1107
+    ],
+    "mentions_task_id": true,
+    "mentions_plan_hash": true,
+    "mentions_category": true,
+    "mentions_protected_approval": false,
+    "mentions_staged_hash": false,
+    "mentions_status": true
+  },
+  "decide_testing_execution_approval": {
+    "lines": [
+      1597,
+      1638
+    ],
+    "mentions_task_id": true,
+    "mentions_plan_hash": true,
+    "mentions_category": true,
+    "mentions_protected_approval": false,
+    "mentions_staged_hash": false,
+    "mentions_status": true
+  },
+  "request_file_change_execution_approval": {
+    "lines": [
+      1650,
+      1753
+    ],
+    "mentions_task_id": true,
+    "mentions_plan_hash": true,
+    "mentions_category": true,
+    "mentions_protected_approval": true,
+    "mentions_staged_hash": true,
+    "mentions_status": true
+  },
+  "request_project_analysis_execution_approval": {
+    "lines": [
+      1432,
+      1480
+    ],
+    "mentions_task_id": true,
+    "mentions_plan_hash": true,
+    "mentions_category": true,
+    "mentions_protected_approval": false,
+    "mentions_staged_hash": false,
+    "mentions_status": true
+  },
+  "request_project_search_execution_approval": {
+    "lines": [
+      921,
+      1009
+    ],
+    "mentions_task_id": true,
+    "mentions_plan_hash": true,
+    "mentions_category": true,
+    "mentions_protected_approval": false,
+    "mentions_staged_hash": false,
+    "mentions_status": true
+  },
+  "request_testing_execution_approval": {
+    "lines": [
+      1552,
+      1593
+    ],
+    "mentions_task_id": true,
+    "mentions_plan_hash": true,
+    "mentions_category": true,
+    "mentions_protected_approval": false,
+    "mentions_staged_hash": false,
+    "mentions_status": true
+  }
+}

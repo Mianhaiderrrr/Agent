@@ -1,0 +1,19 @@
+test_agent_integration_contract (unittest.loader._FailedTest.test_agent_integration_contract) ... ERROR
+
+======================================================================
+ERROR: test_agent_integration_contract (unittest.loader._FailedTest.test_agent_integration_contract)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_agent_integration_contract
+Traceback (most recent call last):
+  File "C:\Users\Ariaba Imtiaz\AppData\Local\Programs\Python\Python312\Lib\unittest\loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\CreatorStudioAI\agent\tests\test_agent_integration_contract.py", line 4, in <module>
+    from app.agent_task_store import AgentTaskStore
+ModuleNotFoundError: No module named 'app'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.008s
+
+FAILED (errors=1)

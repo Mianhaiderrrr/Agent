@@ -1,0 +1,133 @@
+===== app/agent_approval_bridge.py =====
+
+SHA256=d230bb3115b6d1154a8a40bfa48e63769cedbfc935ea05e2ff52e3369ac33966
+
+19: class AgentApprovalBridge:
+20:     """
+21:     Read-only validation bridge for legacy CreatorStudio approvals.
+22: 
+23:     This module never approves, consumes, or executes a legacy task.
+24:     It verifies existing approval records before the orchestrator
+25:     is allowed to change an agent task's approval state.
+26:     """
+27: 
+28:     REQUIRED_ACTIONS = {
+29:         "project_search": (
+30:             "project_search_execution_authorization",
+31:             "approved_for_read_only_execution",
+32:         ),
+33:         "project_analysis": (
+34:             "project_analysis_execution_authorization",
+35:             "approved_for_read_only_execution",
+36:         ),
+37:         "testing": (
+38:             "testing_execution_authorization",
+39:             "approved_for_test_execution",
+40:         ),
+41:         "file_change": (
+42:             "file_change_execution_authorization",
+43:             "approved_for_file_change_execution",
+44:         ),
+45:     }
+46: 
+47:     def __init__(self, connection_factory):
+48:         if not callable(connection_factory):
+49:             raise AgentApprovalBridgeError("A database connection factory is required.")
+50:         self._connection_factory = connection_factory
+51: 
+52:     @staticmethod
+53:     def _payload(value: Any) -> dict:
+54:         if isinstance(value, dict):
+55:             return value
+56:         if isinstance(value, str):
+57:             try:
+58:                 result = json.loads(value)
+59:             except (TypeError, ValueError):
+60:                 raise AgentApprovalBridgeError("Invalid approval payload.") from None
+61:             if isinstance(result, dict):
+62:                 return result
+63:         raise AgentApprovalBridgeError("Invalid approval payload.")
+64: 
+65:     @staticmethod
+66:     def _row_value(row, key):
+67:         try:
+68:             return row[key]
+69:         except (KeyError, IndexError, TypeError):
+70:             return None
+71: 
+72:     def validate(
+73:         self,
+74:         *,
+75:         agent_id: str,
+76:         approver_id: str,
+77:         approval_id: str,
+78:         category: str,
+79:         legacy_task_id: str,
+80:     ) -> bool:
+81:         try:
+82:             validate_approval_actor(agent_id, approver_id)
+83:             validate_approval_reference(approval_id, approval_id)
+84:         except AgentPolicyError as exc:
+85:             raise AgentApprovalBridgeError(str(exc)) from None
+86: 
+87:         if category not in self.REQUIRED_ACTIONS:
+88:             raise AgentApprovalBridgeError("Unsupported approval category.")
+89: 
+90:         if not isinstance(legacy_task_id, str) or not legacy_task_id.strip():
+91:             raise AgentApprovalBridgeError("Legacy task reference is required.")
+92: 
+93:         expected_action, expected_status = self.REQUIRED_ACTIONS[category]
+94: 
+95:         con = self._connection_factory()
+96:         try:
+97:             con.row_factory = sqlite3.Row
+98:             row = con.execute(
+99:                 "SELECT * FROM approvals WHERE id = ?",
+100:                 (approval_id,),
+101:             ).fetchone()
+102: 
+103:             if row is None:
+104:                 raise AgentApprovalBridgeError("Approval record not found.")
+105: 
+106:             action = self._row_value(row, "action")
+107:             status = self._row_value(row, "status")
+108: 
+109:             if action != expected_action or status != expected_status:
+110:                 raise AgentApprovalBridgeError("Approval action or status mismatch.")
+111: 
+112:             payload = self._payload(self._row_value(row, "payload"))
+113:             if str(payload.get("task_id", "")) != legacy_task_id:
+114:                 raise AgentApprovalBridgeError("Approval task reference mismatch.")
+115: 
+116:             task = con.execute(
+117:                 "SELECT * FROM tasks WHERE id = ?",
+118:                 (legacy_task_id,),
+119:             ).fetchone()
+120: 
+121:             if task is None:
+122:                 raise AgentApprovalBridgeError("Legacy task not found.")
+123: 
+124:             task_status = self._row_value(task, "status")
+125:             if task_status != "ready_for_execution":
+126:                 raise AgentApprovalBridgeError("Legacy task is not approved for execution.")
+127: 
+128:             detail = self._row_value(task, "detail")
+129:             if not isinstance(detail, str):
+130:                 raise AgentApprovalBridgeError("Legacy task plan is unavailable.")
+131: 
+132:             expected_hash = hashlib.sha256(detail.encode("utf-8")).hexdigest()
+133:             stored_hash = payload.get("plan_sha256")
+134: 
+135:             if not isinstance(stored_hash, str) or stored_hash != expected_hash:
+136:                 raise AgentApprovalBridgeError("Approval plan hash mismatch.")
+137: 
+138:             task_category = self._row_value(task, "category")
+139:             if task_category != category:
+140:                 raise AgentApprovalBridgeError("Legacy task category mismatch.")
+141: 
+142:             return True
+143: 
+144:         except sqlite3.Error as exc:
+145:             raise AgentApprovalBridgeError("Approval database validation failed.") from exc
+146:         finally:
+147:             con.close()

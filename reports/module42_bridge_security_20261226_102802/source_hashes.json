@@ -1,0 +1,32 @@
+[
+  {
+    "file": "app/agent_approval_bridge.py",
+    "sha256": "78f4e99bcf316fa9cc9d3ac488dfd07c6ada778f387b8b320f44bcf844284742",
+    "bytes": 5318,
+    "ast": "PASS"
+  },
+  {
+    "file": "app/agent_policy.py",
+    "sha256": "be94e09e14c10ea9705b0ce45cbda622198e55a300a6140d30122105310e11ba",
+    "bytes": 4629,
+    "ast": "PASS"
+  },
+  {
+    "file": "app/agent_orchestrator.py",
+    "sha256": "3f6a1bc6bea6b93e2c8f450bb62a9bf217be7c1be9664b97b3bfcd3ae40cea55",
+    "bytes": 6159,
+    "ast": "PASS"
+  },
+  {
+    "file": "app/agent_task_store.py",
+    "sha256": "0b39f6cd1539cd5b46cd66caf38d0615b163aef188071f1300b47bb901d2dae4",
+    "bytes": 10593,
+    "ast": "PASS"
+  },
+  {
+    "file": "tests/test_agent_approval_bridge.py",
+    "sha256": "e5ba3789c392534da0db0ec0cf39152db9e4be300bd9801d6eae8d800730a84e",
+    "bytes": 5438,
+    "ast": "PASS"
+  }
+]

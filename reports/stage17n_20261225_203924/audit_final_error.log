@@ -1,0 +1,12 @@
+test_approval_validation_and_consumption (__main__.Stage17NAudit.test_approval_validation_and_consumption) ... ok
+test_executor_entrypoints_exist (__main__.Stage17NAudit.test_executor_entrypoints_exist) ... ok
+test_main_routes_dispatch_through_registry (__main__.Stage17NAudit.test_main_routes_dispatch_through_registry) ... ok
+test_protected_change_hash_lock_and_rollback (__main__.Stage17NAudit.test_protected_change_hash_lock_and_rollback) ... ok
+test_registry_dispatch_mapping (__main__.Stage17NAudit.test_registry_dispatch_mapping) ... ok
+test_security_middleware_and_auth_entrypoints (__main__.Stage17NAudit.test_security_middleware_and_auth_entrypoints) ... ok
+test_sources_parse_and_hash (__main__.Stage17NAudit.test_sources_parse_and_hash) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.238s
+
+OK
