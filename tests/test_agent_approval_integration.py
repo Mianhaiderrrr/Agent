@@ -80,6 +80,7 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
         self.orchestrator = AgentOrchestrator(
             self.store,
             approval_validator=self.bridge.validate_agent_task_approval,
+            approval_rejector=self.bridge.validate_agent_task_rejection,
         )
 
     def tearDown(self):
@@ -145,6 +146,45 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
             self.orchestrator.approve_task(
                 task["task_id"], "human-reviewer", "another-approval"
             )
+
+    def test_rejected_legacy_record_cancels_agent_task(self):
+        task = self._submit()
+        with sqlite3.connect(self.legacy_db) as con:
+            con.execute(
+                "UPDATE approvals SET status='rejected' WHERE id=?",
+                (self.approval_id,),
+            )
+        result = self.orchestrator.reject_task(
+            task["task_id"], "human-reviewer", self.approval_id
+        )
+        self.assertEqual(result["status"], "cancelled")
+        self.assertEqual(result["approval_id"], self.approval_id)
+
+    def test_approved_legacy_record_cannot_be_used_as_rejection(self):
+        task = self._submit()
+        with self.assertRaises(AgentApprovalBridgeError):
+            self.orchestrator.reject_task(
+                task["task_id"], "human-reviewer", self.approval_id
+            )
+        self.assertEqual(
+            self.store.get_task(task["task_id"])["status"],
+            "awaiting_approval",
+        )
+
+    def test_rejection_requires_a_separate_trusted_validator(self):
+        task = self._submit()
+        orchestrator = AgentOrchestrator(
+            self.store,
+            approval_validator=self.bridge.validate_agent_task_approval,
+        )
+        with self.assertRaises(Exception):
+            orchestrator.reject_task(
+                task["task_id"], "human-reviewer", self.approval_id
+            )
+        self.assertEqual(
+            self.store.get_task(task["task_id"])["status"],
+            "awaiting_approval",
+        )
 
     def test_agent_cannot_approve_its_own_task_through_bridge(self):
         task = self._submit()
