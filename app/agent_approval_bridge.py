@@ -117,18 +117,15 @@ class AgentApprovalBridge:
         ):
             raise AgentApprovalBridgeError("Protected change payload is incomplete.")
 
-    def validate_agent_task_approval(
+    def _validate_agent_task_decision(
         self,
         task: Any,
         approver_id: str,
         approval_id: str,
+        *,
+        decision_status: str | None,
     ) -> bool:
-        """Validate an agent task against its exact legacy execution approval.
-
-        The agent payload must carry the legacy CreatorStudio task ID as
-        legacy_task_id. This adapter is read-only: it only delegates to
-        validate and never changes either task or approval record.
-        """
+        """Bind an agent task to its exact legacy execution approval."""
         if not isinstance(task, dict):
             raise AgentApprovalBridgeError("Agent task record is invalid.")
 
@@ -157,6 +154,29 @@ class AgentApprovalBridge:
             approval_id=approval_id,
             category=category,
             legacy_task_id=legacy_task_id,
+            decision_status=decision_status,
+        )
+
+    def validate_agent_task_approval(
+        self,
+        task: Any,
+        approver_id: str,
+        approval_id: str,
+    ) -> bool:
+        """Validate an approved legacy decision for an agent task."""
+        return self._validate_agent_task_decision(
+            task, approver_id, approval_id, decision_status=None
+        )
+
+    def validate_agent_task_rejection(
+        self,
+        task: Any,
+        approver_id: str,
+        approval_id: str,
+    ) -> bool:
+        """Validate an explicitly rejected legacy decision for an agent task."""
+        return self._validate_agent_task_decision(
+            task, approver_id, approval_id, decision_status="rejected"
         )
 
     def validate(
@@ -167,6 +187,7 @@ class AgentApprovalBridge:
         approval_id: str,
         category: str,
         legacy_task_id: str,
+        decision_status: str | None = None,
     ) -> bool:
         try:
             validate_approval_actor(agent_id, approver_id)
@@ -183,6 +204,10 @@ class AgentApprovalBridge:
             raise AgentApprovalBridgeError("Approval reference is required.")
 
         expected_action, expected_status = self.REQUIRED_ACTIONS[category]
+        if decision_status is not None:
+            if decision_status not in {expected_status, "rejected"}:
+                raise AgentApprovalBridgeError("Unsupported approval decision status.")
+            expected_status = decision_status
 
         con = self._connection_factory()
         try:
