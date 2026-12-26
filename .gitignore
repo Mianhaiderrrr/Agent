@@ -1,0 +1,38 @@
+# Local Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local databases and runtime state
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+*.pid
+
+# Local logs, reports, backups, and generated artifacts
+logs/
+reports/
+*.log
+*.backup
+*.backup_*
+*.bak
+*.tmp
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+secrets/
+
+# Build outputs
+build/
+dist/
+*.egg-info/
