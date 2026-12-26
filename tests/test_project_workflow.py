@@ -68,6 +68,9 @@ class ProjectWorkflowTests(unittest.TestCase):
             con.execute("""CREATE TABLE tasks(
                 id TEXT PRIMARY KEY, created_at TEXT, status TEXT, title TEXT,
                 detail TEXT, result TEXT)""")
+            con.execute("""CREATE TABLE approvals(
+                id TEXT PRIMARY KEY, created_at TEXT, status TEXT, action TEXT,
+                payload TEXT, note TEXT)""")
             con.execute(
                 "INSERT INTO tasks VALUES(?,?,?,?,?,?)",
                 ("task-1", "2026-01-01", "queued", "Search task",
@@ -82,6 +85,23 @@ class ProjectWorkflowTests(unittest.TestCase):
             status = con.execute("SELECT status FROM tasks WHERE id='task-1'").fetchone()[0]
             con.close()
             self.assertEqual(status, "queued")
+
+    def test_pending_execution_approval_blocks_duplicate_request_stage(self):
+        task = self.task("project_search", "approved_not_executed")
+        result = workflow_for_task(task, {
+            "id": "approval-123",
+            "action": "project_search_execution_authorization",
+        })
+        self.assertEqual(result["stage"], "awaiting_execution_approval")
+        self.assertEqual(result["pending_approval_id"], "approval-123")
+        self.assertIsNone(result["approval_endpoint"])
+
+    def test_malformed_category_type_fails_closed(self):
+        task = self.task("project_search", "approved_not_executed")
+        task["detail"] = json.dumps({"category": ["not", "a", "category"]})
+        result = workflow_for_task(task)
+        self.assertEqual(result["stage"], "blocked")
+        self.assertIsNone(result["execute_endpoint"])
 
     def test_invalid_limit_is_rejected(self):
         with self.assertRaises(ValueError):
