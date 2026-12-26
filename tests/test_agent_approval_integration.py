@@ -156,7 +156,6 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
         self.orchestrator.approve_task(
             task["task_id"], "human-reviewer", self.approval_id
         )
-        from app.agent_orchestrator import AgentOrchestratorError
         with self.assertRaises(AgentOrchestratorError):
             self.orchestrator.run_task(task["task_id"])
         self.assertEqual(executed, [])
