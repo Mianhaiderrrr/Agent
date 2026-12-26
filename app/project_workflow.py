@@ -37,7 +37,7 @@ EXECUTION_WORKFLOWS = {
 }
 
 
-def workflow_for_task(task: dict[str, Any]) -> dict[str, Any]:
+def workflow_for_task(task: dict[str, Any], pending_approval: dict[str, Any] | None = None) -> dict[str, Any]:
     if not isinstance(task, dict):
         raise ValueError("Task record must be an object.")
     task_id = task.get("id")
@@ -54,7 +54,7 @@ def workflow_for_task(task: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(plan, dict):
         plan = {}
     category = plan.get("category")
-    config = EXECUTION_WORKFLOWS.get(category)
+    config = EXECUTION_WORKFLOWS.get(category) if isinstance(category, str) else None
 
     result = {
         "task_id": task_id,
@@ -74,7 +74,14 @@ def workflow_for_task(task: dict[str, Any]) -> dict[str, Any]:
     if status == "queued":
         result.update(stage="manual_review", next_action="Review and approve the plan for manual work in the approval queue.")
     elif status == "approved_not_executed":
-        if category == "file_change":
+        if isinstance(pending_approval, dict):
+            result.update(
+                stage="awaiting_execution_approval",
+                next_action="Review the separate execution approval in the approval queue.",
+                pending_approval_id=pending_approval.get("id"),
+                pending_approval_action=pending_approval.get("action"),
+            )
+        elif category == "file_change":
             result.update(stage="protected_change_setup", next_action="Prepare and review a protected change; then supply its protected approval reference.")
         elif config:
             result.update(
@@ -116,6 +123,24 @@ def list_project_workflows(db_path: str, limit: int = 100) -> list[dict[str, Any
             "SELECT id,created_at,status,title,detail,result FROM tasks ORDER BY created_at DESC LIMIT ?",
             (limit,),
         ).fetchall()
+        approvals = con.execute(
+            "SELECT id,action,status,payload FROM approvals WHERE status='pending' ORDER BY created_at DESC"
+        ).fetchall()
     finally:
         con.close()
-    return [workflow_for_task(dict(row)) for row in rows]
+
+    pending_by_task = {}
+    for approval in approvals:
+        try:
+            payload = json.loads(approval["payload"] or "{}")
+        except (TypeError, ValueError):
+            continue
+        task_id = payload.get("task_id") if isinstance(payload, dict) else None
+        if isinstance(task_id, str) and task_id and task_id not in pending_by_task:
+            pending_by_task[task_id] = {
+                "id": approval["id"], "action": approval["action"]
+            }
+    return [
+        workflow_for_task(dict(row), pending_by_task.get(row["id"]))
+        for row in rows
+    ]
