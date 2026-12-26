@@ -36,7 +36,7 @@ class FinalReadinessContractTests(unittest.TestCase):
         self.assertIn("ITERATIONS = 310_000", auth)
         self.assertIn("hashlib.sha256(token.encode", auth)
         self.assertIn("hmac.compare_digest", auth)
-        public = re.search(r"PUBLIC\\s*=\\s*\\{([^}]+)\\}", auth, re.S)
+        public = re.search(r"PUBLIC\s*=\s*\{([^}]+)\}", auth, re.S)
         self.assertIsNotNone(public)
         paths = set(re.findall(r'"(/api/[^"]+)"', public.group(1)))
         self.assertEqual(paths, {"/api/auth/status", "/api/auth/setup", "/api/auth/login"})
@@ -50,8 +50,8 @@ class FinalReadinessContractTests(unittest.TestCase):
 
     def test_permission_policy_fails_closed_for_external_and_system_actions(self):
         policy = source("app/permission_engine.py")
-        self.assertRegex(policy, r'"external":\\s*\\{"approval":\\s*True,\\s*"allowed":\\s*False\\}')
-        self.assertRegex(policy, r'"system":\\s*\\{"approval":\\s*True,\\s*"allowed":\\s*False\\}')
+        self.assertRegex(policy, r'"external":\s*\{"approval":\s*True,\s*"allowed":\s*False\}')
+        self.assertRegex(policy, r'"system":\s*\{"approval":\s*True,\s*"allowed":\s*False\}')
         self.assertIn("BEGIN IMMEDIATE", policy)
         self.assertIn("SET consumed = 1", policy)
         self.assertIn("consumed = 0 AND expires_at > ?", policy)
@@ -76,9 +76,9 @@ class FinalReadinessContractTests(unittest.TestCase):
 
     def test_project_workflows_expose_only_supported_categories(self):
         workflows = source("app/project_workflow.py")
-        categories = re.search(r"EXECUTION_WORKFLOWS\\s*=\\s*\\{(.*?)^\\}", workflows, re.S | re.M)
+        categories = re.search(r"EXECUTION_WORKFLOWS\s*=\s*\{(.*?)^\}", workflows, re.S | re.M)
         self.assertIsNotNone(categories)
-        found = set(re.findall(r'^\\s*"([a-z_]+)"\\s*:', categories.group(1), re.M))
+        found = set(re.findall(r'^\s*"([a-z_]+)"\s*:', categories.group(1), re.M))
         self.assertEqual(found, {"project_search", "project_analysis", "testing", "file_change"})
         self.assertIn("protected_change_setup", workflows)
         self.assertIn("awaiting_execution_approval", workflows)
@@ -92,7 +92,7 @@ class FinalReadinessContractTests(unittest.TestCase):
 
     def test_no_arbitrary_shell_execution_route_is_registered(self):
         main = source("app/main.py")
-        route_paths = re.findall(r'@app\\.(?:get|post|put|patch|delete)\\(\\s*["\\']([^"\\']+)', main)
+        route_paths = re.findall(r"@app\.(?:get|post|put|patch|delete)\(\s*['\"]([^'\"]+)", main)
         forbidden = [path for path in route_paths if re.search(r"(?:shell|powershell|cmd|execute-command)", path, re.I)]
         self.assertEqual(forbidden, [])
 
