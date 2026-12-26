@@ -2,6 +2,7 @@ import hashlib
 import json
 import sqlite3
 import tempfile
+from contextlib import contextmanager
 import unittest
 from pathlib import Path
 
@@ -15,6 +16,21 @@ from app.agent_task_store import AgentTaskStore
 
 
 class OrchestratorApprovalIntegrationTests(unittest.TestCase):
+    @staticmethod
+    @contextmanager
+    def _db_connection(path):
+        """Commit test changes and always close SQLite before temp cleanup."""
+        con = sqlite3.connect(path)
+        try:
+            yield con
+        except BaseException:
+            con.rollback()
+            raise
+        else:
+            con.commit()
+        finally:
+            con.close()
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
@@ -36,7 +52,7 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
         )
         digest = hashlib.sha256(self.detail.encode("utf-8")).hexdigest()
 
-        with sqlite3.connect(self.legacy_db) as con:
+        with self._db_connection(self.legacy_db) as con:
             con.executescript(
                 """
                 CREATE TABLE tasks (
@@ -110,7 +126,7 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
         self.orchestrator.approve_task(
             task["task_id"], "human-reviewer", self.approval_id
         )
-        with sqlite3.connect(self.legacy_db) as con:
+        with self._db_connection(self.legacy_db) as con:
             approval_status = con.execute(
                 "SELECT status FROM approvals WHERE id=?",
                 (self.approval_id,),
@@ -166,7 +182,7 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
 
     def test_rejected_legacy_record_cancels_agent_task(self):
         task = self._submit()
-        with sqlite3.connect(self.legacy_db) as con:
+        with self._db_connection(self.legacy_db) as con:
             con.execute(
                 "UPDATE approvals SET status='rejected' WHERE id=?",
                 (self.approval_id,),
@@ -229,7 +245,7 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
             "staged_payload_sha256": staged_hash,
         }
 
-        with sqlite3.connect(self.legacy_db) as con:
+        with self._db_connection(self.legacy_db) as con:
             con.execute(
                 "UPDATE tasks SET status='rejected',detail=? WHERE id=?",
                 (detail, self.legacy_task_id),
@@ -263,7 +279,7 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
                 task["task_id"], "human-reviewer", self.approval_id
             )
 
-        with sqlite3.connect(self.legacy_db) as con:
+        with self._db_connection(self.legacy_db) as con:
             con.execute(
                 "UPDATE approvals SET status='rejected' WHERE id=?",
                 ("protected-rejection-1",),
@@ -273,7 +289,7 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
             task["task_id"], "human-reviewer", self.approval_id
         )
         self.assertEqual(result["status"], "cancelled")
-        with sqlite3.connect(self.legacy_db) as con:
+        with self._db_connection(self.legacy_db) as con:
             statuses = con.execute(
                 "SELECT id,status FROM approvals WHERE id IN (?,?) ORDER BY id",
                 (self.approval_id, "protected-rejection-1"),
