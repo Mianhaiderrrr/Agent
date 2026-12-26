@@ -13,6 +13,7 @@ from app.agent_approval_bridge import (
 from app.agent_orchestrator import AgentOrchestrator, AgentOrchestratorError
 from app.agent_policy import AgentPolicyError
 from app.agent_task_store import AgentTaskStore
+from app.legacy_executor_adapter import LegacyExecutorAdapter
 
 
 class OrchestratorApprovalIntegrationTests(unittest.TestCase):
@@ -166,18 +167,43 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
     def test_approval_validation_alone_does_not_execute_task(self):
         task = self._submit()
         executed = []
-        self.orchestrator.executor = (
-            lambda category, payload: executed.append(category) or {"ok": True}
+        self.orchestrator.executor = LegacyExecutorAdapter(
+            self.legacy_db,
+            dispatch=lambda category, db_path, legacy_id: (
+                executed.append((category, db_path, legacy_id))
+                or {"status": "completed", "legacy_task_id": legacy_id}
+            ),
         )
         self.orchestrator.approve_task(
             task["task_id"], "human-reviewer", self.approval_id
+        )
+        self.assertEqual(executed, [])
+        self.assertEqual(
+            self.store.get_task(task["task_id"])["status"],
+            "queued",
+        )
+
+        result = self.orchestrator.run_task(task["task_id"])
+        self.assertEqual(result["status"], "succeeded")
+        self.assertEqual(
+            executed,
+            [("testing", str(self.legacy_db), self.legacy_task_id)],
+        )
+        self.assertNotEqual(executed[0][2], task["task_id"])
+
+    def test_approval_gated_task_cannot_execute_before_approval(self):
+        task = self._submit()
+        executed = []
+        self.orchestrator.executor = (
+            lambda category, payload: executed.append(category)
+            or {"status": "completed"}
         )
         with self.assertRaises(AgentOrchestratorError):
             self.orchestrator.run_task(task["task_id"])
         self.assertEqual(executed, [])
         self.assertEqual(
             self.store.get_task(task["task_id"])["status"],
-            "queued",
+            "awaiting_approval",
         )
 
     def test_rejected_legacy_record_cancels_agent_task(self):
