@@ -273,6 +273,18 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
             task["task_id"], "human-reviewer", self.approval_id
         )
         self.assertEqual(result["status"], "cancelled")
+        with sqlite3.connect(self.legacy_db) as con:
+            statuses = con.execute(
+                "SELECT id,status FROM approvals WHERE id IN (?,?) ORDER BY id",
+                (self.approval_id, "protected-rejection-1"),
+            ).fetchall()
+        self.assertEqual(
+            {row[0]: row[1] for row in statuses},
+            {
+                self.approval_id: "rejected",
+                "protected-rejection-1": "rejected",
+            },
+        )
 
     def test_agent_cannot_approve_its_own_task_through_bridge(self):
         task = self._submit()
