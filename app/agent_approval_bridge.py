@@ -117,6 +117,48 @@ class AgentApprovalBridge:
         ):
             raise AgentApprovalBridgeError("Protected change payload is incomplete.")
 
+    def validate_agent_task_approval(
+        self,
+        task: Any,
+        approver_id: str,
+        approval_id: str,
+    ) -> bool:
+        """Validate an agent task against its exact legacy execution approval.
+
+        The agent payload must carry the legacy CreatorStudio task ID as
+        legacy_task_id. This adapter is read-only: it only delegates to
+        validate and never changes either task or approval record.
+        """
+        if not isinstance(task, dict):
+            raise AgentApprovalBridgeError("Agent task record is invalid.")
+
+        agent_id = task.get("agent_id")
+        category = task.get("category")
+        payload = task.get("payload")
+        if not isinstance(payload, dict):
+            raise AgentApprovalBridgeError("Agent task payload is invalid.")
+
+        legacy_task_id = payload.get("legacy_task_id")
+        if not isinstance(legacy_task_id, str) or not legacy_task_id.strip():
+            raise AgentApprovalBridgeError(
+                "Agent task is missing its legacy task reference."
+            )
+
+        try:
+            validate_approval_reference(
+                approval_id, task.get("approval_id") or ""
+            )
+        except AgentPolicyError as exc:
+            raise AgentApprovalBridgeError(str(exc)) from None
+
+        return self.validate(
+            agent_id=agent_id,
+            approver_id=approver_id,
+            approval_id=approval_id,
+            category=category,
+            legacy_task_id=legacy_task_id,
+        )
+
     def validate(
         self,
         *,
