@@ -1,6 +1,0 @@
-MODULE=43/43
-LIVE_SCHEMA=PASS
-TASK_CATEGORY_COLUMN=False
-TASKS_TABLE_COLUMNS=created_at,detail,id,result,status,title
-APPROVALS_TABLE_COLUMNS=action,created_at,id,note,payload,status
-READ_ONLY_INSPECTION=PASS

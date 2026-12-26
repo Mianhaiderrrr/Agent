@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "C:\CreatorStudioAI\agent\reports\stage17g_runtime_20261225_201018\stage17g_runtime_audit.py", line 7, in <module>
-    import app.protected_change_service as service
-ModuleNotFoundError: No module named 'app'

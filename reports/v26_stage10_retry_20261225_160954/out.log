@@ -1,8 +1,0 @@
-INFO:     127.0.0.1:51516 - "GET /openapi.json HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51516 - "POST /api/plans HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51516 - "POST /api/tasks/8b774440-6780-4b26-9f58-b5f50ccb5661/validate HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51516 - "POST /api/task-approvals/4fe44e6e-d3dd-4c58-b1c3-d98431f0d47f/decision HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51516 - "POST /api/tasks/8b774440-6780-4b26-9f58-b5f50ccb5661/testing-execution-approval HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51516 - "POST /api/testing-approvals/250415a7-2b60-4858-8684-1a99342199da/decision HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51516 - "POST /api/tasks/8b774440-6780-4b26-9f58-b5f50ccb5661/execute-tests HTTP/1.1" 200 OK
-INFO:     127.0.0.1:51516 - "POST /api/tasks/8b774440-6780-4b26-9f58-b5f50ccb5661/execute-tests HTTP/1.1" 409 Conflict

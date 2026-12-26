@@ -1,2 +1,0 @@
-﻿STAGE11_LIVE_TEST = 1
-

@@ -1,8 +1,0 @@
-{
-  "plan_category_validation": true,
-  "no_missing_task_category_dependency": true,
-  "no_tautological_approval_reference": true,
-  "plan_hash_validation": true,
-  "self_approval_validation": true,
-  "category_mismatch_test": true
-}

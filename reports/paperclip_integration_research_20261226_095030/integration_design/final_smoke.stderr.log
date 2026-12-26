@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "C:\CreatorStudioAI\agent\reports\paperclip_integration_research_20261226_095030\integration_design\sqlite_install_smoke.py", line 10, in <module>
-    task = store.create_task(
-           ^^^^^^^^^^^^^^^^^^
-TypeError: AgentTaskStore.create_task() got an unexpected keyword argument 'title'

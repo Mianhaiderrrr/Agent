@@ -1,3 +1,0 @@
-ROUTE_CONTRACTS=C:\CreatorStudioAI\agent\reports\agent_integration_contract_tests_20261226_101449\route_contracts.json
-ROUTES_FOUND=19
-MISSING_ROUTES=0

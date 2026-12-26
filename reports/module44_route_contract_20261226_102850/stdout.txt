@@ -1,5 +1,0 @@
-MODULE=44/44
-ROUTE_FUNCTIONS=8
-CONTRACT_REPORT=C:\CreatorStudioAI\agent\reports\module44_route_contract_20261226_102850\route_contracts.txt
-CHECKS={"file_change": {"writes_category_to_approval_payload": true, "writes_plan_hash": true, "writes_task_reference": true}, "project_analysis": {"writes_category_to_approval_payload": true, "writes_plan_hash": true, "writes_task_reference": true}, "project_search": {"writes_category_to_approval_payload": true, "writes_plan_hash": true, "writes_task_reference": true}, "testing": {"writes_category_to_approval_payload": true, "writes_plan_hash": true, "writes_task_reference": true}}
-PRODUCTION_FILES_MODIFIED=NO

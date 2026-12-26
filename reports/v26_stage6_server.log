@@ -1,5 +1,0 @@
-INFO:     127.0.0.1:50774 - "GET /api/status HTTP/1.1" 200 OK
-INFO:     127.0.0.1:50774 - "POST /api/plans HTTP/1.1" 200 OK
-INFO:     127.0.0.1:50774 - "POST /api/tasks/596e866d-ecf1-4f5c-8531-acc15b68c366/validate HTTP/1.1" 200 OK
-INFO:     127.0.0.1:50774 - "POST /api/task-approvals/3656a26c-aeba-4c4a-b93a-166008572989/decision HTTP/1.1" 200 OK
-INFO:     127.0.0.1:50774 - "POST /api/tasks/596e866d-ecf1-4f5c-8531-acc15b68c366/validate HTTP/1.1" 409 Conflict

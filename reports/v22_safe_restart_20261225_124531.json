@@ -1,8 +1,0 @@
-{
-    "parent_pid":  15060,
-    "timestamp":  "2026-12-25T12:45:31.5246056+05:00",
-    "listener_pid":  20808,
-    "expected_python":  "C:\\CreatorStudioAI\\agent\\.venv\\Scripts\\python.exe",
-    "child_command":  "\"C:\\Users\\Ariaba Imtiaz\\AppData\\Local\\Programs\\Python\\Python312\\python.exe\" -m uvicorn app.main:app --host 127.0.0.1 --port 8765 ",
-    "parent_command":  "\"C:\\CreatorStudioAI\\agent\\.venv\\Scripts\\python.exe\" -m uvicorn app.main:app --host 127.0.0.1 --port 8765 "
-}

@@ -1,8 +1,0 @@
-request_project_search_execution_approval_DICT_KEYS=approval_id,approval_status,category,execution_performed,plan_sha256,scope,task_id
-request_project_analysis_execution_approval_DICT_KEYS=approval_id,approval_status,category,execution_performed,plan_sha256,scope,task_id
-request_testing_execution_approval_DICT_KEYS=approval_id,approval_status,category,execution_performed,plan_sha256,scope,task_id
-request_file_change_execution_approval_DICT_KEYS=approval_id,approval_status,execution_performed,plan_sha256,protected_change_approval_id,staged_payload_sha256,task_id
-MODULE=46/46
-CHECKS={"all_decision_functions_present": true, "all_request_functions_present": true, "bridge_checks_legacy_task_status": true, "bridge_does_not_require_tasks_category_column": true, "bridge_validates_plan_category": true, "bridge_validates_plan_hash": true, "four_category_actions_defined": true, "test_fixture_uses_valid_plan": true}
-PRODUCTION_FILES_MODIFIED=NO
-BRIDGE_INTEGRATION_AUDIT=PASS

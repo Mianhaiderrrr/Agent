@@ -1,5 +1,0 @@
-MODULE=33
-DETAIL_REPORT=C:\CreatorStudioAI\agent\reports\module33_schema_verification_20261226_102304\schema_verification.txt
-DATABASE_PRESENT=True
-DATABASE_ACCESS=READ_ONLY
-PRODUCTION_FILES_MODIFIED=NO
