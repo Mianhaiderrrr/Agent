@@ -147,6 +147,24 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
                 task["task_id"], "human-reviewer", "another-approval"
             )
 
+    def test_approval_validation_alone_does_not_execute_task(self):
+        task = self._submit()
+        executed = []
+        self.orchestrator.executor = (
+            lambda category, payload: executed.append(category) or {"ok": True}
+        )
+        self.orchestrator.approve_task(
+            task["task_id"], "human-reviewer", self.approval_id
+        )
+        from app.agent_orchestrator import AgentOrchestratorError
+        with self.assertRaises(AgentOrchestratorError):
+            self.orchestrator.run_task(task["task_id"])
+        self.assertEqual(executed, [])
+        self.assertEqual(
+            self.store.get_task(task["task_id"])["status"],
+            "queued",
+        )
+
     def test_rejected_legacy_record_cancels_agent_task(self):
         task = self._submit()
         with sqlite3.connect(self.legacy_db) as con:
