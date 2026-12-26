@@ -36,10 +36,12 @@ class AgentOrchestrator:
         store: AgentTaskStore,
         executor: Callable[[str, dict[str, Any]], dict[str, Any]] | None = None,
         approval_validator: Callable[[dict[str, Any], str, str], bool] | None = None,
+        approval_rejector: Callable[[dict[str, Any], str, str], bool] | None = None,
     ) -> None:
         self.store = store
         self.executor = executor
         self.approval_validator = approval_validator
+        self.approval_rejector = approval_rejector
 
     @staticmethod
     def _payload_hash(payload: dict[str, Any]) -> str:
@@ -123,14 +125,18 @@ class AgentOrchestrator:
         validate_approval_actor(task["agent_id"], approver_id)
         validate_approval_reference(approval_id, task.get("approval_id") or "")
 
-        if self.approval_validator is None:
+        policy = classify_agent_task(task["category"])
+        if not policy["approval_required"]:
+            raise AgentOrchestratorError("This task does not use approval gating.")
+
+        if self.approval_rejector is None:
             raise AgentOrchestratorError(
-                "No trusted approval validator is configured."
+                "No trusted rejection validator is configured."
             )
 
-        valid = self.approval_validator(task, approver_id, approval_id)
+        valid = self.approval_rejector(task, approver_id, approval_id)
         if valid is not True:
-            raise AgentOrchestratorError("Approval validation failed.")
+            raise AgentOrchestratorError("Rejection validation failed.")
 
         return self.store.transition(
             task_id,
