@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import json, os, re, sqlite3, subprocess, tempfile, uuid
 
 from datetime import datetime, timezone
@@ -30,8 +32,13 @@ from app.project_intelligence import intelligence_report
 from app.local_security import LocalBrowserSecurityMiddleware
 from app.local_auth import (LocalAuthenticationMiddleware, init_auth, auth_status, setup_account, create_session, revoke_session, verify_session, COOKIE_NAME)
 from app.agent_task_store import AgentTaskStore
+from app.agent_events import AgentEventStore
 from app.task_lifecycle import TaskLifecycleManager
 from app.agent_management_api import create_agent_management_router
+from app.agent_approval_bridge import AgentApprovalBridge
+from app.agent_orchestrator import AgentOrchestrator
+from app.legacy_executor_adapter import LegacyExecutorAdapter
+from app.agent_api import create_agent_router
 from app.permission_engine import init_permission_db, authorize_existing_approval, PermissionDenied
 
 
@@ -48,7 +55,9 @@ PROJECT = Path(CONFIG["project_root"]).resolve()
 
 DB_PATH = ROOT / "jarvis.sqlite3"
 AGENT_TASK_DB_PATH = ROOT / "agent_tasks.sqlite3"
+AGENT_EVENT_DB_PATH = ROOT / "agent_events.sqlite3"
 AGENT_MANAGEMENT_ROUTER_REGISTERED = False
+AGENT_RUNTIME_ROUTER_REGISTERED = False
 
 STATIC = HERE / "static"
 
@@ -83,16 +92,15 @@ def now():
 
 
 
+@contextmanager
 def db():
-
     con = sqlite3.connect(DB_PATH)
-
     con.row_factory = sqlite3.Row
-
-    return con
-
-
-
+    try:
+        with con:
+            yield con
+    finally:
+        con.close()
 def init_db():
 
     with db() as con:
@@ -209,18 +217,59 @@ def startup():
     init_index_db(DB_PATH)
 
     global AGENT_MANAGEMENT_ROUTER_REGISTERED
-    if not AGENT_MANAGEMENT_ROUTER_REGISTERED:
+    global AGENT_RUNTIME_ROUTER_REGISTERED
+
+    if not AGENT_MANAGEMENT_ROUTER_REGISTERED or not AGENT_RUNTIME_ROUTER_REGISTERED:
         agent_store = AgentTaskStore(AGENT_TASK_DB_PATH)
-        agent_lifecycle = TaskLifecycleManager(agent_store)
 
-        def local_management_owner(request: Request):
-            token = request.cookies.get(COOKIE_NAME)
-            return "local-owner" if verify_session(DB_PATH, token) else None
+        if not AGENT_MANAGEMENT_ROUTER_REGISTERED:
+            agent_lifecycle = TaskLifecycleManager(agent_store)
 
-        app.include_router(create_agent_management_router(
-            agent_store, agent_lifecycle, local_management_owner
-        ))
-        AGENT_MANAGEMENT_ROUTER_REGISTERED = True
+            def local_management_owner(request: Request):
+                token = request.cookies.get(COOKIE_NAME)
+                return "local-owner" if verify_session(DB_PATH, token) else None
+
+            app.include_router(create_agent_management_router(
+                agent_store, agent_lifecycle, local_management_owner,
+                legacy_db_path=DB_PATH,
+            ))
+            AGENT_MANAGEMENT_ROUTER_REGISTERED = True
+
+        if not AGENT_RUNTIME_ROUTER_REGISTERED:
+            approval_bridge = AgentApprovalBridge(
+                lambda: sqlite3.connect(str(DB_PATH))
+            )
+            legacy_executor = LegacyExecutorAdapter(DB_PATH)
+            agent_event_store = AgentEventStore(AGENT_EVENT_DB_PATH)
+
+            orchestrator = AgentOrchestrator(
+                store=agent_store,
+                executor=legacy_executor,
+                approval_validator=approval_bridge.validate_agent_task_approval,
+                approval_rejector=approval_bridge.validate_agent_task_rejection,
+                event_store=agent_event_store,
+            )
+
+            def local_agent_actor(request: Request):
+                token = request.cookies.get(COOKIE_NAME)
+                return "creator-agent" if verify_session(DB_PATH, token) else None
+
+            def local_agent_approver(request: Request):
+                token = request.cookies.get(COOKIE_NAME)
+                return "local-owner" if verify_session(DB_PATH, token) else None
+
+            app.include_router(create_agent_router(
+                orchestrator,
+                actor_resolver=local_agent_actor,
+                approver_resolver=local_agent_approver,
+            ))
+
+            app.state.agent_store = agent_store
+            app.state.agent_orchestrator = orchestrator
+            app.state.agent_approval_bridge = approval_bridge
+            app.state.agent_executor_adapter = legacy_executor
+            app.state.agent_event_store = agent_event_store
+            AGENT_RUNTIME_ROUTER_REGISTERED = True
 
     event("info", "Jarvis server started on loopback.")
 

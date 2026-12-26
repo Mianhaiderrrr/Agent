@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -9,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from app.agent_task_store import AgentTaskStore, TaskNotFound, TaskStoreError
 from app.task_lifecycle import TaskLifecycleError, TaskLifecycleManager
+from app.execution_recovery import inspect_legacy_execution_recovery
 
 
 class CancelTaskIn(BaseModel):
@@ -19,6 +21,7 @@ def create_agent_management_router(
     store: AgentTaskStore,
     lifecycle: TaskLifecycleManager,
     owner_resolver: Callable[[Request], str | None | Any],
+    legacy_db_path: str | Path | None = None,
 ) -> APIRouter:
     """Create a local-owner-only management API for inspecting and cancelling tasks."""
     if not isinstance(store, AgentTaskStore):
@@ -42,6 +45,39 @@ def create_agent_management_router(
         if not isinstance(owner, str) or not owner.strip():
             raise HTTPException(401, "Local owner authentication required.")
         return owner.strip()
+
+    @router.post("/recovery/agent")
+    async def recover_agent_tasks(
+        max_running_seconds: float = Query(default=900, gt=0, le=604800),
+        limit: int = Query(default=100, ge=1, le=500),
+        owner: str = Depends(require_owner),
+    ):
+        del owner
+        try:
+            return lifecycle.recover_stale_tasks(
+                max_running_seconds=max_running_seconds,
+                limit=limit,
+            )
+        except TaskLifecycleError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(503, "Agent recovery failed.") from exc
+    @router.get("/recovery/legacy")
+    async def legacy_recovery(
+        limit: int = Query(default=100, ge=1, le=500),
+        owner: str = Depends(require_owner),
+    ):
+        del owner
+        if legacy_db_path is None:
+            raise HTTPException(503, "Legacy recovery inspection is not configured.")
+        try:
+            return inspect_legacy_execution_recovery(legacy_db_path, limit=limit)
+        except FileNotFoundError as exc:
+            raise HTTPException(503, "Legacy recovery database is unavailable.") from exc
+        except (OSError, ValueError) as exc:
+            raise HTTPException(503, "Legacy recovery inspection failed.") from exc
+        except Exception as exc:
+            raise HTTPException(503, "Legacy recovery inspection failed.") from exc
 
     @router.get("/overview")
     async def overview(owner: str = Depends(require_owner)):

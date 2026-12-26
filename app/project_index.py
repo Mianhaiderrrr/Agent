@@ -11,6 +11,7 @@ from pathlib import Path
 
 from tree_sitter import Language, Parser
 import tree_sitter_typescript
+from contextlib import contextmanager
 
 TEXT_EXTS = {
     ".py", ".js", ".jsx", ".ts", ".tsx", ".css", ".html",
@@ -43,11 +44,16 @@ def utcnow():
     return datetime.now(timezone.utc).isoformat()
 
 
+@contextmanager
 def connect(db_path):
     con = sqlite3.connect(str(db_path), timeout=30)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA busy_timeout=30000")
-    return con
+    try:
+        with con:
+            yield con
+    finally:
+        con.close()
 
 
 def init_index_db(db_path):

@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from contextlib import contextmanager
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,12 +11,22 @@ from app.permission_engine import (
     PermissionDenied,
 )
 
+
+@contextmanager
+def _closed_connection(path):
+    con = sqlite3.connect(path)
+    try:
+        with con:
+            yield con
+    finally:
+        con.close()
+
 class ExistingApprovalBridgeTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.db = Path(self.tmp.name) / "bridge.sqlite3"
         init_permission_db(self.db)
-        with sqlite3.connect(self.db) as con:
+        with _closed_connection(self.db) as con:
             con.execute("""
                 CREATE TABLE approvals (
                     id TEXT PRIMARY KEY,
@@ -52,7 +63,7 @@ class ExistingApprovalBridgeTests(unittest.TestCase):
                 time.sleep(0.2)
 
     def test_existing_read_approval_and_audit(self):
-        with sqlite3.connect(self.db) as con:
+        with _closed_connection(self.db) as con:
             con.row_factory = sqlite3.Row
             con.execute("BEGIN IMMEDIATE")
             result = authorize_existing_approval(
@@ -63,14 +74,14 @@ class ExistingApprovalBridgeTests(unittest.TestCase):
             )
             self.assertTrue(result["authorized"])
             con.commit()
-        with sqlite3.connect(self.db) as con:
+        with _closed_connection(self.db) as con:
             self.assertEqual(
                 con.execute("SELECT COUNT(*) FROM permission_audit").fetchone()[0],
                 1
             )
 
     def test_payload_mismatch_rejected(self):
-        with sqlite3.connect(self.db) as con:
+        with _closed_connection(self.db) as con:
             con.row_factory = sqlite3.Row
             con.execute("BEGIN IMMEDIATE")
             with self.assertRaises(PermissionDenied):
@@ -82,7 +93,7 @@ class ExistingApprovalBridgeTests(unittest.TestCase):
             con.rollback()
 
     def test_external_category_denied(self):
-        with sqlite3.connect(self.db) as con:
+        with _closed_connection(self.db) as con:
             con.row_factory = sqlite3.Row
             con.execute("BEGIN IMMEDIATE")
             with self.assertRaises(PermissionDenied):
@@ -93,7 +104,7 @@ class ExistingApprovalBridgeTests(unittest.TestCase):
             con.rollback()
 
     def test_related_approval_is_bound(self):
-        with sqlite3.connect(self.db) as con:
+        with _closed_connection(self.db) as con:
             con.row_factory = sqlite3.Row
             con.execute("BEGIN IMMEDIATE")
             result = authorize_existing_approval(
@@ -113,7 +124,7 @@ class ExistingApprovalBridgeTests(unittest.TestCase):
             con.commit()
 
     def test_related_payload_mismatch_rejected(self):
-        with sqlite3.connect(self.db) as con:
+        with _closed_connection(self.db) as con:
             con.row_factory = sqlite3.Row
             con.execute("BEGIN IMMEDIATE")
             with self.assertRaises(PermissionDenied):

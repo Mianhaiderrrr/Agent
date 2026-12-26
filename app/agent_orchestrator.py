@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import hashlib
 import json
@@ -37,11 +37,37 @@ class AgentOrchestrator:
         executor: Callable[[str, dict[str, Any]], dict[str, Any]] | None = None,
         approval_validator: Callable[[dict[str, Any], str, str], bool] | None = None,
         approval_rejector: Callable[[dict[str, Any], str, str], bool] | None = None,
+        event_store: Any | None = None,
     ) -> None:
         self.store = store
         self.executor = executor
         self.approval_validator = approval_validator
         self.approval_rejector = approval_rejector
+        self.event_store = event_store
+
+    def _emit_event(
+        self,
+        task: dict[str, Any],
+        event_type: str,
+        message: str,
+        metadata: dict[str, Any] | None = None,
+    ) -> None:
+        """Best-effort telemetry; event failures never alter task outcomes."""
+        if self.event_store is None:
+            return
+        append = getattr(self.event_store, "append", None)
+        if not callable(append):
+            return
+        try:
+            append(
+                task["agent_id"],
+                event_type,
+                message,
+                task_id=task["task_id"],
+                metadata=metadata or {},
+            )
+        except Exception:
+            pass
 
     @staticmethod
     def _payload_hash(payload: dict[str, Any]) -> str:
@@ -77,6 +103,7 @@ class AgentOrchestrator:
             awaiting_approval=bool(policy["approval_required"]),
             approval_id=approval_id,
         )
+        self._emit_event(task, "task.submitted", "Agent task submitted.")
         return task
 
     def approve_task(
@@ -105,12 +132,18 @@ class AgentOrchestrator:
         if valid is not True:
             raise AgentOrchestratorError("Approval validation failed.")
 
-        return self.store.transition(
+        approved = self.store.transition(
             task_id,
             "awaiting_approval",
             "queued",
             approval_id=approval_id,
+            approved_by=approver_id.strip(),
         )
+        self._emit_event(
+            approved, "task.approved", "Agent task approved.",
+            {"approver_id": approver_id.strip()},
+        )
+        return approved
 
     def reject_task(
         self,
@@ -138,13 +171,18 @@ class AgentOrchestrator:
         if valid is not True:
             raise AgentOrchestratorError("Rejection validation failed.")
 
-        return self.store.transition(
+        rejected = self.store.transition(
             task_id,
             "awaiting_approval",
             "cancelled",
             approval_id=approval_id,
             error="Approval rejected.",
         )
+        self._emit_event(
+            rejected, "task.rejected", "Agent task approval rejected.",
+            {"reviewer_id": approver_id.strip()},
+        )
+        return rejected
 
     def run_task(self, task_id: str) -> dict[str, Any]:
         if self.executor is None:
@@ -163,19 +201,58 @@ class AgentOrchestrator:
                 "Approval-gated tasks require a validated approval before execution."
             )
 
-        # Only approve_task can move an approval-gated task from
-        # awaiting_approval to queued; execution remains a separate action.
+        # Revalidate the exact legacy approval at execution time.
+        # Missing reviewer identity or validator always fails closed.
+        if policy["approval_required"]:
+            approved_by = task.get("approved_by")
+            approval_id = task.get("approval_id")
+
+            if (
+                not isinstance(approved_by, str)
+                or not approved_by.strip()
+                or not isinstance(approval_id, str)
+                or not approval_id.strip()
+                or self.approval_validator is None
+            ):
+                raise AgentOrchestratorError(
+                    "Execution requires a recorded approver and trusted approval validator."
+                )
+
+            try:
+                valid = self.approval_validator(
+                    task, approved_by, approval_id
+                )
+            except Exception as exc:
+                raise AgentOrchestratorError(
+                    "Execution-time approval revalidation failed."
+                ) from exc
+
+            if valid is not True:
+                raise AgentOrchestratorError(
+                    "Execution-time approval validation failed."
+                )
+
+        # Only validated tasks may enter the running state.
         payload = validate_task_payload(task["payload"])
         running = self.store.transition(
             task_id, "queued", "running"
+        )
+        self._emit_event(
+            running, "task.execution_started",
+            "Agent task execution started.",
         )
 
         try:
             result = self.executor(task["category"], payload)
             result = validate_result_payload(result)
-            return self.store.transition(
+            succeeded = self.store.transition(
                 task_id, "running", "succeeded", result=result
             )
+            self._emit_event(
+                succeeded, "task.execution_succeeded",
+                "Agent task execution succeeded.",
+            )
+            return succeeded
         except Exception as exc:
             try:
                 self.store.transition(
@@ -186,6 +263,11 @@ class AgentOrchestrator:
                 )
             except Exception:
                 pass
+            self._emit_event(
+                task, "task.execution_failed",
+                "Agent task execution failed.",
+                {"error_type": type(exc).__name__},
+            )
             raise AgentOrchestratorError("Agent task execution failed.") from exc
 
     def get_task(self, task_id: str) -> dict[str, Any] | None:

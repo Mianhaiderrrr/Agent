@@ -1,4 +1,4 @@
-﻿"""Local SQLite task store prototype for the Paperclip-inspired orchestrator.
+"""Local SQLite task store prototype for the Paperclip-inspired orchestrator.
 
 This module is intentionally standalone. It does not dispatch executors,
 grant permissions, approve tasks, or modify existing CreatorStudio modules.
@@ -89,6 +89,15 @@ class AgentTaskStore:
                         ))
                     )
                 """)
+                columns = {
+                    row["name"]
+                    for row in con.execute("PRAGMA table_info(agent_tasks)")
+                }
+                if "approved_by" not in columns:
+                    con.execute(
+                        "ALTER TABLE agent_tasks ADD COLUMN approved_by TEXT"
+                    )
+
                 con.execute("""
                     CREATE INDEX IF NOT EXISTS idx_agent_tasks_status_created
                     ON agent_tasks(status, created_at)
@@ -198,6 +207,7 @@ class AgentTaskStore:
         new_status: str,
         *,
         approval_id: str | None = None,
+        approved_by: str | None = None,
         result: Any = None,
         error: str | None = None,
     ) -> dict[str, Any]:
@@ -226,6 +236,7 @@ class AgentTaskStore:
                 UPDATE agent_tasks
                 SET status = ?,
                     approval_id = CASE WHEN ? IS NULL THEN approval_id ELSE ? END,
+                    approved_by = CASE WHEN ? IS NULL THEN approved_by ELSE ? END,
                     result_json = ?,
                     error = ?,
                     claimed_at = CASE WHEN ? = 'running' THEN ? ELSE claimed_at END,
@@ -233,7 +244,8 @@ class AgentTaskStore:
                     version = version + 1
                 WHERE task_id = ? AND status = ?
             """, (
-                new_status, approval_id, approval_id, result_json,
+                new_status, approval_id, approval_id,
+                approved_by, approved_by, result_json,
                 error[:2000] if isinstance(error, str) else None,
                 new_status, now, now, task_id, expected_status,
             ))
