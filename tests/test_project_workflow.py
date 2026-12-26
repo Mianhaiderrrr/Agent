@@ -103,6 +103,34 @@ class ProjectWorkflowTests(unittest.TestCase):
         self.assertEqual(result["stage"], "blocked")
         self.assertIsNone(result["execute_endpoint"])
 
+    def test_workflow_list_detects_pending_execution_approval(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "workflow.sqlite3"
+            con = sqlite3.connect(path)
+            con.execute("""CREATE TABLE tasks(
+                id TEXT PRIMARY KEY, created_at TEXT, status TEXT, title TEXT,
+                detail TEXT, result TEXT)""")
+            con.execute("""CREATE TABLE approvals(
+                id TEXT PRIMARY KEY, created_at TEXT, status TEXT, action TEXT,
+                payload TEXT, note TEXT)""")
+            con.execute(
+                "INSERT INTO tasks VALUES(?,?,?,?,?,?)",
+                ("task-2", "2026-01-02", "approved_not_executed", "Search task",
+                 json.dumps({"category": "project_search"}), "Plan approved"),
+            )
+            con.execute(
+                "INSERT INTO approvals VALUES(?,?,?,?,?,?)",
+                ("approval-2", "2026-01-02", "pending",
+                 "project_search_execution_authorization",
+                 json.dumps({"task_id": "task-2"}), "Awaiting review"),
+            )
+            con.commit()
+            con.close()
+            workflow = list_project_workflows(str(path))[0]
+            self.assertEqual(workflow["stage"], "awaiting_execution_approval")
+            self.assertEqual(workflow["pending_approval_id"], "approval-2")
+            self.assertIsNone(workflow["approval_endpoint"])
+
     def test_invalid_limit_is_rejected(self):
         with self.assertRaises(ValueError):
             list_project_workflows(":memory:", 0)
