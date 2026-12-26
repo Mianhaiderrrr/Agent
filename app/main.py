@@ -28,7 +28,10 @@ from app.protected_change_service import inspect_target, execute_approved_change
 
 from app.project_intelligence import intelligence_report
 from app.local_security import LocalBrowserSecurityMiddleware
-from app.local_auth import (LocalAuthenticationMiddleware, init_auth, auth_status, setup_account, create_session, revoke_session, COOKIE_NAME)
+from app.local_auth import (LocalAuthenticationMiddleware, init_auth, auth_status, setup_account, create_session, revoke_session, verify_session, COOKIE_NAME)
+from app.agent_task_store import AgentTaskStore
+from app.task_lifecycle import TaskLifecycleManager
+from app.agent_management_api import create_agent_management_router
 from app.permission_engine import init_permission_db, authorize_existing_approval, PermissionDenied
 
 
@@ -44,6 +47,8 @@ CONFIG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 PROJECT = Path(CONFIG["project_root"]).resolve()
 
 DB_PATH = ROOT / "jarvis.sqlite3"
+AGENT_TASK_DB_PATH = ROOT / "agent_tasks.sqlite3"
+AGENT_MANAGEMENT_ROUTER_REGISTERED = False
 
 STATIC = HERE / "static"
 
@@ -202,6 +207,20 @@ def startup():
     init_permission_db(DB_PATH)
 
     init_index_db(DB_PATH)
+
+    global AGENT_MANAGEMENT_ROUTER_REGISTERED
+    if not AGENT_MANAGEMENT_ROUTER_REGISTERED:
+        agent_store = AgentTaskStore(AGENT_TASK_DB_PATH)
+        agent_lifecycle = TaskLifecycleManager(agent_store)
+
+        def local_management_owner(request: Request):
+            token = request.cookies.get(COOKIE_NAME)
+            return "local-owner" if verify_session(DB_PATH, token) else None
+
+        app.include_router(create_agent_management_router(
+            agent_store, agent_lifecycle, local_management_owner
+        ))
+        AGENT_MANAGEMENT_ROUTER_REGISTERED = True
 
     event("info", "Jarvis server started on loopback.")
 
