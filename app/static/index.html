@@ -41,6 +41,7 @@ style="width:100%;padding:10px;margin:6px 0 12px">
 <div class="response" id="response">Assalam-o-alaikum. I'm Jarvis. My safe local foundation is online. / میں حاضر ہوں۔</div>
 </section>
 <section class="panel"><h2>System status</h2><div id="system" class="muted">Loading…</div></section>
+<section class="panel wide"><h2>Agent Management</h2><div class="actions"><button id="agentRefresh" class="secondary" type="button">Refresh agent tasks</button><select id="agentStatus" style="background:#0d0d17;color:white;border:1px solid var(--line);border-radius:8px;padding:8px"><option value="">All statuses</option><option>queued</option><option>awaiting_approval</option><option>running</option><option>succeeded</option><option>failed</option><option>cancelled</option></select></div><div id="agentSummary" class="muted">Loading agent management…</div><div id="agentTasks"></div><p class="muted">Execution, background scheduling, and automatic recovery are not enabled in this interface. Pending tasks can be cancelled; running tasks cannot.</p></section>
 <section class="panel"><h2>Tasks</h2><div id="tasks" class="muted">No tasks yet.</div></section>
 <section class="panel"><h2>Approval / review queue</h2><div id="approvals" class="muted">No pending reviews.</div></section>
 <section class="panel wide"><h2>Activity log</h2><div id="events" class="muted">No activity yet.</div></section>
@@ -88,7 +89,10 @@ if(loginPanel)loginPanel.style.display="block";
 const passwordField=$("authPassword");
 if(passwordField)passwordField.value="";
 }
-throw new Error((await r.text()).slice(0,500));return r.json()}
+throw new Error((await r.text()).slice(0,500));
+}
+return r.json();
+}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function refresh(){
  try{
@@ -98,8 +102,33 @@ async function refresh(){
  $("tasks").innerHTML=t.length?t.map(x=>`<div class="item"><b>${esc(x.title)}</b><br><span class="tag">${esc(x.status)} · ${esc(x.created_at)}</span><br>${esc(x.detail)}</div>`).join(""):"No tasks yet.";
  $("approvals").innerHTML=a.filter(x=>x.status==="pending").map(x=>`<div class="item"><b>${esc(x.action)}</b><br>${esc(x.note)}<br><button onclick="review('${x.id}','approve_for_manual_work')">Approve for manual planning</button> <button class="secondary" onclick="review('${x.id}','reject')">Reject</button></div>`).join("")||"No pending reviews.";
  $("events").innerHTML=e.map(x=>`<div class="item"><span class="tag">${esc(x.level)} · ${esc(x.created_at)}</span><br>${esc(x.message)}</div>`).join("")||"No activity yet.";
+ refreshAgentManagement();
  }catch(err){$("health").textContent="OFFLINE";$("system").textContent=err.message}
 }
+async function refreshAgentManagement(){
+ try{
+  const status=$("agentStatus")?.value||"";
+  const query=status?"?status="+encodeURIComponent(status):"";
+  const [overview,tasks]=await Promise.all([
+   api("/api/agent-management/overview"),
+   api("/api/agent-management/tasks"+query)
+  ]);
+  const counts=overview.task_counts;
+  $("agentSummary").innerHTML=`<div class="item">Tasks: <b>${overview.total_tasks}</b> · Queued: ${counts.queued} · Awaiting approval: ${counts.awaiting_approval} · Running: ${counts.running} · Succeeded: ${counts.succeeded} · Failed: ${counts.failed} · Cancelled: ${counts.cancelled}</div><div class="item">Local runtime · Executor: ${overview.executor_configured?"configured":"not configured"} · Scheduler: ${overview.scheduler_configured?"configured":"not configured"} · Automatic recovery: ${overview.automatic_recovery?"enabled":"disabled"}</div>`;
+  $("agentTasks").innerHTML=tasks.length?tasks.map(x=>{const canCancel=["queued","awaiting_approval"].includes(x.status);return `<div class="item"><b>${esc(x.category)}</b> · <span class="tag">${esc(x.status)}</span><br><small>ID: ${esc(x.task_id)} · Agent: ${esc(x.agent_id)}</small><br><small>Created: ${esc(x.created_at)}</small>${canCancel?`<div class="actions"><button class="secondary" onclick="cancelAgentTask('${esc(x.task_id)}')">Cancel pending task</button></div>`:""}</div>`}).join(""):"No agent tasks found.";
+ }catch(e){$("agentSummary").textContent="Agent management unavailable: "+e.message;$("agentTasks").textContent=""}
+}
+async function cancelAgentTask(taskId){
+ if(!confirm("Cancel this pending agent task?"))return;
+ try{
+  await api("/api/agent-management/tasks/"+encodeURIComponent(taskId)+"/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({})});
+  await refreshAgentManagement();
+  refresh();
+ }catch(e){alert("Task was not cancelled: "+e.message)}
+}
+$("agentRefresh").onclick=refreshAgentManagement;
+$("agentStatus").onchange=refreshAgentManagement;
+
 async function send(text){
  text=text??$("message").value.trim();if(!text)return;
  $("message").value=text;$("status").textContent="Thinking…";
