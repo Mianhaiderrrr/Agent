@@ -10,6 +10,7 @@ from app.agent_approval_bridge import (
     AgentApprovalBridgeError,
 )
 from app.agent_orchestrator import AgentOrchestrator
+from app.agent_policy import AgentPolicyError
 from app.agent_task_store import AgentTaskStore
 
 
@@ -140,14 +141,14 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
 
     def test_mismatched_agent_approval_reference_is_rejected(self):
         task = self._submit()
-        with self.assertRaises(AgentApprovalBridgeError):
+        with self.assertRaises(AgentPolicyError):
             self.orchestrator.approve_task(
                 task["task_id"], "human-reviewer", "another-approval"
             )
 
     def test_agent_cannot_approve_its_own_task_through_bridge(self):
         task = self._submit()
-        with self.assertRaises(AgentApprovalBridgeError):
+        with self.assertRaises(AgentPolicyError):
             self.orchestrator.approve_task(
                 task["task_id"], "agent-a", self.approval_id
             )
