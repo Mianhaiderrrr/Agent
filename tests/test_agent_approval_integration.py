@@ -207,6 +207,73 @@ class OrchestratorApprovalIntegrationTests(unittest.TestCase):
             "awaiting_approval",
         )
 
+    def test_file_change_rejection_binds_related_protected_decision(self):
+        detail = json.dumps(
+            {"version": 1, "status": "planned", "category": "file_change"},
+            separators=(",", ":"),
+        )
+        protected_raw = json.dumps(
+            {
+                "path": "sample.txt",
+                "content": "proposed content",
+                "original_sha256": "a" * 64,
+            },
+            separators=(",", ":"),
+        )
+        staged_hash = hashlib.sha256(protected_raw.encode("utf-8")).hexdigest()
+        digest = hashlib.sha256(detail.encode("utf-8")).hexdigest()
+        execution_payload = {
+            "task_id": self.legacy_task_id,
+            "plan_sha256": digest,
+            "protected_change_approval_id": "protected-rejection-1",
+            "staged_payload_sha256": staged_hash,
+        }
+
+        with sqlite3.connect(self.legacy_db) as con:
+            con.execute(
+                "UPDATE tasks SET status='rejected',detail=? WHERE id=?",
+                (detail, self.legacy_task_id),
+            )
+            con.execute(
+                "UPDATE approvals SET action=?,status='rejected',payload=? WHERE id=?",
+                (
+                    "file_change_execution_authorization",
+                    json.dumps(execution_payload),
+                    self.approval_id,
+                ),
+            )
+            con.execute(
+                "INSERT INTO approvals(id,action,status,payload) VALUES(?,?,?,?)",
+                (
+                    "protected-rejection-1",
+                    "protected_file_change",
+                    "pending",
+                    protected_raw,
+                ),
+            )
+
+        task = self.orchestrator.submit_task(
+            "agent-a",
+            "file_change",
+            {"legacy_task_id": self.legacy_task_id},
+            approval_id=self.approval_id,
+        )
+        with self.assertRaises(AgentApprovalBridgeError):
+            self.orchestrator.reject_task(
+                task["task_id"], "human-reviewer", self.approval_id
+            )
+
+        with sqlite3.connect(self.legacy_db) as con:
+            con.execute(
+                "UPDATE approvals SET status='rejected' WHERE id=?",
+                ("protected-rejection-1",),
+            )
+
+        result = self.orchestrator.reject_task(
+            task["task_id"], "human-reviewer", self.approval_id
+        )
+        self.assertEqual(result["status"], "cancelled")
+
     def test_agent_cannot_approve_its_own_task_through_bridge(self):
         task = self._submit()
         with self.assertRaises(AgentPolicyError):
