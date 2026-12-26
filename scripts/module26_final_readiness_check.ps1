@@ -49,7 +49,9 @@ $git = Get-Command git -ErrorAction SilentlyContinue
 if ($git) {
     $tracked = @(& git ls-files)
     foreach ($item in $tracked) {
-        if ($item -match '(^|/)\.env($|\.)|(^|/)(secrets|reports|logs)/|\.sqlite(?:3)?(?:-|$)|\.db(?:-|$)') { $trackedWarnings += $item }
+        $isEnvFile = ($item -match '(^|/)\.env($|\.)') -and ($item -ne ".env.example")
+        $isRuntimeArtifact = $item -match '(^|/)(secrets|reports|logs)/|\.sqlite(?:3)?(?:-|$)|\.db(?:-|$)'
+        if ($isEnvFile -or $isRuntimeArtifact) { $trackedWarnings += $item }
     }
     $trackedBytecode = @($tracked | Where-Object { $_ -match '\.py[co]$|(^|/)__pycache__/' })
     if ($trackedBytecode.Count -gt 0) { Write-Host "WARNING_TRACKED_BYTECODE=$($trackedBytecode.Count)"; $trackedBytecode | ForEach-Object { Write-Host "TRACKED_BYTECODE=$_"} }
