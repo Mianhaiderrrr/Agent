@@ -186,8 +186,8 @@ async function runAgentQueue(){
  const button=$("runAgentQueue");button.disabled=true;
  try{
   const result=await api("/api/agent-management/scheduler/run-once?batch_size=10",{method:"POST"});
-  $("agentSummary").textContent=`Scheduler cycle: ${result.succeeded} succeeded, ${result.failed} failed, ${result.skipped} skipped.`;
-  await refreshAgentManagement();refresh();
+  await refresh();
+  alert(`Queue cycle finished: ${result.succeeded} succeeded, ${result.failed} failed, ${result.skipped} skipped.`);
  }catch(e){$("agentSummary").textContent="Scheduler did not run: "+e.message}
  finally{button.disabled=false}
 }
