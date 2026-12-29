@@ -604,6 +604,26 @@ def chat(body: ChatIn):
 
 
 
+@app.get("/api/conversations/{conversation_id}")
+def get_conversation(conversation_id: str):
+    try:
+        cid = ConversationStore.validate_id(conversation_id)
+        messages = CONVERSATION_STORE.history(cid) if CONVERSATION_STORE else []
+    except ConversationMemoryError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"conversation_id": cid, "messages": messages}
+
+
+@app.delete("/api/conversations/{conversation_id}")
+def delete_conversation(conversation_id: str):
+    try:
+        cid = ConversationStore.validate_id(conversation_id)
+        deleted = CONVERSATION_STORE.clear(cid) if CONVERSATION_STORE else 0
+    except ConversationMemoryError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"conversation_id": cid, "deleted_messages": deleted}
+
+
 @app.post("/api/voice/transcribe")
 
 async def voice_transcribe(audio: UploadFile = File(...)):
