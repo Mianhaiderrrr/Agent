@@ -138,6 +138,30 @@ class AgentSchedulerTests(unittest.TestCase):
         self.assertEqual(second_result["considered"], 0)
         self.assertEqual(second_result["skipped"], 0)
 
+    def test_non_finite_and_invalid_timestamps_sort_deterministically(self):
+        class UntrustedQueue:
+            def list_tasks(self, *, status, limit):
+                return [
+                    {"task_id": "later", "status": "queued", "created_at": 20},
+                    {"task_id": "nan", "status": "queued", "created_at": float("nan")},
+                    {"task_id": "invalid", "status": "queued", "created_at": "invalid"},
+                    {"task_id": "infinite", "status": "queued", "created_at": float("inf")},
+                    {"task_id": "earlier", "status": "queued", "created_at": 10},
+                ]
+
+            def run_task(self, task_id):
+                return {"status": "succeeded"}
+
+            def get_task(self, task_id):
+                return None
+
+        result = AgentScheduler(UntrustedQueue()).run_once(batch_size=5)
+        self.assertEqual(
+            [item["task_id"] for item in result["tasks"]],
+            ["invalid", "infinite", "nan", "earlier", "later"],
+        )
+        self.assertEqual(result["succeeded"], 5)
+
     def test_invalid_batch_size_is_rejected(self):
         for value in (0, 501, True, 1.5, "5"):
             with self.subTest(value=value):

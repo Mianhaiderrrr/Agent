@@ -70,7 +70,9 @@ class AgentScheduler:
                 continue
             try:
                 created_at = float(task.get("created_at", 0))
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
+                created_at = 0.0
+            if not math.isfinite(created_at):
                 created_at = 0.0
             candidates.append((created_at, task_id, task))
 
