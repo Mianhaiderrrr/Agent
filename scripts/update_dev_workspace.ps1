@@ -16,7 +16,19 @@ $ProgressPreference = "SilentlyContinue"
 function Invoke-Git {
     param([string[]]$Arguments, [string]$Failure)
     $CapturePath = Join-Path ([IO.Path]::GetTempPath()) ("jarvis-git-" + [Guid]::NewGuid().ToString("N") + ".log")
+    $PreviousErrorActionPreference = $ErrorActionPreference
+    $HadNativePreference = Test-Path Variable:\PSNativeCommandUseErrorActionPreference
+    if ($HadNativePreference) {
+        $PreviousNativePreference = $PSNativeCommandUseErrorActionPreference
+    }
     try {
+        # Git commands such as "bundle verify" write successful diagnostics to stderr.
+        # On newer PowerShell versions that stream can become a terminating error when
+        # ErrorActionPreference is Stop, even when git exits with code 0.
+        $ErrorActionPreference = "Continue"
+        if ($HadNativePreference) {
+            $PSNativeCommandUseErrorActionPreference = $false
+        }
         & git -C $ResolvedWorkspace @Arguments *> $CapturePath
         $GitExitCode = $LASTEXITCODE
         $Output = ""
@@ -29,6 +41,10 @@ function Invoke-Git {
         }
         return $Output.Trim()
     } finally {
+        $ErrorActionPreference = $PreviousErrorActionPreference
+        if ($HadNativePreference) {
+            $PSNativeCommandUseErrorActionPreference = $PreviousNativePreference
+        }
         if (Test-Path -LiteralPath $CapturePath) {
             Remove-Item -LiteralPath $CapturePath -Force -ErrorAction SilentlyContinue
         }
