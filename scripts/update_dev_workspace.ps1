@@ -22,7 +22,7 @@ function Invoke-Git {
 
 if ($RepositoryUrl -ne "https://github.com/Mianhaiderrrr/Agent.git") { throw "Repository URL is not on the allowlist." }
 if ($Branch -ne "agent/autonomous-development-pipeline") { throw "Only the approved isolated development branch can be updated." }
-if ($ExpectedCommitSha -and $ExpectedCommitSha.Length -ne 40) { throw "ExpectedCommitSha must be a full 40-character commit hash." }
+if ($ExpectedCommitSha -and $ExpectedCommitSha -notmatch "^[0-9a-f]{40}$") { throw "ExpectedCommitSha must be a full 40-character commit hash." }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "Git for Windows is required." }
 
 . (Join-Path $PSScriptRoot "dev_workspace_safety.ps1")
