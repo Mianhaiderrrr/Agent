@@ -27,6 +27,15 @@ class TaskLifecycleTests(unittest.TestCase):
                 )
         return self.store.get_task(task["task_id"])
 
+    def test_lifecycle_query_indexes_are_created(self):
+        with self.store._connect() as con:
+            names = {
+                row["name"]
+                for row in con.execute("PRAGMA index_list(agent_tasks)")
+            }
+        self.assertIn("idx_agent_tasks_queued_oldest", names)
+        self.assertIn("idx_agent_tasks_running_claimed", names)
+
     def test_stale_running_task_is_failed_not_requeued(self):
         task = self._running("stale", claimed_at=100.0)
         result = self.lifecycle.recover_stale_tasks(

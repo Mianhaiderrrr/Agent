@@ -115,6 +115,16 @@ class AgentTaskStore:
                     CREATE INDEX IF NOT EXISTS idx_agent_tasks_agent_created
                     ON agent_tasks(agent_id, created_at)
                 """)
+                con.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_agent_tasks_queued_oldest
+                    ON agent_tasks(created_at, task_id)
+                    WHERE status = 'queued'
+                """)
+                con.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_agent_tasks_running_claimed
+                    ON agent_tasks(claimed_at, task_id)
+                    WHERE status = 'running' AND claimed_at IS NOT NULL
+                """)
 
     @staticmethod
     def _json(value: Any) -> str:
