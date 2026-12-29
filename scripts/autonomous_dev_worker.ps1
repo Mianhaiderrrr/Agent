@@ -65,8 +65,8 @@ $($ctx.ToString())
  Write-Output "FILES=$($actual -join ',')"
  Write-Output "BACKUP=$bundle"
 }catch{
- Write-Error $_
- if($applied -and $base){& git -C $Workspace reset --hard $base;if($LASTEXITCODE -eq 0){Write-Warning "ROLLBACK=PASS"}else{Write-Error "ROLLBACK_FAILED; backup retained."}}
+ Write-Warning ("WORKER_ERROR=" + $_.Exception.Message)
+ if($applied -and $base){& git -C $Workspace reset --hard $base;if($LASTEXITCODE -eq 0){Write-Warning "ROLLBACK=PASS"}else{Write-Warning "ROLLBACK_FAILED; backup retained."}}
  throw
 }finally{if($lock){$lock.Dispose()};Stop-Transcript|Out-Null}
 )|ForEach-Object{$_.Groups[1].Value}|Select-Object -Unique)
