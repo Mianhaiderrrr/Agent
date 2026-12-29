@@ -45,6 +45,12 @@ if (-not $bootstrap.Contains('agent-dev')) {
 if (-not $bootstrap.Contains('ExpectedCommitSha') -or -not $bootstrap.Contains('Cloned branch HEAD does not match the installer-pinned commit')) {
     throw "Bootstrapper does not enforce installer-pinned commit identity."
 }
+if (-not $bootstrap.Contains('Reusing verified isolated workspace')) {
+    throw "Bootstrapper cannot safely resume a previously created isolated workspace."
+}
+if (-not $bootstrap.Contains('*> $Log')) {
+    throw "Bootstrapper does not safely capture native test output without PowerShell error promotion."
+}
 
 Write-Output "DEV_WORKSPACE_SCRIPT_PARSE_TESTS=PASS"
 Write-Output "DEV_WORKSPACE_UPDATE_GUARD_TESTS=PASS"
