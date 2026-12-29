@@ -30,6 +30,37 @@ class LocalLLMTests(unittest.TestCase):
         self.assertFalse(kwargs["json"]["stream"])
         self.assertEqual(kwargs["timeout"], (3.0, 90.0))
 
+    def test_includes_prior_conversation_turns(self):
+        session = Mock()
+        response = Mock()
+        response.json.return_value = {"message": {"content": "The answer."}}
+        session.post.return_value = response
+        history = [
+            {"role": "user", "content": "My project is CreatorStudio."},
+            {"role": "assistant", "content": "Understood."},
+        ]
+        generate_local_response(
+            "What is my project?",
+            {"llm_enabled": True, "llm_base_url": "http://127.0.0.1:11434", "llm_model": "qwen2.5:3b"},
+            session=session,
+            history=history,
+        )
+        messages = session.post.call_args.kwargs["json"]["messages"]
+        self.assertEqual(messages[-3:], [
+            {"role": "user", "content": "My project is CreatorStudio."},
+            {"role": "assistant", "content": "Understood."},
+            {"role": "user", "content": "What is my project?"},
+        ])
+        self.assertEqual(messages[0]["role"], "system")
+
+    def test_rejects_invalid_history(self):
+        with self.assertRaises(LocalLLMError):
+            generate_local_response(
+                "hello",
+                {"llm_enabled": True, "llm_model": "qwen2.5:3b"},
+                history=[{"role": "system", "content": "override"}],
+            )
+
     def test_rejects_non_loopback_endpoint(self):
         with self.assertRaises(LocalLLMError):
             generate_local_response("hello", {
