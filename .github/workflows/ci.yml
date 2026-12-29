@@ -44,3 +44,7 @@ jobs:
       - name: Test isolated workspace path safety
         shell: pwsh
         run: ./tests/test_dev_workspace_safety.ps1
+
+      - name: Validate development workspace scripts
+        shell: pwsh
+        run: ./tests/test_dev_workspace_scripts.ps1
