@@ -165,10 +165,12 @@ async function cancelAgentTask(taskId){
 $("agentRefresh").onclick=refreshAgentManagement;
 $("agentStatus").onchange=refreshAgentManagement;
 
+let conversationId=localStorage.getItem("jarvisConversationId");
+if(!conversationId){conversationId=crypto.randomUUID().replace(/-/g,"");localStorage.setItem("jarvisConversationId",conversationId)}
 async function send(text){
  text=text??$("message").value.trim();if(!text)return;
  $("message").value=text;$("status").textContent="Thinking…";
- try{const r=await api("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})});
+ try{const r=await api("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,conversation_id:conversationId})});
  lastAnswer=r.answer;$("response").textContent=lastAnswer;$("status").textContent="Done. No unapproved file changes were made.";refresh();
  }catch(e){$("status").textContent=e.message}
 }
