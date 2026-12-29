@@ -42,6 +42,9 @@ if (-not $updater.Contains('Only the approved isolated development branch')) {
 if (-not $bootstrap.Contains('agent-dev')) {
     throw "Bootstrapper does not use the stable isolated workspace location."
 }
+if (-not $bootstrap.Contains('ExpectedCommitSha') -or -not $bootstrap.Contains('Cloned branch HEAD does not match the installer-pinned commit')) {
+    throw "Bootstrapper does not enforce installer-pinned commit identity."
+}
 
 Write-Output "DEV_WORKSPACE_SCRIPT_PARSE_TESTS=PASS"
 Write-Output "DEV_WORKSPACE_UPDATE_GUARD_TESTS=PASS"
