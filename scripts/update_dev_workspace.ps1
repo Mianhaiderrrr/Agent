@@ -13,6 +13,14 @@ param(
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
+# Python, pip, and other native tools may write normal progress/test output to stderr.
+# Prevent PowerShell 7 from converting that stream into a terminating error.
+$HadNativeCommandPreference = Test-Path Variable:\PSNativeCommandUseErrorActionPreference
+if ($HadNativeCommandPreference) {
+    $PreviousNativeCommandPreference = $PSNativeCommandUseErrorActionPreference
+    $PSNativeCommandUseErrorActionPreference = $false
+}
+
 function Invoke-Git {
     param([string[]]$Arguments, [string]$Failure)
     $CapturePath = Join-Path ([IO.Path]::GetTempPath()) ("jarvis-git-" + [Guid]::NewGuid().ToString("N") + ".log")
@@ -156,4 +164,7 @@ catch {
 }
 finally {
     if ($Lock) { $Lock.Dispose() }
+    if ($HadNativeCommandPreference) {
+        $PSNativeCommandUseErrorActionPreference = $PreviousNativeCommandPreference
+    }
 }
