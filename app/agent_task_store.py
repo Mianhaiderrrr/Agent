@@ -17,6 +17,8 @@ from typing import Any
 from app.agent_policy import (
     AgentPolicyError,
     classify_agent_task,
+    validate_approval_actor,
+    validate_approval_reference,
     validate_result_payload,
     validate_task_payload,
 )
@@ -251,8 +253,16 @@ class AgentTaskStore:
                 "Approval completion must be validated by the permission layer first."
             )
         if new_status == "queued" and expected_status == "awaiting_approval":
-            if not approval_id:
+            if not isinstance(approval_id, str) or not approval_id.strip():
                 raise InvalidTaskTransition("Validated approval reference is required.")
+            if not isinstance(approved_by, str) or not approved_by.strip():
+                raise InvalidTaskTransition("Approver identity is required.")
+            if len(approval_id.strip()) > 200 or len(approved_by.strip()) > 200:
+                raise InvalidTaskTransition("Approval identity or reference is too long.")
+        elif approval_id is not None or approved_by is not None:
+            raise InvalidTaskTransition(
+                "Approval identity and reference are only valid when releasing an approval hold."
+            )
         if result is not None:
             try:
                 validate_result_payload(result)
@@ -266,6 +276,25 @@ class AgentTaskStore:
         now = time.time()
         with self._connect() as con:
             con.execute("BEGIN IMMEDIATE")
+            if expected_status == "awaiting_approval" and new_status == "queued":
+                held = con.execute(
+                    "SELECT agent_id, approval_id FROM agent_tasks "
+                    "WHERE task_id = ? AND status = ?",
+                    (task_id, expected_status),
+                ).fetchone()
+                if held is None:
+                    con.rollback()
+                    raise InvalidTaskTransition(
+                        "Task status changed or expected status did not match."
+                    )
+                try:
+                    validate_approval_reference(
+                        approval_id, held["approval_id"] or ""
+                    )
+                    validate_approval_actor(held["agent_id"], approved_by)
+                except AgentPolicyError as exc:
+                    con.rollback()
+                    raise InvalidTaskTransition(str(exc)) from exc
             cursor = con.execute("""
                 UPDATE agent_tasks
                 SET status = ?,

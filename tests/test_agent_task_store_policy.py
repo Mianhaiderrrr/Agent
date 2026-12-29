@@ -64,5 +64,61 @@ class AgentTaskStorePolicyBoundaryTests(unittest.TestCase):
         self.assertEqual(task["status"], "awaiting_approval")
 
 
+    def test_approval_hold_cannot_be_released_without_matching_reference(self):
+        task = self.store.create_task(
+            "agent-a", "testing", {}, awaiting_approval=True,
+            approval_id="approval-correct",
+        )
+        for supplied in ("approval-wrong", "", None):
+            with self.subTest(supplied=supplied):
+                with self.assertRaises(TaskStoreError):
+                    self.store.transition(
+                        task["task_id"], "awaiting_approval", "queued",
+                        approval_id=supplied, approved_by="human-reviewer",
+                    )
+        self.assertEqual(
+            self.store.get_task(task["task_id"])["status"], "awaiting_approval"
+        )
+
+    def test_agent_cannot_approve_its_own_held_task(self):
+        task = self.store.create_task(
+            "agent-a", "file_change", {}, awaiting_approval=True,
+            approval_id="approval-1",
+        )
+        with self.assertRaisesRegex(TaskStoreError, "cannot approve its own"):
+            self.store.transition(
+                task["task_id"], "awaiting_approval", "queued",
+                approval_id="approval-1", approved_by=" AGENT-A ",
+            )
+        self.assertEqual(
+            self.store.get_task(task["task_id"])["status"], "awaiting_approval"
+        )
+
+    def test_approval_release_requires_human_identity_and_reference(self):
+        task = self.store.create_task(
+            "agent-a", "testing", {}, awaiting_approval=True,
+            approval_id="approval-1",
+        )
+        with self.assertRaisesRegex(TaskStoreError, "Approver identity"):
+            self.store.transition(
+                task["task_id"], "awaiting_approval", "queued",
+                approval_id="approval-1",
+            )
+        released = self.store.transition(
+            task["task_id"], "awaiting_approval", "queued",
+            approval_id="approval-1", approved_by="human-reviewer",
+        )
+        self.assertEqual(released["status"], "queued")
+        self.assertEqual(released["approved_by"], "human-reviewer")
+
+    def test_approval_metadata_cannot_be_injected_on_other_transitions(self):
+        task = self.store.create_task("agent-a", "project_search", {})
+        with self.assertRaisesRegex(TaskStoreError, "only valid"):
+            self.store.transition(
+                task["task_id"], "queued", "running",
+                approval_id="fake", approved_by="human-reviewer",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
