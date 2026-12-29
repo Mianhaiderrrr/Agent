@@ -14,6 +14,12 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from app.agent_policy import (
+    AgentPolicyError,
+    validate_result_payload,
+    validate_task_payload,
+)
+
 STATUSES = frozenset({
     "queued", "awaiting_approval", "running",
     "succeeded", "failed", "cancelled",
@@ -111,7 +117,7 @@ class AgentTaskStore:
     def _json(value: Any) -> str:
         try:
             return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, RecursionError) as exc:
             raise TaskStoreError("Task data must be JSON serializable.") from exc
 
     @staticmethod
@@ -135,8 +141,10 @@ class AgentTaskStore:
             raise TaskStoreError("agent_id is required.")
         if not isinstance(category, str) or not category.strip():
             raise TaskStoreError("category is required.")
-        if not isinstance(payload, dict):
-            raise TaskStoreError("payload must be an object.")
+        try:
+            validate_task_payload(payload)
+        except AgentPolicyError as exc:
+            raise TaskStoreError(str(exc)) from exc
         if awaiting_approval and not approval_id:
             raise TaskStoreError("An approval reference is required.")
         if not awaiting_approval and approval_id is not None:
@@ -224,6 +232,11 @@ class AgentTaskStore:
         if new_status == "queued" and expected_status == "awaiting_approval":
             if not approval_id:
                 raise InvalidTaskTransition("Validated approval reference is required.")
+        if result is not None:
+            try:
+                validate_result_payload(result)
+            except AgentPolicyError as exc:
+                raise TaskStoreError(str(exc)) from exc
         if new_status == "succeeded" and result is None:
             result_json = None
         else:
