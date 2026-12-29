@@ -98,6 +98,7 @@ class ActualMainRouteTests(unittest.TestCase):
         from unittest.mock import patch
         import app.main as main
         from app.local_auth import init_auth, setup_account, create_session
+        from app.conversation_memory import ConversationStore
 
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -140,6 +141,9 @@ class ActualMainRouteTests(unittest.TestCase):
         self.db_patch = patch.object(main, "db", isolated_db)
         self.db_patch.start()
         self.addCleanup(self.db_patch.stop)
+        self.memory_patch = patch.object(main, "CONVERSATION_STORE", ConversationStore(self.db))
+        self.memory_patch.start()
+        self.addCleanup(self.memory_patch.stop)
 
         app = FastAPI()
         app.router.routes.extend([
@@ -166,6 +170,29 @@ class ActualMainRouteTests(unittest.TestCase):
     def test_real_status_route(self):
         r = self.client.get("/api/status", headers=self.headers)
         self.assertEqual(r.status_code, 200)
+
+    def test_real_conversation_history_route(self):
+        import app.main as main
+        main.CONVERSATION_STORE.append_exchange("integration", "Hello", "Hi")
+        r = self.client.get("/api/conversations/integration", headers=self.headers)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["messages"], [
+            {"role": "user", "content": "Hello"},
+            {"role": "assistant", "content": "Hi"},
+        ])
+
+    def test_real_conversation_delete_requires_local_mutation_header(self):
+        import app.main as main
+        main.CONVERSATION_STORE.append_exchange("integration", "Hello", "Hi")
+        denied = self.client.delete("/api/conversations/integration", headers=self.headers)
+        self.assertEqual(denied.status_code, 403)
+        allowed = self.client.delete(
+            "/api/conversations/integration",
+            headers={**self.headers, "X-Jarvis-Request": "1"},
+        )
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(allowed.json()["deleted_messages"], 2)
+
 
     def test_real_tasks_route(self):
         r = self.client.get("/api/tasks", headers=self.headers)
