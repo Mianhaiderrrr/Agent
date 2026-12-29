@@ -5,7 +5,8 @@ param(
     [string]$RepositoryUrl = "https://github.com/Mianhaiderrrr/Agent.git",
     [string]$Branch = "agent/autonomous-development-pipeline",
     [string]$WorkspaceRoot = (Join-Path $env:LOCALAPPDATA "CreatorStudioAI\dev-workspaces"),
-    [string]$LiveRoot = "C:\CreatorStudioAI\agent"
+    [string]$LiveRoot = "C:\CreatorStudioAI\agent",
+    [string]$ExpectedCommitSha = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -70,8 +71,73 @@ try {
             throw "Cloned workspace is not on the approved development branch."
         }
         $Head = (& git rev-parse HEAD).Trim()
-        if ($LASTEXITCODE -ne 0 -or $Head -notmatch '^[0-9a-f]{40}$') {
+        if ($LASTEXITCODE -ne 0 -or $Head -notmatch '^[0-9a-f]{40}
+        $VenvPython = Join-Path $Workspace ".venv\Scripts\python.exe"
+        Invoke-Checked -FilePath $Python -Arguments ($PythonArgs + @("-m", "venv", ".venv")) -Failure "Virtual environment creation failed"
+        if (-not (Test-Path -LiteralPath $VenvPython)) { throw "Virtual environment Python was not created." }
+
+        $Log = Join-Path $Workspace "dev-workspace-test.log"
+        Write-Host "Installing free project/test dependencies..."
+        Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "pip", "install", "--upgrade", "pip") -Failure "pip upgrade failed"
+        Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "pip", "install", "-r", "requirements-test.txt") -Failure "Dependency installation failed"
+        Write-Host "Compiling Python modules..."
+        Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "compileall", "-q", "app", "tests") -Failure "Python compilation failed"
+        Write-Host "Running complete regression suite..."
+        & $VenvPython -m unittest discover -s tests -v 2>&1 | Tee-Object -FilePath $Log
+        if ($LASTEXITCODE -ne 0) { throw "Regression suite failed. Review $Log" }
+
+        Write-Host "ISOLATED_WORKSPACE_TESTS=PASS"
+        Write-Host "BRANCH=$Branch"
+        Write-Host "COMMIT=$Head"
+        Write-Host "WORKSPACE=$Workspace"
+        Write-Host "TEST_LOG=$Log"
+        Write-Host "LIVE_INSTALLATION=UNCHANGED"
+    } finally {
+        Pop-Location
+    }
+} catch {
+    Write-Error $_
+    if ($CreatedByThisRun) {
+        Write-Warning "The isolated workspace was retained for diagnosis. The live installation was not touched."
+    }
+    throw
+}
+) {
             throw "Could not verify the checked-out commit."
+        }
+        if ($ExpectedCommitSha -and ($ExpectedCommitSha -notmatch '^[0-9a-f]{40}
+        $VenvPython = Join-Path $Workspace ".venv\Scripts\python.exe"
+        Invoke-Checked -FilePath $Python -Arguments ($PythonArgs + @("-m", "venv", ".venv")) -Failure "Virtual environment creation failed"
+        if (-not (Test-Path -LiteralPath $VenvPython)) { throw "Virtual environment Python was not created." }
+
+        $Log = Join-Path $Workspace "dev-workspace-test.log"
+        Write-Host "Installing free project/test dependencies..."
+        Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "pip", "install", "--upgrade", "pip") -Failure "pip upgrade failed"
+        Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "pip", "install", "-r", "requirements-test.txt") -Failure "Dependency installation failed"
+        Write-Host "Compiling Python modules..."
+        Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "compileall", "-q", "app", "tests") -Failure "Python compilation failed"
+        Write-Host "Running complete regression suite..."
+        & $VenvPython -m unittest discover -s tests -v 2>&1 | Tee-Object -FilePath $Log
+        if ($LASTEXITCODE -ne 0) { throw "Regression suite failed. Review $Log" }
+
+        Write-Host "ISOLATED_WORKSPACE_TESTS=PASS"
+        Write-Host "BRANCH=$Branch"
+        Write-Host "COMMIT=$Head"
+        Write-Host "WORKSPACE=$Workspace"
+        Write-Host "TEST_LOG=$Log"
+        Write-Host "LIVE_INSTALLATION=UNCHANGED"
+    } finally {
+        Pop-Location
+    }
+} catch {
+    Write-Error $_
+    if ($CreatedByThisRun) {
+        Write-Warning "The isolated workspace was retained for diagnosis. The live installation was not touched."
+    }
+    throw
+}
+ -or $Head -ne $ExpectedCommitSha)) {
+            throw "Cloned branch HEAD does not match the installer-pinned commit. Refusing to continue."
         }
 
         $VenvPython = Join-Path $Workspace ".venv\Scripts\python.exe"
