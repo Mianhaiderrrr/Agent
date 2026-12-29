@@ -14,8 +14,19 @@ $ProgressPreference = "SilentlyContinue"
 
 function Invoke-Checked {
     param([string]$FilePath, [string[]]$Arguments, [string]$Failure)
-    & $FilePath @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "$Failure (exit code $LASTEXITCODE)" }
+    # Native tools (notably git clone) write normal progress to stderr. In Windows
+    # PowerShell 5.1, ErrorActionPreference=Stop can promote that stream to a
+    # terminating NativeCommandError. Temporarily use Continue and trust the
+    # process exit code, which is the authoritative success signal.
+    $PreviousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        & $FilePath @Arguments
+        $NativeExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $PreviousErrorActionPreference
+    }
+    if ($NativeExitCode -ne 0) { throw "$Failure (exit code $NativeExitCode)" }
 }
 
 if ($RepositoryUrl -ne "https://github.com/Mianhaiderrrr/Agent.git") {
