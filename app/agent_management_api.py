@@ -100,13 +100,11 @@ def create_agent_management_router(
             "queued", "awaiting_approval", "running", "succeeded", "failed", "cancelled"
         )}
         try:
-            tasks = store.list_tasks(limit=500)
+            for status in counts:
+                counts[status] = store.count_tasks(status=status)
+            total_tasks = store.count_tasks()
         except TaskStoreError as exc:
             raise HTTPException(503, "Agent task store is unavailable.") from exc
-        for task in tasks:
-            status = task.get("status")
-            if status in counts:
-                counts[status] += 1
         scheduler_orchestrator = getattr(scheduler, "orchestrator", None)
         return {
             "runtime": "local",
@@ -114,7 +112,7 @@ def create_agent_management_router(
             "scheduler_configured": scheduler is not None,
             "automatic_recovery": False,
             "task_counts": counts,
-            "total_tasks": len(tasks),
+            "total_tasks": total_tasks,
         }
 
     @router.get("/tasks")

@@ -241,6 +241,28 @@ class AgentTaskStore:
             ).fetchall()
         return [self._decode(row) for row in rows]
 
+    def count_tasks(
+        self, *, agent_id: str | None = None, status: str | None = None
+    ) -> int:
+        """Return an exact task count without loading task payloads into memory."""
+        if status is not None and status not in STATUSES:
+            raise TaskStoreError("Unknown task status.")
+        if agent_id is not None and not isinstance(agent_id, str):
+            raise TaskStoreError("agent_id must be a string.")
+        clauses, values = [], []
+        if agent_id is not None:
+            clauses.append("agent_id = ?")
+            values.append(agent_id)
+        if status is not None:
+            clauses.append("status = ?")
+            values.append(status)
+        where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+        with self._connect() as con:
+            row = con.execute(
+                f"SELECT COUNT(*) AS task_count FROM agent_tasks{where}", values
+            ).fetchone()
+        return int(row["task_count"])
+
     def list_queued_tasks_oldest_first(self, *, limit: int = 500) -> list[dict[str, Any]]:
         """Return the oldest queued tasks without a newest-first window hiding them."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:

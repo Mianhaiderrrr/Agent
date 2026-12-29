@@ -69,6 +69,20 @@ class AgentManagementApiTests(unittest.TestCase):
         self.assertFalse(data["scheduler_configured"])
         self.assertFalse(data["automatic_recovery"])
 
+    def test_overview_counts_all_tasks_beyond_list_limit(self):
+        for index in range(501):
+            self.store.create_task("agent-a", "project_search", {"index": index})
+        self.store.create_task(
+            "agent-a", "project_search", {}, awaiting_approval=True,
+            approval_id="approval-overview-overflow",
+        )
+        response = self.client.get("/api/agent-management/overview")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["total_tasks"], 502)
+        self.assertEqual(data["task_counts"]["queued"], 501)
+        self.assertEqual(data["task_counts"]["awaiting_approval"], 1)
+
     def test_task_list_can_filter_by_status(self):
         queued = self.store.create_task("agent-a", "project_search", {})
         self.store.create_task("agent-a", "project_search", {}, awaiting_approval=True,
