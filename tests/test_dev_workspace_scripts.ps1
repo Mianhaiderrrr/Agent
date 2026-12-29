@@ -34,10 +34,15 @@ $requiredUpdaterGuards = @(
     'LIVE_INSTALLATION=UNCHANGED',
     'ExpectedCommitSha',
     'Fetched branch does not match the installer-pinned commit',
-    '*> $Log'
+    '*> $Log',
+    '*> $CapturePath',
+    '[IO.Path]::GetTempPath()'
 )
 foreach ($guard in $requiredUpdaterGuards) {
     if (-not $updater.Contains($guard)) { throw "Updater is missing required safety control: $guard" }
+}
+if ($updater.Contains('2>&1')) {
+    throw "Updater must capture native Git streams without PowerShell stderr promotion."
 }
 if (-not $updater.Contains('Only the approved isolated development branch')) {
     throw "Updater does not enforce the development branch allowlist."
