@@ -53,15 +53,34 @@ Assert-NoReparsePointInPath -Path $LiveRoot
 
 $null = New-Item -ItemType Directory -Path $ResolvedWorkspaceRoot -Force
 $Workspace = Join-Path $ResolvedWorkspaceRoot "agent-dev"
-if (Test-Path -LiteralPath $Workspace) {
-    throw "Workspace already exists. Use update_dev_workspace.ps1 after reviewing its status: $Workspace"
-}
-
 $CreatedByThisRun = $false
 try {
-    Write-Host "Creating isolated workspace: $Workspace"
-    Invoke-Checked -FilePath "git" -Arguments @("clone", "--single-branch", "--branch", $Branch, $RepositoryUrl, $Workspace) -Failure "Git clone failed"
-    $CreatedByThisRun = $true
+    if (Test-Path -LiteralPath $Workspace) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Workspace ".git"))) {
+            throw "Existing workspace is not a Git repository. It was left untouched: $Workspace"
+        }
+        $ExistingOrigin = (& git -C $Workspace remote get-url origin).Trim()
+        if ($LASTEXITCODE -ne 0 -or $ExistingOrigin -ne $RepositoryUrl) {
+            throw "Existing workspace origin failed verification. It was left untouched."
+        }
+        $ExistingBranch = (& git -C $Workspace branch --show-current).Trim()
+        if ($LASTEXITCODE -ne 0 -or $ExistingBranch -ne $Branch) {
+            throw "Existing workspace branch failed verification. It was left untouched."
+        }
+        $ExistingHead = (& git -C $Workspace rev-parse HEAD).Trim()
+        if ($LASTEXITCODE -ne 0 -or ($ExpectedCommitSha -and $ExistingHead -ne $ExpectedCommitSha)) {
+            throw "Existing workspace commit failed pinned verification. It was left untouched."
+        }
+        $ExistingStatus = @(& git -C $Workspace status --porcelain)
+        if ($LASTEXITCODE -ne 0 -or $ExistingStatus.Count -gt 0) {
+            throw "Existing workspace has local changes. It was left untouched."
+        }
+        Write-Host "Reusing verified isolated workspace: $Workspace"
+    } else {
+        Write-Host "Creating isolated workspace: $Workspace"
+        Invoke-Checked -FilePath "git" -Arguments @("clone", "--single-branch", "--branch", $Branch, $RepositoryUrl, $Workspace) -Failure "Git clone failed"
+        $CreatedByThisRun = $true
+    }
 
     Push-Location $Workspace
     try {
@@ -94,9 +113,11 @@ try {
         Write-Host "Compiling Python modules..."
         Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "compileall", "-q", "app", "tests") -Failure "Python compilation failed"
         Write-Host "Running complete regression suite..."
-        & $VenvPython -m unittest discover -s tests -v 2>&1 | Tee-Object -FilePath $Log
-        if ($LASTEXITCODE -ne 0) {
-            throw "Regression suite failed. Review $Log"
+        & $VenvPython -m unittest discover -s tests -v *> $Log
+        $TestExitCode = $LASTEXITCODE
+        Get-Content -LiteralPath $Log -Tail 25
+        if ($TestExitCode -ne 0) {
+            throw "Regression suite failed with exit code $TestExitCode. Review $Log"
         }
 
         Write-Host "ISOLATED_WORKSPACE_TESTS=PASS"
@@ -109,7 +130,7 @@ try {
         Pop-Location
     }
 } catch {
-    Write-Error $_
+    Write-Warning ("Setup failed: " + $_.Exception.Message)
     if ($CreatedByThisRun) {
         Write-Warning "The isolated workspace was retained for diagnosis. The live installation was not touched."
     }
