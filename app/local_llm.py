@@ -93,3 +93,39 @@ def generate_local_response(
     if not isinstance(answer, str) or not answer.strip():
         raise LocalLLMError("The local model returned an empty response.")
     return answer.strip()[:12000]
+
+
+
+def get_local_model_status(
+    config: dict[str, Any],
+    *,
+    timeout: tuple[float, float] = (1.0, 1.0),
+    session: Any = requests,
+) -> dict[str, Any]:
+    """Check that the configured model is installed in the loopback Ollama service."""
+    if not isinstance(config, dict) or config.get("llm_enabled") is not True:
+        return {"enabled": False, "available": False, "model": None, "reason": "Local AI is disabled."}
+    model = config.get("llm_model")
+    if not isinstance(model, str) or not model.strip():
+        return {"enabled": True, "available": False, "model": None, "reason": "No local model is configured."}
+    try:
+        endpoint = _validated_endpoint(config)
+        response = session.get(endpoint + "/api/tags", timeout=timeout)
+        response.raise_for_status()
+        data = response.json()
+    except (requests.RequestException, LocalLLMError, ValueError, TypeError):
+        return {"enabled": True, "available": False, "model": model.strip(), "reason": "Ollama is not responding on the local endpoint."}
+    models = data.get("models") if isinstance(data, dict) else None
+    if not isinstance(models, list):
+        return {"enabled": True, "available": False, "model": model.strip(), "reason": "Ollama returned an invalid model list."}
+    installed = {
+        item.get("name") or item.get("model")
+        for item in models if isinstance(item, dict)
+    }
+    available = model.strip() in installed
+    return {
+        "enabled": True,
+        "available": available,
+        "model": model.strip(),
+        "reason": "Local model ready." if available else "Configured model is not installed in Ollama.",
+    }
