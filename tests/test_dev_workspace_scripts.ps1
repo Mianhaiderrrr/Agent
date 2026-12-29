@@ -60,5 +60,7 @@ if (-not $bootstrap.Contains('*> $Log')) {
     throw "Bootstrapper does not safely capture native test output without PowerShell error promotion."
 }
 
+& (Join-Path $PSScriptRoot "test_autonomous_dev_worker_scripts.ps1")
+
 Write-Output "DEV_WORKSPACE_SCRIPT_PARSE_TESTS=PASS"
 Write-Output "DEV_WORKSPACE_UPDATE_GUARD_TESTS=PASS"

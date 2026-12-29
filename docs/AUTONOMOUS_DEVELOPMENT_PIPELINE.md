@@ -60,3 +60,37 @@ explicit step after:
 
 No automatic merge to `master`, live deployment, service restart, or removal
 of existing modules is permitted by this pipeline.
+
+## Bounded local autonomous development worker
+
+The optional local worker uses the installed Ollama model (default
+`qwen2.5:3b`) to propose one small change per cycle. It runs only in the
+isolated development workspace and only on
+`agent/autonomous-development-pipeline`.
+
+- It refuses dirty workspaces, unexpected origins, other branches, and the
+  live installation path.
+- Generated patches are restricted to existing application, test, and
+  documentation paths, with file and size limits.
+- A verified Git bundle is created before applying a patch.
+- Compilation and the complete unittest suite must pass before a normal
+  (non-force) push.
+- Failed validation rolls the isolated workspace back to its prior commit.
+- A local transcript and patch candidate are retained under
+  `%LOCALAPPDATA%\CreatorStudioAI\autonomous-dev`.
+- The scheduled task runs as the current user, only while that user is logged
+  in, with one instance at a time and a bounded execution time.
+- It does not merge, deploy, modify the live installation, or remove modules.
+
+After the latest branch has been fetched into the isolated workspace and its
+tests pass, install the optional scheduled worker from that workspace:
+
+```powershell
+& ".\scripts\install_autonomous_dev_worker.ps1"
+```
+
+The default cadence is one attempt every 30 minutes. Ollama must be running
+locally and the configured model must be installed. A cycle may legitimately
+produce no change when the model cannot identify a safe improvement. The
+worker is experimental until it has completed a real local cycle and its
+resulting GitHub CI run has passed.
