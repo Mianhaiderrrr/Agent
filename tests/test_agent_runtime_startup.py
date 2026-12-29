@@ -9,6 +9,7 @@ from app.agent_orchestrator import AgentOrchestrator
 from app.agent_task_store import AgentTaskStore
 from app.agent_events import AgentEventStore
 from app.legacy_executor_adapter import LegacyExecutorAdapter
+from app.agent_scheduler import AgentScheduler
 import app.main as main
 
 
@@ -35,7 +36,7 @@ class AgentRuntimeStartupTests(unittest.TestCase):
             for key in (
                 "agent_store", "agent_orchestrator",
                 "agent_approval_bridge", "agent_executor_adapter",
-                "agent_event_store",
+                "agent_event_store", "agent_scheduler",
             )
         }
         self.old_present = {
@@ -80,12 +81,15 @@ class AgentRuntimeStartupTests(unittest.TestCase):
         bridge = main.app.state.agent_approval_bridge
         adapter = main.app.state.agent_executor_adapter
         events = main.app.state.agent_event_store
+        scheduler = main.app.state.agent_scheduler
 
         self.assertIsInstance(store, AgentTaskStore)
         self.assertIsInstance(events, AgentEventStore)
         self.assertIsInstance(orchestrator, AgentOrchestrator)
         self.assertIsInstance(bridge, AgentApprovalBridge)
         self.assertIsInstance(adapter, LegacyExecutorAdapter)
+        self.assertIsInstance(scheduler, AgentScheduler)
+        self.assertIs(scheduler.orchestrator, orchestrator)
         self.assertIs(orchestrator.store, store)
         self.assertIs(orchestrator.executor, adapter)
         self.assertIs(orchestrator.event_store, events)
