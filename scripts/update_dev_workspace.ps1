@@ -21,7 +21,8 @@ function Invoke-Git {
         $GitExitCode = $LASTEXITCODE
         $Output = ""
         if (Test-Path -LiteralPath $CapturePath) {
-            $Output = Get-Content -LiteralPath $CapturePath -Raw
+            $CapturedOutput = Get-Content -LiteralPath $CapturePath -Raw
+            if ($null -ne $CapturedOutput) { $Output = [string]$CapturedOutput }
         }
         if ($GitExitCode -ne 0) {
             throw "$Failure (git exit $GitExitCode): $Output"
