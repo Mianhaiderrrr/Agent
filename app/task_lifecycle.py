@@ -83,41 +83,20 @@ class TaskLifecycleManager:
             raise TaskLifecycleError("now must be a finite timestamp.")
 
         try:
-            running = self.store.list_tasks(status="running", limit=500)
+            recovered = self.store.fail_stale_running_tasks(
+                float(current_time) - age,
+                limit=size,
+                now=float(current_time),
+            )
         except TaskStoreError as exc:
-            raise TaskLifecycleError("Unable to inspect running tasks.") from exc
+            raise TaskLifecycleError("Unable to recover stale running tasks.") from exc
+        except Exception as exc:
+            raise TaskLifecycleError("Unable to recover stale running tasks.") from exc
 
-        candidates = []
-        for task in running:
-            if not isinstance(task, dict):
-                continue
-            task_id = task.get("task_id")
-            claimed_at = task.get("claimed_at")
-            if not isinstance(task_id, str) or not task_id:
-                continue
-            if not isinstance(claimed_at, (int, float)) or isinstance(claimed_at, bool):
-                continue
-            if float(current_time) - float(claimed_at) >= age:
-                candidates.append((float(claimed_at), task_id))
-
-        candidates.sort(key=lambda item: (item[0], item[1]))
-        recovered = []
-        skipped = []
-        for _, task_id in candidates[:size]:
-            try:
-                self.store.transition(
-                    task_id,
-                    "running",
-                    "failed",
-                    error="Task marked failed by stale-task recovery; automatic replay is disabled.",
-                )
-                recovered.append(task_id)
-            except (InvalidTaskTransition, TaskNotFound):
-                # A concurrent worker may have completed or changed this task.
-                skipped.append(task_id)
+        skipped: list[str] = []
 
         return {
-            "examined": min(len(candidates), size),
+            "examined": len(recovered),
             "recovered": len(recovered),
             "skipped": len(skipped),
             "recovered_task_ids": recovered,

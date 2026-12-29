@@ -328,6 +328,50 @@ class AgentTaskStore:
             con.commit()
         return self._decode(row)
 
+    def fail_stale_running_tasks(
+        self, cutoff: float, *, limit: int = 100, now: float | None = None
+    ) -> list[str]:
+        """Atomically fail stale running tasks without replaying side effects."""
+        import math
+
+        if isinstance(cutoff, bool) or not isinstance(cutoff, (int, float)):
+            raise TaskStoreError("cutoff must be a finite timestamp.")
+        if not math.isfinite(float(cutoff)):
+            raise TaskStoreError("cutoff must be a finite timestamp.")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise TaskStoreError("limit must be an integer between 1 and 500.")
+        current_time = time.time() if now is None else now
+        if (
+            isinstance(current_time, bool)
+            or not isinstance(current_time, (int, float))
+            or not math.isfinite(float(current_time))
+        ):
+            raise TaskStoreError("now must be a finite timestamp.")
+
+        reason = (
+            "Task marked failed by stale-task recovery; automatic replay is disabled."
+        )
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            rows = con.execute(
+                "SELECT task_id FROM agent_tasks "
+                "WHERE status = 'running' AND claimed_at IS NOT NULL "
+                "AND claimed_at <= ? "
+                "ORDER BY claimed_at ASC, task_id ASC LIMIT ?",
+                (float(cutoff), limit),
+            ).fetchall()
+            task_ids = [row["task_id"] for row in rows]
+            if task_ids:
+                placeholders = ",".join("?" for _ in task_ids)
+                con.execute(
+                    "UPDATE agent_tasks SET status = 'failed', error = ?, "
+                    "updated_at = ?, version = version + 1 "
+                    f"WHERE status = 'running' AND task_id IN ({placeholders})",
+                    (reason, float(current_time), *task_ids),
+                )
+            con.commit()
+        return task_ids
+
     def claim_next(self) -> dict[str, Any] | None:
         """Atomically claim one queued task; does not execute it."""
         now = time.time()

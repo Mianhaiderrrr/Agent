@@ -58,6 +58,18 @@ class TaskLifecycleTests(unittest.TestCase):
             2,
         )
 
+    def test_old_stale_task_is_not_hidden_by_newer_running_tasks(self):
+        stale = self._running("old-stale", claimed_at=10.0)
+        for index in range(500):
+            self._running(f"recent-{index}", claimed_at=190.0 + index / 1000)
+        result = self.lifecycle.recover_stale_tasks(
+            max_running_seconds=30, now=200.0, limit=1
+        )
+        updated = self.store.get_task(stale["task_id"])
+        self.assertEqual(result["recovered"], 1)
+        self.assertEqual(updated["status"], "failed")
+        self.assertEqual(updated["version"], stale["version"] + 1)
+
     def test_recovery_never_reexecutes_task(self):
         calls = []
         task = self._running("interrupted", claimed_at=1.0)
