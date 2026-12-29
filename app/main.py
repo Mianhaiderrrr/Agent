@@ -338,6 +338,7 @@ def home():
 def status():
 
     asr = Path(CONFIG["asr_python"])
+    llm_status = get_local_model_status(CONFIG)
 
     return {
 
@@ -356,9 +357,9 @@ def status():
         "asr_model": CONFIG["asr_model"],
 
         "llm_enabled": CONFIG["llm_enabled"],
-        "llm_available": get_local_model_status(CONFIG)["available"],
+        "llm_available": llm_status["available"],
         "llm_model": CONFIG.get("llm_model"),
-        "llm_note": get_local_model_status(CONFIG)["reason"],
+        "llm_note": llm_status["reason"],
 
         "safety": "Loopback only; no arbitrary shell execution."
 
