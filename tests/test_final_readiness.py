@@ -101,6 +101,8 @@ class FinalReadinessContractTests(unittest.TestCase):
         self.assertIn("does not install", readme)
         self.assertIn("does not send", readme)
         self.assertIn("Conversation history is stored", readme)
+        self.assertIn("explicit manual queue-runner action", readme)
+        self.assertIn("No hidden background scheduler", readme)
 
     def test_no_arbitrary_shell_execution_route_is_registered(self):
         main = source("app/main.py")
