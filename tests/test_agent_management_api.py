@@ -25,6 +25,35 @@ class AgentManagementApiTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_manual_scheduler_endpoint_runs_bounded_batch(self):
+        class FakeOrchestrator:
+            executor = object()
+        class FakeScheduler:
+            orchestrator = FakeOrchestrator()
+            def __init__(self):
+                self.calls = []
+            def run_once(self, *, batch_size):
+                self.calls.append(batch_size)
+                return {"considered": 1, "succeeded": 1, "failed": 0, "skipped": 0, "tasks": []}
+        scheduler = FakeScheduler()
+        app = FastAPI()
+        app.include_router(create_agent_management_router(
+            self.store, self.lifecycle, lambda request: self.owner, scheduler=scheduler
+        ))
+        client = TestClient(app)
+        response = client.post("/api/agent-management/scheduler/run-once?batch_size=3")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["succeeded"], 1)
+        self.assertEqual(scheduler.calls, [3])
+        overview = client.get("/api/agent-management/overview").json()
+        self.assertTrue(overview["executor_configured"])
+        self.assertTrue(overview["scheduler_configured"])
+        self.assertFalse(overview["automatic_recovery"])
+
+    def test_manual_scheduler_requires_configuration(self):
+        response = self.client.post("/api/agent-management/scheduler/run-once")
+        self.assertEqual(response.status_code, 503)
+
     def test_overview_reports_runtime_capabilities_and_task_counts(self):
         self.store.create_task("agent-a", "project_search", {})
         self.store.create_task("agent-a", "project_analysis", {})
