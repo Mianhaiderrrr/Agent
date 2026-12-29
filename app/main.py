@@ -502,7 +502,7 @@ def respond(message: str):
 
     if answer:
         tid = task("Local AI conversation", m, "completed", answer[:3500])
-        return answer + f"\\n\\nTask recorded: {tid[:8]}"
+        return answer + f"\n\nTask recorded: {tid[:8]}"
 
     tid = task("Conversation / planning request", m, "needs_planning",
                "Local model is disabled or unavailable. No cloud AI fallback was attempted.")
