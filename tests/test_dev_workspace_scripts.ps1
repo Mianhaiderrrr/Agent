@@ -31,7 +31,10 @@ $requiredUpdaterGuards = @(
     '@("bundle", "create",',
     '@("bundle", "verify",',
     'reset --hard',
-    'LIVE_INSTALLATION=UNCHANGED'
+    'LIVE_INSTALLATION=UNCHANGED',
+    'ExpectedCommitSha',
+    'Fetched branch does not match the installer-pinned commit',
+    '*> $Log'
 )
 foreach ($guard in $requiredUpdaterGuards) {
     if (-not $updater.Contains($guard)) { throw "Updater is missing required safety control: $guard" }
