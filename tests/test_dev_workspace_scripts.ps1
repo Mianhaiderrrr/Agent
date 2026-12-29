@@ -24,12 +24,12 @@ $updater = Get-Content -LiteralPath (Join-Path $PSScriptRoot "..\scripts\update_
 $bootstrap = Get-Content -LiteralPath (Join-Path $PSScriptRoot "..\scripts\start_dev_workspace.ps1") -Raw
 
 $requiredUpdaterGuards = @(
-    'git status',
+    '@("status", "--porcelain",',
     'merge-base',
-    'merge',
+    '@("merge", "--ff-only",',
     '--ff-only',
-    'bundle',
-    'bundle verify',
+    '@("bundle", "create",',
+    '@("bundle", "verify",',
     'reset --hard',
     'LIVE_INSTALLATION=UNCHANGED'
 )
