@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows-tests:
-    name: Windows / Python 3.12
+  python-regression:
+    name: Python / Windows 3.12
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -41,9 +41,25 @@ jobs:
       - name: Run complete regression suite
         run: python -m unittest discover -s tests -v
 
+  workspace-path-safety:
+    name: Workspace path safety / Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out isolated development branch
+        uses: actions/checkout@v4
+
       - name: Test isolated workspace path safety
         shell: pwsh
         run: ./tests/test_dev_workspace_safety.ps1
+
+  workspace-script-validation:
+    name: Workspace scripts / Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out isolated development branch
+        uses: actions/checkout@v4
 
       - name: Validate development workspace scripts
         shell: pwsh

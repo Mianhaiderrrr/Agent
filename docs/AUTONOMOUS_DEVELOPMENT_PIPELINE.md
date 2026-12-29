@@ -13,8 +13,9 @@ separate workspace.
 - Base commit: `2dbad0b9b951e9d6d595fce9e5c554c3b481cf4f`
 - Development branch: `agent/autonomous-development-pipeline`
 - CI: GitHub Actions on Windows with Python 3.12.
-- Test command: `python -m unittest discover -s tests -v`.
-- Static syntax check: `python -m compileall -q app tests`.
+- Python checks: compileall and the complete unittest suite.
+- PowerShell checks: isolated workspace path safety and workspace script validation.
+- Independent CI checks run as separate jobs in parallel.
 
 ## Safety boundaries
 
