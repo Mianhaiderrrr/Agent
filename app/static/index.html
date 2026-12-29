@@ -12,7 +12,7 @@ h1{margin:0;font-size:28px;letter-spacing:2px}small,.muted{color:var(--muted)}.p
 h2{font-size:16px;margin:0 0 12px;color:#e6ddff}textarea,input,button{font:inherit}textarea{width:100%;min-height:85px;background:#0d0d17;border:1px solid var(--line);color:white;border-radius:10px;padding:12px;resize:vertical}
 button{border:0;border-radius:10px;background:#7954c8;color:white;padding:10px 15px;cursor:pointer;font-weight:600}button.secondary{background:#29263a;border:1px solid #45405c}button:disabled{opacity:.5;cursor:wait}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.response{white-space:pre-wrap;background:#0d0d17;border:1px solid var(--line);border-radius:10px;padding:13px;min-height:90px;margin-top:12px;overflow-wrap:anywhere}
-.item{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.item:last-child{border:0}.tag{font-size:11px;color:#d8caff}
+.item{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.item:last-child{border:0}.tag{font-size:11px;color:#d8caff}.chat-entry{padding:10px 12px;margin:8px 0;border-radius:10px;background:#171626;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}.chat-entry.user{border-color:#4a3a70;background:#211a32}.chat-role{font-size:11px;color:#c9b7ff;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px}
 #mic{background:#3d286d}#status{margin-top:12px}.wide{grid-column:1/-1}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
 </style></head>
@@ -36,9 +36,9 @@ style="width:100%;padding:10px;margin:6px 0 12px">
 <section class="panel">
 <h2>Talk to Jarvis / جاروس سے بات کریں</h2>
 <textarea id="message" placeholder="Speak or type in English, Urdu, or mixed Urdu-English…"></textarea>
-<div class="actions"><button id="send">Send</button><button class="secondary" id="mic">● Record voice</button><button class="secondary" id="stop" disabled>Stop recording</button><button class="secondary" id="speak">Speak response</button></div>
+<div class="actions"><button id="send">Send</button><button class="secondary" id="newChat">New chat</button><button class="secondary" id="mic">● Record voice</button><button class="secondary" id="stop" disabled>Stop recording</button><button class="secondary" id="speak">Speak response</button></div>
 <div id="status" class="muted">Microphone permission is requested only when you press Record.</div>
-<div class="response" id="response">Assalam-o-alaikum. I'm Jarvis. My safe local foundation is online. / میں حاضر ہوں۔</div>
+<div class="response" id="response" aria-live="polite">Assalam-o-alaikum. I'm Jarvis. My local conversation memory is ready. / میں حاضر ہوں۔</div>
 </section>
 <section class="panel"><h2>System status</h2><div id="system" class="muted">Loading…</div></section>
 <section class="panel wide"><h2>Project Workflow Hub</h2><p class="muted">Create a plan, review it, then progress through separate approval and execution stages. No task runs when a plan is created.</p><textarea id="workflowRequest" placeholder="Describe a project search, analysis, test request, or proposed file change…"></textarea><div class="actions"><button id="createWorkflowPlan" type="button">Create project plan</button><button id="refreshWorkflows" class="secondary" type="button">Refresh workflows</button></div><div id="workflowPlan" class="response">Your new plan will appear here for review.</div><h3>Existing project workflows</h3><div id="projectWorkflows" class="muted">Loading workflows…</div></section>
@@ -48,7 +48,26 @@ style="width:100%;padding:10px;margin:6px 0 12px">
 <section class="panel wide"><h2>Activity log</h2><div id="events" class="muted">No activity yet.</div></section>
 </div></main>
 <script>
-const $=id=>document.getElementById(id);let lastAnswer="",recorder=null,chunks=[],stream=null;
+const $=id=>document.getElementById(id);let lastAnswer="",recorder=null,chunks=[],stream=null,chatMessages=[];
+let conversationId=localStorage.getItem("jarvisConversationId");
+if(!conversationId){conversationId=crypto.randomUUID().replace(/-/g,"");localStorage.setItem("jarvisConversationId",conversationId)}
+function renderConversation(){
+ $("response").innerHTML=chatMessages.map(item=>`<div class="chat-entry ${item.role==="user"?"user":"assistant"}"><div class="chat-role">${item.role==="user"?"You":"JARVIS"}</div>${esc(item.content)}</div>`).join("")||"Start a new conversation with JARVIS.";
+ $("response").scrollTop=$("response").scrollHeight;
+}
+async function loadConversation(){
+ const data=await api("/api/conversations/"+encodeURIComponent(conversationId));
+ chatMessages=Array.isArray(data.messages)?data.messages:[];
+ lastAnswer=[...chatMessages].reverse().find(item=>item.role==="assistant")?.content||"";
+ renderConversation();
+}
+async function newConversation(){
+ try{await api("/api/conversations/"+encodeURIComponent(conversationId),{method:"DELETE"});}catch(e){}
+ conversationId=crypto.randomUUID().replace(/-/g,"");
+ localStorage.setItem("jarvisConversationId",conversationId);
+ chatMessages=[];lastAnswer="";renderConversation();$("status").textContent="New local conversation started.";
+}
+$("newChat").onclick=newConversation;
 
 let authenticated=false, authSetup=false;
 async function authBoot(){
@@ -76,7 +95,7 @@ $("authSubmit").onclick=async()=>{
   await api("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({password})});
   authenticated=true;$("authPanel").style.display="none";$("appGrid").style.display="grid";
-  $("authPassword").value="";refresh();
+  $("authPassword").value="";await loadConversation();refresh();
  }catch(e){$("authMessage").textContent=e.message}
 };
 
@@ -170,8 +189,9 @@ if(!conversationId){conversationId=crypto.randomUUID().replace(/-/g,"");localSto
 async function send(text){
  text=text??$("message").value.trim();if(!text)return;
  $("message").value=text;$("status").textContent="Thinking…";
+ chatMessages.push({role:"user",content:text});renderConversation();
  try{const r=await api("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,conversation_id:conversationId})});
- lastAnswer=r.answer;$("response").textContent=lastAnswer;$("status").textContent="Done. No unapproved file changes were made.";refresh();
+ lastAnswer=r.answer;chatMessages.push({role:"assistant",content:lastAnswer});renderConversation();$("status").textContent="Done. No unapproved file changes were made.";refresh();
  }catch(e){$("status").textContent=e.message}
 }
 $("send").onclick=()=>send();$("message").addEventListener("keydown",e=>{if(e.ctrlKey&&e.key==="Enter")send()});
