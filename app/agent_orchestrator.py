@@ -272,6 +272,11 @@ class AgentOrchestrator:
     def get_task(self, task_id: str) -> dict[str, Any] | None:
         return self.store.get_task(task_id)
 
+    def list_queued_tasks_oldest_first(
+        self, *, limit: int = 500
+    ) -> list[dict[str, Any]]:
+        return self.store.list_queued_tasks_oldest_first(limit=limit)
+
     def list_tasks(
         self,
         *,

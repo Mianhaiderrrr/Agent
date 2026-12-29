@@ -49,7 +49,13 @@ class AgentScheduler:
     def run_once(self, *, batch_size: int = 25) -> dict[str, Any]:
         """Process at most batch_size queued tasks, oldest first."""
         size = self._validate_batch_size(batch_size)
-        queued = self.orchestrator.list_tasks(status="queued", limit=500)
+        oldest_first = getattr(
+            self.orchestrator, "list_queued_tasks_oldest_first", None
+        )
+        if callable(oldest_first):
+            queued = oldest_first(limit=500)
+        else:
+            queued = self.orchestrator.list_tasks(status="queued", limit=500)
         if not isinstance(queued, list):
             raise AgentSchedulerError("Orchestrator returned an invalid task list.")
 

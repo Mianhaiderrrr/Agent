@@ -72,6 +72,16 @@ class AgentSchedulerTests(unittest.TestCase):
         self.assertEqual(self.executed, ["first", "second"])
         self.assertEqual(self.store.get_task(third["task_id"])["status"], "queued")
 
+    def test_oldest_task_is_not_hidden_by_more_than_500_newer_queued_tasks(self):
+        oldest = self._submit("oldest")
+        for index in range(500):
+            self._submit(f"newer-{index}")
+        result = self.scheduler.run_once(batch_size=1)
+        self.assertEqual(result["considered"], 1)
+        self.assertEqual(result["succeeded"], 1)
+        self.assertEqual(self.executed, ["oldest"])
+        self.assertEqual(self.store.get_task(oldest["task_id"])["status"], "succeeded")
+
     def test_execution_failure_is_reported_and_task_is_failed(self):
         failing = AgentOrchestrator(
             self.store,

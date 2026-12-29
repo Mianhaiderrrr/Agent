@@ -231,6 +231,18 @@ class AgentTaskStore:
             ).fetchall()
         return [self._decode(row) for row in rows]
 
+    def list_queued_tasks_oldest_first(self, *, limit: int = 500) -> list[dict[str, Any]]:
+        """Return the oldest queued tasks without a newest-first window hiding them."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise TaskStoreError("limit must be an integer between 1 and 500.")
+        with self._connect() as con:
+            rows = con.execute(
+                "SELECT * FROM agent_tasks WHERE status = 'queued' "
+                "ORDER BY created_at ASC, task_id ASC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [self._decode(row) for row in rows]
+
     def transition(
         self,
         task_id: str,
