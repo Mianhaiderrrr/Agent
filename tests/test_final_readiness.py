@@ -97,8 +97,9 @@ class FinalReadinessContractTests(unittest.TestCase):
         readme = source("README.md")
         self.assertIn("127.0.0.1", readme)
         self.assertIn("no arbitrary PowerShell/CMD endpoint", readme)
-        self.assertIn("does NOT install Ollama", readme)
-        self.assertIn("No paid API is used", readme)
+        self.assertIn("does not install", readme)
+        self.assertIn("does not send", readme)
+        self.assertIn("Conversation history is stored", readme)
 
     def test_no_arbitrary_shell_execution_route_is_registered(self):
         main = source("app/main.py")
