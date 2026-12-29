@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
 from typing import Any
@@ -29,6 +29,8 @@ ALLOWED_CATEGORIES = (
 
 MAX_TASK_PAYLOAD_BYTES = 64 * 1024
 MAX_RESULT_PAYLOAD_BYTES = 256 * 1024
+MAX_PAYLOAD_NESTING = 64
+MAX_PAYLOAD_NODES = 10_000
 
 
 def validate_category(category: str) -> str:
@@ -88,19 +90,30 @@ def _validate_json_dictionary(
     if not isinstance(value, dict):
         raise AgentPolicyError(f"{label} must be a dictionary.")
 
-    def check_keys(item: Any) -> None:
+    # Iterative traversal avoids Python recursion on attacker-controlled JSON
+    # and bounds both nesting depth and total container nodes before encoding.
+    pending = [(value, 0)]
+    visited = 0
+    while pending:
+        item, depth = pending.pop()
+        visited += 1
+        if visited > MAX_PAYLOAD_NODES:
+            raise AgentPolicyError(f"{label} contains too many nested values.")
+        if depth > MAX_PAYLOAD_NESTING:
+            raise AgentPolicyError(f"{label} exceeds the nesting limit.")
+
         if isinstance(item, dict):
             for key, child in item.items():
                 if not isinstance(key, str):
                     raise AgentPolicyError(
                         f"{label} dictionary keys must be strings."
                     )
-                check_keys(child)
+                if isinstance(child, (dict, list)):
+                    pending.append((child, depth + 1))
         elif isinstance(item, list):
             for child in item:
-                check_keys(child)
-
-    check_keys(value)
+                if isinstance(child, (dict, list)):
+                    pending.append((child, depth + 1))
 
     try:
         encoded = json.dumps(
