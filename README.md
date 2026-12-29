@@ -43,11 +43,19 @@ modules and Python environments are not modified.
   spoken output is not promised until a suitable local Urdu voice is installed
   and tested.
 
-## AI brain status
+## AI brain and conversation memory
 
-The dashboard is usable for local tasks without an LLM. The LLM adapter is
-disabled until Windows/model compatibility is resolved. No paid API is used.
-This foundation does not secretly connect to cloud AI.
+The chat backend can use Ollama at `http://127.0.0.1:11434` with the local
+`qwen2.5:3b` model configured in `config/settings.json`. The adapter refuses
+non-loopback endpoints and never falls back to a cloud API. Ollama and the
+model must already be installed and running; this project does not install
+Ollama or download model weights.
+
+Conversation history is stored in the local SQLite database, separated by
+browser conversation ID and bounded to the most recent 12 messages. The model
+receives that bounded history for multi-turn context. The project does not send
+chat messages to a paid API. If Ollama is unavailable, chat reports that state
+and records the request rather than pretending it answered.
 
 ## Safety model
 
