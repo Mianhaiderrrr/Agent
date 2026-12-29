@@ -40,8 +40,66 @@ $($ctx.ToString())
  $reply=Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:11434/api/generate" -ContentType "application/json" -Body $body -TimeoutSec 600
  $patch=[string](($reply.response|ConvertFrom-Json -ErrorAction Stop).patch)
  if([string]::IsNullOrWhiteSpace($patch)){Write-Output "AUTONOMOUS_CYCLE=NO_SAFE_CHANGE";return}
- $paths=@([regex]::Matches($patch,'(?m)^\+\+\+ b/(.+)$')|ForEach-Object{$_.Groups[1].Value}|Select-Object -Unique)
- if($paths.Count -lt 1 -or $paths.Count -gt $MaxFiles){throw "Patch file count exceeds bound."}
+ if($patch -match '(?m)^(--- /dev/null|\+\+\+ /dev/null)'){throw "File additions and deletions are prohibited; existing modules must be preserved."}
+ $paths=@([regex]::Matches($patch,'(?m)^\+\+\+ b/(.+)
+ foreach($p in $paths){if($p -match '(^/|\\|(^|/)\.\.(/|$)|:)' -or $p -notmatch '^(app/|tests/|docs/)'){throw "Patch path outside allowlist: $p"};[void](GitText @("ls-files","--error-unmatch",$p))}
+ if(($patch -split "\n").Count -gt ($MaxPatchLines+100)){throw "Patch exceeds size bound."}
+ $patchFile=Join-Path $Logs "candidate-$stamp.patch";[IO.File]::WriteAllText($patchFile,$patch,[Text.UTF8Encoding]::new($false))
+ Git @("apply","--check",$patchFile)
+ $bundle=Join-Path $Backups "before-$stamp.bundle";Git @("bundle","create",$bundle,"--all");Git @("bundle","verify",$bundle)
+ Git @("apply","--index",$patchFile);$applied=$true
+ Git @("diff","--cached","--check")
+ $changedText=GitText @("diff","--cached","--name-only")
+ $actual=@($changedText -split "\r?\n"|Where-Object{$_})
+ if($actual.Count -gt $MaxFiles){throw "Applied patch exceeded file bound."}
+ foreach($p in $actual){if($p -notmatch '^(app/|tests/|docs/)'){throw "Applied path outside allowlist."}}
+ $python=Join-Path $Workspace ".venv\Scripts\python.exe";if(-not(Test-Path -LiteralPath $python)){throw "Workspace venv missing."}
+ & $python -m compileall -q (Join-Path $Workspace "app") (Join-Path $Workspace "tests");if($LASTEXITCODE -ne 0){throw "Compilation failed."}
+ Push-Location $Workspace
+ try{& $python -m unittest discover -s tests -v;if($LASTEXITCODE -ne 0){throw "Full regression suite failed."}}finally{Pop-Location}
+ Git @("commit","-m","Autonomous verified improvement $stamp")
+ Git @("push","origin","HEAD:refs/heads/$Branch")
+ $applied=$false
+ Write-Output "AUTONOMOUS_CYCLE=PASS"
+ Write-Output "COMMIT=$(GitText @('rev-parse','HEAD'))"
+ Write-Output "FILES=$($actual -join ',')"
+ Write-Output "BACKUP=$bundle"
+}catch{
+ Write-Error $_
+ if($applied -and $base){& git -C $Workspace reset --hard $base;if($LASTEXITCODE -eq 0){Write-Warning "ROLLBACK=PASS"}else{Write-Error "ROLLBACK_FAILED; backup retained."}}
+ throw
+}finally{if($lock){$lock.Dispose()};Stop-Transcript|Out-Null}
+)|ForEach-Object{$_.Groups[1].Value}|Select-Object -Unique)
+ $oldPaths=@([regex]::Matches($patch,'(?m)^--- a/(.+)
+ foreach($p in $paths){if($p -match '(^/|\\|(^|/)\.\.(/|$)|:)' -or $p -notmatch '^(app/|tests/|docs/)'){throw "Patch path outside allowlist: $p"}}
+ if(($patch -split "\n").Count -gt ($MaxPatchLines+100)){throw "Patch exceeds size bound."}
+ $patchFile=Join-Path $Logs "candidate-$stamp.patch";[IO.File]::WriteAllText($patchFile,$patch,[Text.UTF8Encoding]::new($false))
+ Git @("apply","--check",$patchFile)
+ $bundle=Join-Path $Backups "before-$stamp.bundle";Git @("bundle","create",$bundle,"--all");Git @("bundle","verify",$bundle)
+ Git @("apply","--index",$patchFile);$applied=$true
+ Git @("diff","--cached","--check")
+ $changedText=GitText @("diff","--cached","--name-only")
+ $actual=@($changedText -split "\r?\n"|Where-Object{$_})
+ if($actual.Count -gt $MaxFiles){throw "Applied patch exceeded file bound."}
+ foreach($p in $actual){if($p -notmatch '^(app/|tests/|docs/)'){throw "Applied path outside allowlist."}}
+ $python=Join-Path $Workspace ".venv\Scripts\python.exe";if(-not(Test-Path -LiteralPath $python)){throw "Workspace venv missing."}
+ & $python -m compileall -q (Join-Path $Workspace "app") (Join-Path $Workspace "tests");if($LASTEXITCODE -ne 0){throw "Compilation failed."}
+ Push-Location $Workspace
+ try{& $python -m unittest discover -s tests -v;if($LASTEXITCODE -ne 0){throw "Full regression suite failed."}}finally{Pop-Location}
+ Git @("commit","-m","Autonomous verified improvement $stamp")
+ Git @("push","origin","HEAD:refs/heads/$Branch")
+ $applied=$false
+ Write-Output "AUTONOMOUS_CYCLE=PASS"
+ Write-Output "COMMIT=$(GitText @('rev-parse','HEAD'))"
+ Write-Output "FILES=$($actual -join ',')"
+ Write-Output "BACKUP=$bundle"
+}catch{
+ Write-Error $_
+ if($applied -and $base){& git -C $Workspace reset --hard $base;if($LASTEXITCODE -eq 0){Write-Warning "ROLLBACK=PASS"}else{Write-Error "ROLLBACK_FAILED; backup retained."}}
+ throw
+}finally{if($lock){$lock.Dispose()};Stop-Transcript|Out-Null}
+)|ForEach-Object{$_.Groups[1].Value}|Select-Object -Unique)
+ if($paths.Count -lt 1 -or $paths.Count -gt $MaxFiles -or $oldPaths.Count -ne $paths.Count){throw "Patch file count or file-preservation validation failed."}
  foreach($p in $paths){if($p -match '(^/|\\|(^|/)\.\.(/|$)|:)' -or $p -notmatch '^(app/|tests/|docs/)'){throw "Patch path outside allowlist: $p"}}
  if(($patch -split "\n").Count -gt ($MaxPatchLines+100)){throw "Patch exceeds size bound."}
  $patchFile=Join-Path $Logs "candidate-$stamp.patch";[IO.File]::WriteAllText($patchFile,$patch,[Text.UTF8Encoding]::new($false))
