@@ -13,7 +13,7 @@ try {
         throw "Valid separate paths were not normalized correctly."
     }
 
-    foreach ($candidate in @($live, (Join-Path $live "nested"), (Join-Path $dev "nested"))) {
+    foreach ($candidate in @($live, (Join-Path $live "nested"), $root)) {
         $rejected = $false
         try { $null = Assert-SeparateWorkspacePath -WorkspaceRoot $candidate -LiveRoot $live }
         catch { $rejected = $true }
