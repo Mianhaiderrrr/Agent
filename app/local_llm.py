@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+from urllib.parse import urlparse
+from typing import Any
+
+import requests
+
+
+class LocalLLMError(RuntimeError):
+    """Raised when the configured local model cannot safely answer."""
+
+
+def _validated_endpoint(config: dict[str, Any]) -> str:
+    raw = config.get("llm_base_url", "http://127.0.0.1:11434")
+    if not isinstance(raw, str) or len(raw) > 300:
+        raise LocalLLMError("Invalid local model endpoint.")
+    parsed = urlparse(raw)
+    if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise LocalLLMError("Only a loopback HTTP model endpoint is permitted.")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise LocalLLMError("Model endpoint contains unsupported URL components.")
+    return raw.rstrip("/")
+
+
+def generate_local_response(
+    message: str,
+    config: dict[str, Any],
+    *,
+    timeout: tuple[float, float] = (3.0, 90.0),
+    session: Any = requests,
+) -> str | None:
+    """Generate a response exclusively through a loopback Ollama endpoint.
+
+    Disabled/missing model configuration returns None. No cloud fallback exists.
+    """
+    if not isinstance(config, dict) or config.get("llm_enabled") is not True:
+        return None
+    if not isinstance(message, str) or not message.strip():
+        raise LocalLLMError("A non-empty message is required.")
+    if len(message) > 5000:
+        raise LocalLLMError("Message exceeds the local model input limit.")
+
+    model = config.get("llm_model")
+    if not isinstance(model, str) or not model.strip() or len(model) > 120:
+        raise LocalLLMError("No local model name is configured.")
+
+    endpoint = _validated_endpoint(config)
+    try:
+        response = session.post(
+            endpoint + "/api/chat",
+            json={
+                "model": model.strip(),
+                "messages": [{"role": "user", "content": message.strip()}],
+                "stream": False,
+                "options": {"num_predict": 700},
+            },
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        data = response.json()
+    except (requests.RequestException, ValueError, TypeError) as exc:
+        raise LocalLLMError("The local Ollama service did not return a valid response.") from exc
+
+    answer = data.get("message", {}).get("content") if isinstance(data, dict) else None
+    if not isinstance(answer, str) or not answer.strip():
+        raise LocalLLMError("The local model returned an empty response.")
+    return answer.strip()[:12000]
