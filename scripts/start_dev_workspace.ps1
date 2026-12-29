@@ -44,17 +44,10 @@ if ($PythonCommand) {
     if ($Version -notmatch "Python 3\.12\.") { throw "Python 3.12 is required; found $Version." }
 }
 
-# Resolve both paths before creating anything. The development workspace must never
-# overlap the live JARVIS installation in either direction.
-$ResolvedWorkspaceRoot = [System.IO.Path]::GetFullPath($WorkspaceRoot).TrimEnd('\\')
-$ResolvedLiveRoot = [System.IO.Path]::GetFullPath($LiveRoot).TrimEnd('\\')
-$WorkspacePrefix = $ResolvedWorkspaceRoot + '\\'
-$LivePrefix = $ResolvedLiveRoot + '\\'
-if ([string]::Equals($ResolvedWorkspaceRoot, $ResolvedLiveRoot, [StringComparison]::OrdinalIgnoreCase) -or
-    $ResolvedWorkspaceRoot.StartsWith($LivePrefix, [StringComparison]::OrdinalIgnoreCase) -or
-    $ResolvedLiveRoot.StartsWith($WorkspacePrefix, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "Development workspace and live installation paths must be completely separate."
-}
+. (Join-Path $PSScriptRoot "dev_workspace_safety.ps1")
+$ResolvedWorkspaceRoot = Assert-SeparateWorkspacePath -WorkspaceRoot $WorkspaceRoot -LiveRoot $LiveRoot
+Assert-NoReparsePointInPath -Path $ResolvedWorkspaceRoot
+Assert-NoReparsePointInPath -Path $LiveRoot
 
 $null = New-Item -ItemType Directory -Path $ResolvedWorkspaceRoot -Force
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
