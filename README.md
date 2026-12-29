@@ -57,6 +57,13 @@ receives that bounded history for multi-turn context. The project does not send
 chat messages to a paid API. If Ollama is unavailable, chat reports that state
 and records the request rather than pretending it answered.
 
+## Agent task execution
+
+The dashboard provides an explicit manual queue-runner action. Each click
+processes at most 10 queued tasks through the policy-gated orchestrator.
+Testing and file-change tasks remain blocked until their separate approvals
+are validated. No hidden background scheduler or automatic recovery loop runs.
+
 ## Safety model
 
 - Project root is fixed to `C:\CreatorStudioAI`.
