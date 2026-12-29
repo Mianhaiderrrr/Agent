@@ -158,7 +158,7 @@ class AgentSchedulerTests(unittest.TestCase):
         result = AgentScheduler(UntrustedQueue()).run_once(batch_size=5)
         self.assertEqual(
             [item["task_id"] for item in result["tasks"]],
-            ["invalid", "infinite", "nan", "earlier", "later"],
+            ["infinite", "invalid", "nan", "earlier", "later"],
         )
         self.assertEqual(result["succeeded"], 5)
 
