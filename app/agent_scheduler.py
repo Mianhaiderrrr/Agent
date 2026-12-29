@@ -85,6 +85,9 @@ class AgentScheduler:
                 if status == "succeeded":
                     counts["succeeded"] += 1
                     outcomes.append({"task_id": task_id, "status": "succeeded"})
+                elif status == "failed":
+                    counts["failed"] += 1
+                    outcomes.append({"task_id": task_id, "status": "failed"})
                 else:
                     counts["skipped"] += 1
                     outcomes.append({"task_id": task_id, "status": "skipped"})

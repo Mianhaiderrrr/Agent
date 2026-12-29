@@ -82,6 +82,22 @@ class AgentSchedulerTests(unittest.TestCase):
         self.assertEqual(self.executed, ["oldest"])
         self.assertEqual(self.store.get_task(oldest["task_id"])["status"], "succeeded")
 
+    def test_returned_failed_status_is_counted_as_failure(self):
+        task = self._submit("reported-failure")
+
+        def report_failure(task_id):
+            return self.store.transition(task_id, "queued", "running") and self.store.transition(
+                task_id, "running", "failed", error="reported failure"
+            )
+
+        self.orchestrator.run_task = report_failure
+        result = self.scheduler.run_once()
+
+        self.assertEqual(result["failed"], 1)
+        self.assertEqual(result["skipped"], 0)
+        self.assertEqual(result["tasks"][0]["status"], "failed")
+        self.assertEqual(self.store.get_task(task["task_id"])["status"], "failed")
+
     def test_execution_failure_is_reported_and_task_is_failed(self):
         failing = AgentOrchestrator(
             self.store,
