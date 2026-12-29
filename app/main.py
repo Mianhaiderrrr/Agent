@@ -40,6 +40,7 @@ from app.agent_orchestrator import AgentOrchestrator
 from app.legacy_executor_adapter import LegacyExecutorAdapter
 from app.agent_api import create_agent_router
 from app.permission_engine import init_permission_db, authorize_existing_approval, PermissionDenied
+from app.local_llm import generate_local_response, LocalLLMError
 
 
 
@@ -493,14 +494,20 @@ def respond(message: str):
 
         return f"I've placed this request in the approval/review queue. No files were changed. Approval reference: {aid}"
 
+    try:
+        answer = generate_local_response(m, CONFIG)
+    except LocalLLMError as exc:
+        event("warning", f"Local model unavailable: {str(exc)[:300]}")
+        answer = None
+
+    if answer:
+        tid = task("Local AI conversation", m, "completed", answer[:3500])
+        return answer + f"\\n\\nTask recorded: {tid[:8]}"
+
     tid = task("Conversation / planning request", m, "needs_planning",
-
-               "No local language model is connected yet. Request saved for the next AI-brain integration.")
-
-    return ("I understood the request, but my local reasoning model is not connected yet. "
-
-            "I've saved it as a task instead of guessing or changing your project. "
-
+               "Local model is disabled or unavailable. No cloud AI fallback was attempted.")
+    return ("The local AI model is not currently available. Your request was saved; "
+            "no cloud service or unapproved action was used. "
             f"Task reference: {tid[:8]}")
 
 
