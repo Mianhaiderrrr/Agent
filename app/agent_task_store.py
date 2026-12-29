@@ -16,6 +16,7 @@ from typing import Any
 
 from app.agent_policy import (
     AgentPolicyError,
+    classify_agent_task,
     validate_result_payload,
     validate_task_payload,
 )
@@ -141,13 +142,33 @@ class AgentTaskStore:
             raise TaskStoreError("agent_id is required.")
         if not isinstance(category, str) or not category.strip():
             raise TaskStoreError("category is required.")
+        if len(agent_id.strip()) > 200:
+            raise TaskStoreError("agent_id exceeds 200 characters.")
+        if len(category.strip()) > 80:
+            raise TaskStoreError("category exceeds 80 characters.")
+        if not isinstance(awaiting_approval, bool):
+            raise TaskStoreError("awaiting_approval must be a boolean.")
         try:
+            policy = classify_agent_task(category)
             validate_task_payload(payload)
         except AgentPolicyError as exc:
             raise TaskStoreError(str(exc)) from exc
-        if awaiting_approval and not approval_id:
-            raise TaskStoreError("An approval reference is required.")
-        if not awaiting_approval and approval_id is not None:
+        category = policy["category"]
+        if policy["approval_required"] and not awaiting_approval:
+            raise TaskStoreError(
+                "This task category must remain awaiting approval before execution."
+            )
+        if awaiting_approval:
+            if (
+                not isinstance(approval_id, str)
+                or not approval_id.strip()
+                or len(approval_id.strip()) > 200
+            ):
+                raise TaskStoreError(
+                    "A valid approval reference of at most 200 characters is required."
+                )
+            approval_id = approval_id.strip()
+        elif approval_id is not None:
             raise TaskStoreError("Approval reference is only valid while awaiting approval.")
 
         now = time.time()
