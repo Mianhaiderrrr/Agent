@@ -40,7 +40,7 @@ from app.agent_orchestrator import AgentOrchestrator
 from app.legacy_executor_adapter import LegacyExecutorAdapter
 from app.agent_api import create_agent_router
 from app.permission_engine import init_permission_db, authorize_existing_approval, PermissionDenied
-from app.local_llm import generate_local_response, LocalLLMError
+from app.local_llm import generate_local_response, LocalLLMError, get_local_model_status
 from app.conversation_memory import ConversationStore, ConversationMemoryError
 
 
@@ -356,8 +356,9 @@ def status():
         "asr_model": CONFIG["asr_model"],
 
         "llm_enabled": CONFIG["llm_enabled"],
-
-        "llm_note": "Local Ollama is configured; chat history is stored on this PC.",
+        "llm_available": get_local_model_status(CONFIG)["available"],
+        "llm_model": CONFIG.get("llm_model"),
+        "llm_note": get_local_model_status(CONFIG)["reason"],
 
         "safety": "Loopback only; no arbitrary shell execution."
 
