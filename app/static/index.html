@@ -42,7 +42,7 @@ style="width:100%;padding:10px;margin:6px 0 12px">
 </section>
 <section class="panel"><h2>System status</h2><div id="system" class="muted">Loading…</div></section>
 <section class="panel wide"><h2>Project Workflow Hub</h2><p class="muted">Create a plan, review it, then progress through separate approval and execution stages. No task runs when a plan is created.</p><textarea id="workflowRequest" placeholder="Describe a project search, analysis, test request, or proposed file change…"></textarea><div class="actions"><button id="createWorkflowPlan" type="button">Create project plan</button><button id="refreshWorkflows" class="secondary" type="button">Refresh workflows</button></div><div id="workflowPlan" class="response">Your new plan will appear here for review.</div><h3>Existing project workflows</h3><div id="projectWorkflows" class="muted">Loading workflows…</div></section>
-<section class="panel wide"><h2>Agent Management</h2><div class="actions"><button id="agentRefresh" class="secondary" type="button">Refresh agent tasks</button><select id="agentStatus" style="background:#0d0d17;color:white;border:1px solid var(--line);border-radius:8px;padding:8px"><option value="">All statuses</option><option>queued</option><option>awaiting_approval</option><option>running</option><option>succeeded</option><option>failed</option><option>cancelled</option></select></div><div id="agentSummary" class="muted">Loading agent management…</div><div id="agentTasks"></div><p class="muted">Execution, background scheduling, and automatic recovery are not enabled in this interface. Pending tasks can be cancelled; running tasks cannot.</p></section>
+<section class="panel wide"><h2>Agent Management</h2><div class="actions"><button id="agentRefresh" class="secondary" type="button">Refresh agent tasks</button><button id="runAgentQueue" type="button">Run approved queued tasks</button><select id="agentStatus" style="background:#0d0d17;color:white;border:1px solid var(--line);border-radius:8px;padding:8px"><option value="">All statuses</option><option>queued</option><option>awaiting_approval</option><option>running</option><option>succeeded</option><option>failed</option><option>cancelled</option></select></div><div id="agentSummary" class="muted">Loading agent management…</div><div id="agentTasks"></div><p class="muted">Execution, background scheduling, and automatic recovery are not enabled in this interface. Pending tasks can be cancelled; running tasks cannot.</p></section>
 <section class="panel"><h2>Tasks</h2><div id="tasks" class="muted">No tasks yet.</div></section>
 <section class="panel"><h2>Approval / review queue</h2><div id="approvals" class="muted">No pending reviews.</div></section>
 <section class="panel wide"><h2>Activity log</h2><div id="events" class="muted">No activity yet.</div></section>
@@ -181,6 +181,17 @@ async function cancelAgentTask(taskId){
   refresh();
  }catch(e){alert("Task was not cancelled: "+e.message)}
 }
+async function runAgentQueue(){
+ if(!confirm("Run up to 10 queued tasks through the existing approval and safety policies? Unapproved tasks remain blocked."))return;
+ const button=$("runAgentQueue");button.disabled=true;
+ try{
+  const result=await api("/api/agent-management/scheduler/run-once?batch_size=10",{method:"POST"});
+  $("agentSummary").textContent=`Scheduler cycle: ${result.succeeded} succeeded, ${result.failed} failed, ${result.skipped} skipped.`;
+  await refreshAgentManagement();refresh();
+ }catch(e){$("agentSummary").textContent="Scheduler did not run: "+e.message}
+ finally{button.disabled=false}
+}
+$("runAgentQueue").onclick=runAgentQueue;
 $("agentRefresh").onclick=refreshAgentManagement;
 $("agentStatus").onchange=refreshAgentManagement;
 
