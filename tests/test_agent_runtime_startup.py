@@ -36,7 +36,7 @@ class AgentRuntimeStartupTests(unittest.TestCase):
             for key in (
                 "agent_store", "agent_orchestrator",
                 "agent_approval_bridge", "agent_executor_adapter",
-                "agent_event_store", "agent_scheduler",
+                "agent_event_store", "agent_scheduler", "agent_scheduler_worker",
             )
         }
         self.old_present = {
@@ -45,6 +45,9 @@ class AgentRuntimeStartupTests(unittest.TestCase):
         }
 
     def tearDown(self):
+        worker = getattr(main.app.state, "agent_scheduler_worker", None)
+        if worker is not None:
+            worker.stop(timeout_seconds=5.0)
         main.AGENT_TASK_DB_PATH = self.old_db
         main.AGENT_EVENT_DB_PATH = self.old_event_db
         main.AGENT_MANAGEMENT_ROUTER_REGISTERED = self.old_management
