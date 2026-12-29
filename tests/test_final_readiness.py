@@ -12,11 +12,13 @@ def source(relative: str) -> str:
     return (ROOT / relative).read_text(encoding="utf-8")
 
 class FinalReadinessContractTests(unittest.TestCase):
-    def test_runtime_configuration_is_local_and_llm_disabled(self):
+    def test_runtime_configuration_uses_only_the_local_llm(self):
         config = json.loads(source("config/settings.json"))
         self.assertEqual(config.get("host"), "127.0.0.1")
         self.assertEqual(config.get("port"), 8765)
-        self.assertIs(config.get("llm_enabled"), False)
+        self.assertIs(config.get("llm_enabled"), True)
+        self.assertEqual(config.get("llm_base_url"), "http://127.0.0.1:11434")
+        self.assertEqual(config.get("llm_model"), "qwen2.5:3b")
         self.assertEqual(config.get("project_root"), r"C:\CreatorStudioAI")
 
     def test_launcher_binds_only_to_loopback(self):
