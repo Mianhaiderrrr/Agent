@@ -91,7 +91,7 @@ try {
     Invoke-Git -Arguments @("bundle", "create", $BackupFile, "--all") -Failure "Could not create pre-update Git backup" | Out-Null
     Invoke-Git -Arguments @("bundle", "verify", $BackupFile) -Failure "Pre-update Git backup verification failed" | Out-Null
 
-    Invoke-Git -Arguments @("fetch", "origin", "refs/heads/$Branch:refs/remotes/origin/$Branch") -Failure "Could not fetch development branch" | Out-Null
+    Invoke-Git -Arguments @("fetch", "origin", "refs/heads/${Branch}:refs/remotes/origin/${Branch}") -Failure "Could not fetch development branch" | Out-Null
     $RemoteHead = (Invoke-Git -Arguments @("rev-parse", "refs/remotes/origin/$Branch") -Failure "Could not read fetched commit").Trim()
     if ($RemoteHead -notmatch '^[0-9a-f]{40}$') { throw "Fetched commit identity is invalid." }
     if ($ExpectedCommitSha -and $RemoteHead -ne $ExpectedCommitSha) { throw "Fetched branch does not match the installer-pinned commit. No workspace files were changed." }
