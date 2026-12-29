@@ -175,7 +175,6 @@ class AgentOrchestrator:
             task_id,
             "awaiting_approval",
             "cancelled",
-            approval_id=approval_id,
             error="Approval rejected.",
         )
         self._emit_event(
