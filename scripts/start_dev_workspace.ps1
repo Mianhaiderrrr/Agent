@@ -1,5 +1,5 @@
 # Creates and tests an isolated JARVIS development workspace.
-# It deliberately never changes C:\CreatorStudioAI\agent.
+# This script never modifies the live installation.
 [CmdletBinding()]
 param(
     [string]$RepositoryUrl = "https://github.com/Mianhaiderrrr/Agent.git",
@@ -14,19 +14,17 @@ $ProgressPreference = "SilentlyContinue"
 function Invoke-Checked {
     param([string]$FilePath, [string[]]$Arguments, [string]$Failure)
     & $FilePath @Arguments
-    if ($LASTEXITCODE -ne 0) {
-        throw "$Failure (exit code $LASTEXITCODE)"
-    }
+    if ($LASTEXITCODE -ne 0) { throw "$Failure (exit code $LASTEXITCODE)" }
 }
 
 if ($RepositoryUrl -ne "https://github.com/Mianhaiderrrr/Agent.git") {
     throw "Repository URL is not on the allowlist."
 }
-if ($Branch -notmatch '^agent/[a-z0-9][a-z0-9._/-]{0,100}$' -or $Branch.Contains("..")) {
-    throw "Branch name is invalid."
+if ($Branch -ne "agent/autonomous-development-pipeline") {
+    throw "Only the approved isolated development branch can be bootstrapped."
 }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    throw "Git is required. Install Git for Windows, then rerun."
+    throw "Git for Windows is required."
 }
 
 $PythonCommand = Get-Command py -ErrorAction SilentlyContinue
@@ -50,10 +48,9 @@ Assert-NoReparsePointInPath -Path $ResolvedWorkspaceRoot
 Assert-NoReparsePointInPath -Path $LiveRoot
 
 $null = New-Item -ItemType Directory -Path $ResolvedWorkspaceRoot -Force
-$Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$Workspace = Join-Path $ResolvedWorkspaceRoot "agent-$Stamp"
+$Workspace = Join-Path $ResolvedWorkspaceRoot "agent-dev"
 if (Test-Path -LiteralPath $Workspace) {
-    throw "Workspace path already exists; refusing to overwrite: $Workspace"
+    throw "Workspace already exists. Use update_dev_workspace.ps1 after reviewing its status: $Workspace"
 }
 
 $CreatedByThisRun = $false
@@ -68,84 +65,35 @@ try {
         if ($LASTEXITCODE -ne 0 -or $Origin -ne $RepositoryUrl) {
             throw "Cloned workspace origin does not match the repository allowlist."
         }
-
         $CheckedOutBranch = (& git branch --show-current).Trim()
         if ($LASTEXITCODE -ne 0 -or $CheckedOutBranch -ne $Branch) {
-            throw "Cloned workspace is not on the requested development branch."
+            throw "Cloned workspace is not on the approved development branch."
         }
-
         $Head = (& git rev-parse HEAD).Trim()
-        if ($LASTEXITCODE -ne 0 -or $Head -notmatch '^[0-9a-f]{40}
-        $VenvPython = Join-Path $Workspace ".venv\Scripts\python.exe"
-        Invoke-Checked -FilePath $Python -Arguments ($PythonArgs + @("-m", "venv", ".venv")) -Failure "Virtual environment creation failed"
-        if (-not (Test-Path -LiteralPath $VenvPython)) {
-            throw "Virtual environment Python was not created."
-        }
-
-        $Log = Join-Path $Workspace "dev-workspace-test.log"
-        Write-Host "Installing free project/test dependencies..."
-        Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "pip", "install", "--upgrade", "pip") -Failure "pip upgrade failed"
-        Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "pip", "install", "-r", "requirements-test.txt") -Failure "Dependency installation failed"
-
-        Write-Host "Compiling Python modules..."
-        Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "compileall", "-q", "app", "tests") -Failure "Python compilation failed"
-
-        Write-Host "Running complete regression suite..."
-        & $VenvPython -m unittest discover -s tests -v 2>&1 | Tee-Object -FilePath $Log
-        if ($LASTEXITCODE -ne 0) {
-            throw "Regression suite failed. Review $Log"
-        }
-
-        Write-Host ""
-        Write-Host "ISOLATED_WORKSPACE_TESTS=PASS"
-        Write-Host "BRANCH=$Branch"
-        Write-Host "COMMIT=$Head"
-        Write-Host "WORKSPACE=$Workspace"
-        Write-Host "TEST_LOG=$Log"
-        Write-Host "LIVE_INSTALLATION=UNCHANGED"
-        Write-Host "LIVE_ROOT=$ResolvedLiveRoot"
-    } finally {
-        Pop-Location
-    }
-} catch {
-    Write-Error $_
-    if ($CreatedByThisRun) {
-        Write-Warning "The isolated workspace was retained for diagnosis. The live installation was not touched."
-    }
-    throw
-}
-) {
+        if ($LASTEXITCODE -ne 0 -or $Head -notmatch '^[0-9a-f]{40}$') {
             throw "Could not verify the checked-out commit."
         }
 
         $VenvPython = Join-Path $Workspace ".venv\Scripts\python.exe"
         Invoke-Checked -FilePath $Python -Arguments ($PythonArgs + @("-m", "venv", ".venv")) -Failure "Virtual environment creation failed"
-        if (-not (Test-Path -LiteralPath $VenvPython)) {
-            throw "Virtual environment Python was not created."
-        }
+        if (-not (Test-Path -LiteralPath $VenvPython)) { throw "Virtual environment Python was not created." }
 
         $Log = Join-Path $Workspace "dev-workspace-test.log"
         Write-Host "Installing free project/test dependencies..."
         Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "pip", "install", "--upgrade", "pip") -Failure "pip upgrade failed"
         Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "pip", "install", "-r", "requirements-test.txt") -Failure "Dependency installation failed"
-
         Write-Host "Compiling Python modules..."
         Invoke-Checked -FilePath $VenvPython -Arguments @("-m", "compileall", "-q", "app", "tests") -Failure "Python compilation failed"
-
         Write-Host "Running complete regression suite..."
         & $VenvPython -m unittest discover -s tests -v 2>&1 | Tee-Object -FilePath $Log
-        if ($LASTEXITCODE -ne 0) {
-            throw "Regression suite failed. Review $Log"
-        }
+        if ($LASTEXITCODE -ne 0) { throw "Regression suite failed. Review $Log" }
 
-        Write-Host ""
         Write-Host "ISOLATED_WORKSPACE_TESTS=PASS"
         Write-Host "BRANCH=$Branch"
         Write-Host "COMMIT=$Head"
         Write-Host "WORKSPACE=$Workspace"
         Write-Host "TEST_LOG=$Log"
         Write-Host "LIVE_INSTALLATION=UNCHANGED"
-        Write-Host "LIVE_ROOT=$ResolvedLiveRoot"
     } finally {
         Pop-Location
     }
