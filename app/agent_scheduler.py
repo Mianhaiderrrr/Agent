@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import threading
 from typing import Any
 
 
@@ -140,3 +141,52 @@ class AgentScheduler:
                 totals[key] += result[key]
             stop_event.wait(interval)
         return totals
+
+
+class AgentSchedulerWorker:
+    """Explicitly managed background worker for the local task scheduler."""
+
+    def __init__(self, scheduler: AgentScheduler, *, poll_interval_seconds: float = 1.0, batch_size: int = 10) -> None:
+        if not isinstance(scheduler, AgentScheduler):
+            raise AgentSchedulerError("A trusted AgentScheduler is required.")
+        self.scheduler = scheduler
+        self.poll_interval_seconds = AgentScheduler._validate_interval(poll_interval_seconds)
+        self.batch_size = AgentScheduler._validate_batch_size(batch_size)
+        self._stop_event = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._lock = threading.Lock()
+        self.last_error: str | None = None
+
+    @property
+    def is_running(self) -> bool:
+        with self._lock:
+            return self._thread is not None and self._thread.is_alive()
+
+    def start(self) -> bool:
+        """Start one daemon worker; return False if it is already running."""
+        with self._lock:
+            if self._thread is not None and self._thread.is_alive():
+                return False
+            self._stop_event = threading.Event()
+            self.last_error = None
+            self._thread = threading.Thread(target=self._run, name="jarvis-agent-scheduler", daemon=True)
+            self._thread.start()
+            return True
+
+    def _run(self) -> None:
+        try:
+            self.scheduler.run_forever(self._stop_event, poll_interval_seconds=self.poll_interval_seconds, batch_size=self.batch_size)
+        except Exception as exc:
+            self.last_error = f"{type(exc).__name__}: {str(exc)[:500]}"
+
+    def stop(self, *, timeout_seconds: float = 5.0) -> bool:
+        """Request shutdown and wait boundedly; return whether worker stopped."""
+        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or not math.isfinite(float(timeout_seconds)) or not 0 < float(timeout_seconds) <= 30:
+            raise AgentSchedulerError("timeout_seconds must be greater than 0 and at most 30.")
+        with self._lock:
+            thread = self._thread
+            if thread is None or not thread.is_alive():
+                return True
+            self._stop_event.set()
+        thread.join(float(timeout_seconds))
+        return not thread.is_alive()

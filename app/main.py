@@ -37,7 +37,7 @@ from app.task_lifecycle import TaskLifecycleManager
 from app.agent_management_api import create_agent_management_router
 from app.agent_approval_bridge import AgentApprovalBridge
 from app.agent_orchestrator import AgentOrchestrator
-from app.agent_scheduler import AgentScheduler
+from app.agent_scheduler import AgentScheduler, AgentSchedulerWorker
 from app.legacy_executor_adapter import LegacyExecutorAdapter
 from app.agent_api import create_agent_router
 from app.permission_engine import init_permission_db, authorize_existing_approval, PermissionDenied
@@ -267,6 +267,13 @@ def startup():
             app.state.agent_scheduler = agent_scheduler
             AGENT_RUNTIME_ROUTER_REGISTERED = True
 
+        scheduler = getattr(app.state, "agent_scheduler", None)
+        worker = getattr(app.state, "agent_scheduler_worker", None)
+        if scheduler is not None and (worker is None or not worker.is_running):
+            worker = AgentSchedulerWorker(scheduler, poll_interval_seconds=1.0, batch_size=10)
+            worker.start()
+            app.state.agent_scheduler_worker = worker
+
         if not AGENT_MANAGEMENT_ROUTER_REGISTERED:
             agent_lifecycle = TaskLifecycleManager(agent_store)
 
@@ -282,6 +289,12 @@ def startup():
             AGENT_MANAGEMENT_ROUTER_REGISTERED = True
 
     event("info", "Jarvis server started on loopback.")
+
+@app.on_event("shutdown")
+def shutdown_agent_scheduler():
+    worker = getattr(app.state, "agent_scheduler_worker", None)
+    if worker is not None and not worker.stop(timeout_seconds=5.0):
+        event("warning", "JARVIS scheduler worker did not stop within the shutdown timeout.")
 
 
 

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from app.agent_orchestrator import AgentOrchestrator
-from app.agent_scheduler import AgentScheduler, AgentSchedulerError
+from app.agent_scheduler import AgentScheduler, AgentSchedulerError, AgentSchedulerWorker
 from app.agent_task_store import AgentTaskStore
 
 
@@ -161,6 +161,27 @@ class AgentSchedulerTests(unittest.TestCase):
             ["infinite", "invalid", "nan", "earlier", "later"],
         )
         self.assertEqual(result["succeeded"], 5)
+
+    def test_background_worker_processes_tasks_and_stops_cleanly(self):
+        task = self._submit("background")
+        worker = AgentSchedulerWorker(self.scheduler, poll_interval_seconds=0.01, batch_size=2)
+        self.assertTrue(worker.start())
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline:
+            if self.store.get_task(task["task_id"])["status"] == "succeeded":
+                break
+            time.sleep(0.01)
+        self.assertEqual(self.store.get_task(task["task_id"])["status"], "succeeded")
+        self.assertFalse(worker.start())
+        self.assertTrue(worker.stop(timeout_seconds=2))
+        self.assertFalse(worker.is_running)
+
+    def test_background_worker_rejects_invalid_shutdown_timeout(self):
+        worker = AgentSchedulerWorker(self.scheduler)
+        with self.assertRaises(AgentSchedulerError):
+            worker.stop(timeout_seconds=0)
+        with self.assertRaises(AgentSchedulerError):
+            worker.stop(timeout_seconds=float("inf"))
 
     def test_invalid_batch_size_is_rejected(self):
         for value in (0, 501, True, 1.5, "5"):
