@@ -357,7 +357,7 @@ def status():
 
         "llm_enabled": CONFIG["llm_enabled"],
 
-        "llm_note": "Disabled until Windows/model compatibility is resolved.",
+        "llm_note": "Local Ollama is configured; chat history is stored on this PC.",
 
         "safety": "Loopback only; no arbitrary shell execution."
 
