@@ -4,7 +4,8 @@
 param(
     [string]$RepositoryUrl = "https://github.com/Mianhaiderrrr/Agent.git",
     [string]$Branch = "agent/autonomous-development-pipeline",
-    [string]$WorkspaceRoot = (Join-Path $env:LOCALAPPDATA "CreatorStudioAI\dev-workspaces")
+    [string]$WorkspaceRoot = (Join-Path $env:LOCALAPPDATA "CreatorStudioAI\dev-workspaces"),
+    [string]$LiveRoot = "C:\CreatorStudioAI\agent"
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,9 +44,21 @@ if ($PythonCommand) {
     if ($Version -notmatch "Python 3\.12\.") { throw "Python 3.12 is required; found $Version." }
 }
 
-$null = New-Item -ItemType Directory -Path $WorkspaceRoot -Force
+# Resolve both paths before creating anything. The development workspace must never
+# overlap the live JARVIS installation in either direction.
+$ResolvedWorkspaceRoot = [System.IO.Path]::GetFullPath($WorkspaceRoot).TrimEnd('\\')
+$ResolvedLiveRoot = [System.IO.Path]::GetFullPath($LiveRoot).TrimEnd('\\')
+$WorkspacePrefix = $ResolvedWorkspaceRoot + '\\'
+$LivePrefix = $ResolvedLiveRoot + '\\'
+if ([string]::Equals($ResolvedWorkspaceRoot, $ResolvedLiveRoot, [StringComparison]::OrdinalIgnoreCase) -or
+    $ResolvedWorkspaceRoot.StartsWith($LivePrefix, [StringComparison]::OrdinalIgnoreCase) -or
+    $ResolvedLiveRoot.StartsWith($WorkspacePrefix, [StringComparison]::OrdinalIgnoreCase)) {
+    throw "Development workspace and live installation paths must be completely separate."
+}
+
+$null = New-Item -ItemType Directory -Path $ResolvedWorkspaceRoot -Force
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$Workspace = Join-Path $WorkspaceRoot "agent-$Stamp"
+$Workspace = Join-Path $ResolvedWorkspaceRoot "agent-$Stamp"
 if (Test-Path -LiteralPath $Workspace) {
     throw "Workspace path already exists; refusing to overwrite: $Workspace"
 }
@@ -90,6 +103,7 @@ try {
         Write-Host "WORKSPACE=$Workspace"
         Write-Host "TEST_LOG=$Log"
         Write-Host "LIVE_INSTALLATION=UNCHANGED"
+        Write-Host "LIVE_ROOT=$ResolvedLiveRoot"
     } finally {
         Pop-Location
     }
