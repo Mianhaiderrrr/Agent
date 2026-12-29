@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from contextlib import contextmanager
 import threading
 from pathlib import Path
 from typing import Any
@@ -37,11 +38,19 @@ class ConversationStore:
                 ON conversation_messages(conversation_id, id)
             """)
 
+    @contextmanager
     def _connect(self):
         con = sqlite3.connect(self.database_path, timeout=10)
         con.row_factory = sqlite3.Row
         con.execute("PRAGMA busy_timeout=10000")
-        return con
+        try:
+            yield con
+            con.commit()
+        except Exception:
+            con.rollback()
+            raise
+        finally:
+            con.close()
 
     @classmethod
     def validate_id(cls, conversation_id: str) -> str:
