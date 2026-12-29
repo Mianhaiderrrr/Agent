@@ -28,6 +28,7 @@ def generate_local_response(
     *,
     timeout: tuple[float, float] = (3.0, 90.0),
     session: Any = requests,
+    history: list[dict[str, str]] | None = None,
 ) -> str | None:
     """Generate a response exclusively through a loopback Ollama endpoint.
 
@@ -45,12 +46,32 @@ def generate_local_response(
         raise LocalLLMError("No local model name is configured.")
 
     endpoint = _validated_endpoint(config)
+    messages = [{"role": "system", "content": (
+        "You are JARVIS, a helpful local desktop assistant. Be accurate, concise, "
+        "and transparent about limitations. You may explain and plan actions, but "
+        "never claim to have changed files, executed commands, or completed tasks "
+        "unless the application confirms it. Ask for human approval before any "
+        "external communication, account change, deletion, purchase, or other "
+        "meaningful irreversible action."
+    )}]
+    if history is not None:
+        if not isinstance(history, list) or len(history) > 12:
+            raise LocalLLMError("Conversation history is invalid.")
+        for item in history:
+            if (not isinstance(item, dict)
+                    or item.get("role") not in {"user", "assistant"}
+                    or not isinstance(item.get("content"), str)
+                    or len(item["content"]) > 12000):
+                raise LocalLLMError("Conversation history contains an invalid message.")
+            messages.append({"role": item["role"], "content": item["content"]})
+    messages.append({"role": "user", "content": message.strip()})
+    endpoint = _validated_endpoint(config)
     try:
         response = session.post(
             endpoint + "/api/chat",
             json={
                 "model": model.strip(),
-                "messages": [{"role": "user", "content": message.strip()}],
+                "messages": messages,
                 "stream": False,
                 "options": {"num_predict": 700},
             },
