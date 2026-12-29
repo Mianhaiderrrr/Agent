@@ -15,9 +15,23 @@ $ProgressPreference = "SilentlyContinue"
 
 function Invoke-Git {
     param([string[]]$Arguments, [string]$Failure)
-    $output = & git -C $Workspace @Arguments 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "$Failure (git exit $LASTEXITCODE): $($output -join ' ')" }
-    return $output
+    $CapturePath = Join-Path ([IO.Path]::GetTempPath()) ("jarvis-git-" + [Guid]::NewGuid().ToString("N") + ".log")
+    try {
+        & git -C $ResolvedWorkspace @Arguments *> $CapturePath
+        $GitExitCode = $LASTEXITCODE
+        $Output = ""
+        if (Test-Path -LiteralPath $CapturePath) {
+            $Output = Get-Content -LiteralPath $CapturePath -Raw
+        }
+        if ($GitExitCode -ne 0) {
+            throw "$Failure (git exit $GitExitCode): $Output"
+        }
+        return $Output.Trim()
+    } finally {
+        if (Test-Path -LiteralPath $CapturePath) {
+            Remove-Item -LiteralPath $CapturePath -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 if ($RepositoryUrl -ne "https://github.com/Mianhaiderrrr/Agent.git") { throw "Repository URL is not on the allowlist." }
