@@ -22,6 +22,7 @@ def create_agent_management_router(
     lifecycle: TaskLifecycleManager,
     owner_resolver: Callable[[Request], str | None | Any],
     legacy_db_path: str | Path | None = None,
+    scheduler: Any | None = None,
 ) -> APIRouter:
     """Create a local-owner-only management API for inspecting and cancelling tasks."""
     if not isinstance(store, AgentTaskStore):
@@ -79,6 +80,19 @@ def create_agent_management_router(
         except Exception as exc:
             raise HTTPException(503, "Legacy recovery inspection failed.") from exc
 
+    @router.post("/scheduler/run-once")
+    async def run_agent_scheduler_once(
+        batch_size: int = Query(default=10, ge=1, le=25),
+        owner: str = Depends(require_owner),
+    ):
+        del owner
+        if scheduler is None:
+            raise HTTPException(503, "Manual task scheduler is not configured.")
+        try:
+            return scheduler.run_once(batch_size=batch_size)
+        except Exception as exc:
+            raise HTTPException(503, "Manual task scheduler failed.") from exc
+
     @router.get("/overview")
     async def overview(owner: str = Depends(require_owner)):
         del owner
@@ -93,10 +107,11 @@ def create_agent_management_router(
             status = task.get("status")
             if status in counts:
                 counts[status] += 1
+        scheduler_orchestrator = getattr(scheduler, "orchestrator", None)
         return {
             "runtime": "local",
-            "executor_configured": False,
-            "scheduler_configured": False,
+            "executor_configured": getattr(scheduler_orchestrator, "executor", None) is not None,
+            "scheduler_configured": scheduler is not None,
             "automatic_recovery": False,
             "task_counts": counts,
             "total_tasks": len(tasks),
