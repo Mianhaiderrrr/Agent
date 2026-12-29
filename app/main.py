@@ -267,12 +267,12 @@ def startup():
             app.state.agent_scheduler = agent_scheduler
             AGENT_RUNTIME_ROUTER_REGISTERED = True
 
-        scheduler = getattr(app.state, "agent_scheduler", None)
-        worker = getattr(app.state, "agent_scheduler_worker", None)
-        if scheduler is not None and (worker is None or not worker.is_running):
-            worker = AgentSchedulerWorker(scheduler, poll_interval_seconds=1.0, batch_size=10)
-            worker.start()
-            app.state.agent_scheduler_worker = worker
+    scheduler = getattr(app.state, "agent_scheduler", None)
+    worker = getattr(app.state, "agent_scheduler_worker", None)
+    if scheduler is not None and (worker is None or not worker.is_running):
+        worker = AgentSchedulerWorker(scheduler, poll_interval_seconds=1.0, batch_size=10)
+        worker.start()
+        app.state.agent_scheduler_worker = worker
 
         if not AGENT_MANAGEMENT_ROUTER_REGISTERED:
             agent_lifecycle = TaskLifecycleManager(agent_store)
