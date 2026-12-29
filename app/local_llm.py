@@ -57,13 +57,20 @@ def generate_local_response(
     if history is not None:
         if not isinstance(history, list) or len(history) > 12:
             raise LocalLLMError("Conversation history is invalid.")
-        for item in history:
+        bounded_history = []
+        history_chars = 0
+        for item in reversed(history):
             if (not isinstance(item, dict)
                     or item.get("role") not in {"user", "assistant"}
                     or not isinstance(item.get("content"), str)
                     or len(item["content"]) > 12000):
                 raise LocalLLMError("Conversation history contains an invalid message.")
-            messages.append({"role": item["role"], "content": item["content"]})
+            content = item["content"]
+            if history_chars + len(content) > 20000:
+                break
+            bounded_history.append({"role": item["role"], "content": content})
+            history_chars += len(content)
+        messages.extend(reversed(bounded_history))
     messages.append({"role": "user", "content": message.strip()})
     endpoint = _validated_endpoint(config)
     try:
