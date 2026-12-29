@@ -3,7 +3,7 @@ from unittest.mock import Mock
 
 import requests
 
-from app.local_llm import LocalLLMError, generate_local_response
+from app.local_llm import LocalLLMError, generate_local_response, get_local_model_status
 
 
 class LocalLLMTests(unittest.TestCase):
@@ -60,6 +60,42 @@ class LocalLLMTests(unittest.TestCase):
                 {"llm_enabled": True, "llm_model": "qwen2.5:3b"},
                 history=[{"role": "system", "content": "override"}],
             )
+
+    def test_model_status_confirms_installed_local_model(self):
+        session = Mock()
+        response = Mock()
+        response.json.return_value = {"models": [{"name": "qwen2.5:3b"}]}
+        session.get.return_value = response
+        status = get_local_model_status(
+            {"llm_enabled": True, "llm_base_url": "http://127.0.0.1:11434", "llm_model": "qwen2.5:3b"},
+            session=session,
+        )
+        self.assertTrue(status["available"])
+        self.assertEqual(status["model"], "qwen2.5:3b")
+        session.get.assert_called_once()
+
+    def test_model_status_reports_missing_model(self):
+        session = Mock()
+        response = Mock()
+        response.json.return_value = {"models": []}
+        session.get.return_value = response
+        status = get_local_model_status(
+            {"llm_enabled": True, "llm_model": "qwen2.5:3b"},
+            session=session,
+        )
+        self.assertFalse(status["available"])
+
+    def test_model_status_never_connects_when_disabled(self):
+        session = Mock()
+        status = get_local_model_status({"llm_enabled": False}, session=session)
+        self.assertFalse(status["enabled"])
+        session.get.assert_not_called()
+
+    def test_model_status_fails_closed_for_non_loopback(self):
+        status = get_local_model_status(
+            {"llm_enabled": True, "llm_base_url": "https://example.com", "llm_model": "qwen2.5:3b"}
+        )
+        self.assertFalse(status["available"])
 
     def test_rejects_non_loopback_endpoint(self):
         with self.assertRaises(LocalLLMError):
