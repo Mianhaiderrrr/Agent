@@ -41,6 +41,7 @@ from app.legacy_executor_adapter import LegacyExecutorAdapter
 from app.agent_api import create_agent_router
 from app.permission_engine import init_permission_db, authorize_existing_approval, PermissionDenied
 from app.local_llm import generate_local_response, LocalLLMError
+from app.conversation_memory import ConversationStore, ConversationMemoryError
 
 
 
@@ -59,6 +60,7 @@ AGENT_TASK_DB_PATH = ROOT / "agent_tasks.sqlite3"
 AGENT_EVENT_DB_PATH = ROOT / "agent_events.sqlite3"
 AGENT_MANAGEMENT_ROUTER_REGISTERED = False
 AGENT_RUNTIME_ROUTER_REGISTERED = False
+CONVERSATION_STORE: ConversationStore | None = None
 
 STATIC = HERE / "static"
 
@@ -187,6 +189,7 @@ def approval(action, payload, note):
 class ChatIn(BaseModel):
 
     message: str
+    conversation_id: str = "default"
 
 
 
@@ -210,7 +213,9 @@ class ProtectedChangeIn(BaseModel):
 
 def startup():
 
+    global CONVERSATION_STORE
     init_db()
+    CONVERSATION_STORE = ConversationStore(DB_PATH)
 
     init_auth(DB_PATH, AUTH_KEY_PATH)
     init_permission_db(DB_PATH)
@@ -446,7 +451,7 @@ def read_project_file(rel: str):
 
 
 
-def respond(message: str):
+def respond(message: str, conversation_id: str = "default"):
 
     m = message.strip()
 
@@ -495,12 +500,15 @@ def respond(message: str):
         return f"I've placed this request in the approval/review queue. No files were changed. Approval reference: {aid}"
 
     try:
-        answer = generate_local_response(m, CONFIG)
+        history = CONVERSATION_STORE.history(conversation_id) if CONVERSATION_STORE else []
+        answer = generate_local_response(m, CONFIG, history=history)
     except LocalLLMError as exc:
         event("warning", f"Local model unavailable: {str(exc)[:300]}")
         answer = None
 
     if answer:
+        if CONVERSATION_STORE:
+            CONVERSATION_STORE.append_exchange(conversation_id, m, answer)
         tid = task("Local AI conversation", m, "completed", answer[:3500])
         return answer + f"\n\nTask recorded: {tid[:8]}"
 
@@ -582,11 +590,15 @@ def chat(body: ChatIn):
 
     if len(body.message) > 5000: raise HTTPException(413, "Message too long.")
 
-    answer = respond(body.message)
+    try:
+        conversation_id = ConversationStore.validate_id(body.conversation_id)
+    except ConversationMemoryError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    answer = respond(body.message, conversation_id)
 
     event("info", "Chat request processed.")
 
-    return {"answer": answer, "mode": "safe-local-foundation"}
+    return {"answer": answer, "mode": "local-jarvis", "conversation_id": conversation_id}
 
 
 
