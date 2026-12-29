@@ -37,6 +37,7 @@ from app.task_lifecycle import TaskLifecycleManager
 from app.agent_management_api import create_agent_management_router
 from app.agent_approval_bridge import AgentApprovalBridge
 from app.agent_orchestrator import AgentOrchestrator
+from app.agent_scheduler import AgentScheduler
 from app.legacy_executor_adapter import LegacyExecutorAdapter
 from app.agent_api import create_agent_router
 from app.permission_engine import init_permission_db, authorize_existing_approval, PermissionDenied
@@ -228,19 +229,6 @@ def startup():
     if not AGENT_MANAGEMENT_ROUTER_REGISTERED or not AGENT_RUNTIME_ROUTER_REGISTERED:
         agent_store = AgentTaskStore(AGENT_TASK_DB_PATH)
 
-        if not AGENT_MANAGEMENT_ROUTER_REGISTERED:
-            agent_lifecycle = TaskLifecycleManager(agent_store)
-
-            def local_management_owner(request: Request):
-                token = request.cookies.get(COOKIE_NAME)
-                return "local-owner" if verify_session(DB_PATH, token) else None
-
-            app.include_router(create_agent_management_router(
-                agent_store, agent_lifecycle, local_management_owner,
-                legacy_db_path=DB_PATH,
-            ))
-            AGENT_MANAGEMENT_ROUTER_REGISTERED = True
-
         if not AGENT_RUNTIME_ROUTER_REGISTERED:
             approval_bridge = AgentApprovalBridge(
                 lambda: sqlite3.connect(str(DB_PATH))
@@ -255,6 +243,7 @@ def startup():
                 approval_rejector=approval_bridge.validate_agent_task_rejection,
                 event_store=agent_event_store,
             )
+            agent_scheduler = AgentScheduler(orchestrator)
 
             def local_agent_actor(request: Request):
                 token = request.cookies.get(COOKIE_NAME)
@@ -275,7 +264,22 @@ def startup():
             app.state.agent_approval_bridge = approval_bridge
             app.state.agent_executor_adapter = legacy_executor
             app.state.agent_event_store = agent_event_store
+            app.state.agent_scheduler = agent_scheduler
             AGENT_RUNTIME_ROUTER_REGISTERED = True
+
+        if not AGENT_MANAGEMENT_ROUTER_REGISTERED:
+            agent_lifecycle = TaskLifecycleManager(agent_store)
+
+            def local_management_owner(request: Request):
+                token = request.cookies.get(COOKIE_NAME)
+                return "local-owner" if verify_session(DB_PATH, token) else None
+
+            app.include_router(create_agent_management_router(
+                agent_store, agent_lifecycle, local_management_owner,
+                legacy_db_path=DB_PATH,
+                scheduler=getattr(app.state, "agent_scheduler", None),
+            ))
+            AGENT_MANAGEMENT_ROUTER_REGISTERED = True
 
     event("info", "Jarvis server started on loopback.")
 
