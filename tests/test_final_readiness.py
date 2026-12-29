@@ -71,9 +71,10 @@ class FinalReadinessContractTests(unittest.TestCase):
 
     def test_agent_management_does_not_enable_background_execution(self):
         management = source("app/agent_management_api.py")
-        self.assertIn('"executor_configured": False', management)
-        self.assertIn('"scheduler_configured": False', management)
         self.assertIn('"automatic_recovery": False', management)
+        self.assertIn('scheduler is not None', management)
+        self.assertIn('scheduler.run_once', management)
+        self.assertNotIn('run_forever(', management)
         self.assertIn("owner_resolver", management)
         self.assertIn("Depends(require_owner)", management)
 
