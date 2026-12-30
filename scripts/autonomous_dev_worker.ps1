@@ -36,8 +36,8 @@ Only edit existing tracked files under app/, tests/, or docs/. Maximum $MaxFiles
 SOURCE:
 $($ctx.ToString())
 "@
- $body=@{model=$Model;prompt=$prompt;stream=$false;format="json";options=@{temperature=0.1;num_ctx=16384}}|ConvertTo-Json -Depth 8
- $reply=Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:11434/api/generate" -ContentType "application/json" -Body $body -TimeoutSec 600
+ $body=@{model=$Model;prompt=$prompt;stream=$false;format="json";options=@{temperature=0.1;num_ctx=8192;num_predict=1024}}|ConvertTo-Json -Depth 8
+ $reply=Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:11434/api/generate" -ContentType "application/json" -Body $body -TimeoutSec 1800
  $patch=[string](($reply.response|ConvertFrom-Json -ErrorAction Stop).patch)
  if([string]::IsNullOrWhiteSpace($patch)){Write-Output "AUTONOMOUS_CYCLE=NO_SAFE_CHANGE";return}
  if($patch -match '(?m)^(--- /dev/null|\+\+\+ /dev/null)'){throw "File creation/deletion prohibited."}
@@ -47,10 +47,10 @@ $($ctx.ToString())
  foreach($p in $newPaths){if($p -match '(^/|\\|(^|/)\.\.(/|$)|:)' -or $p -notmatch '^(app/|tests/|docs/)'){throw "Path outside allowlist: $p"};[void](GitText @("ls-files","--error-unmatch",$p))}
  if(($patch -split "\n").Count -gt ($MaxPatchLines+100)){throw "Patch exceeds size bound."}
  $patchFile=Join-Path $Logs "candidate-$stamp.patch";[IO.File]::WriteAllText($patchFile,$patch,[Text.UTF8Encoding]::new($false))
- Git @("apply","--check",$patchFile)
+ Invoke-Git @("apply","--check",$patchFile)
  $bundle=Join-Path $Backups "before-$stamp.bundle";Git @("bundle","create",$bundle,"--all");Git @("bundle","verify",$bundle)
- Git @("apply","--index",$patchFile);$applied=$true
- Git @("diff","--cached","--check")
+ Invoke-Git @("apply","--index",$patchFile);$applied=$true
+ Invoke-Git @("diff","--cached","--check")
  $actual=@((GitText @("diff","--cached","--name-only")) -split "\r?\n"|Where-Object{$_})
  if($actual.Count -gt $MaxFiles){throw "Applied patch exceeded file bound."}
  foreach($p in $actual){if($p -notmatch '^(app/|tests/|docs/)'){throw "Applied path outside allowlist."}}
@@ -58,8 +58,8 @@ $($ctx.ToString())
  & $python -m compileall -q (Join-Path $Workspace "app") (Join-Path $Workspace "tests");if($LASTEXITCODE -ne 0){throw "Compilation failed."}
  Push-Location $Workspace
  try{& $python -m unittest discover -s tests -v;if($LASTEXITCODE -ne 0){throw "Full regression suite failed."}}finally{Pop-Location}
- Git @("commit","-m","Autonomous verified improvement $stamp")
- Git @("push","origin","HEAD:refs/heads/$Branch")
+ Invoke-Git @("commit","-m","Autonomous verified improvement $stamp")
+ Invoke-Git @("push","origin","HEAD:refs/heads/$Branch")
  $applied=$false
  Write-Output "AUTONOMOUS_CYCLE=PASS"
  Write-Output "COMMIT=$(GitText @('rev-parse','HEAD'))"
