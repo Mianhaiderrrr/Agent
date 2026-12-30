@@ -10,19 +10,19 @@ $Logs=Join-Path $Root "logs";$Backups=Join-Path $Root "backups"
 $null=New-Item -ItemType Directory -Force -Path $Logs,$Backups
 $stamp=Get-Date -Format "yyyyMMdd-HHmmss"
 Start-Transcript -LiteralPath (Join-Path $Logs "cycle-$stamp.log") -Force | Out-Null
-function Git([string[]]$a){& git -C $Workspace @a;if($LASTEXITCODE -ne 0){throw "Git failed: $($a -join ' ')"}}
-function GitText([string[]]$a){$v=& git -C $Workspace @a;if($LASTEXITCODE -ne 0){throw "Git failed: $($a -join ' ')"};return (($v|Out-String).Trim())}
+function Invoke-Git([string[]]$a){& git.exe -C $Workspace @a;if($LASTEXITCODE -ne 0){throw "Git failed: $($a -join ' ')"}}
+function Get-GitText([string[]]$a){$v=& git.exe -C $Workspace @a;if($LASTEXITCODE -ne 0){throw "Git failed: $($a -join ' ')"};return (($v|Out-String).Trim())}
 $lock=$null;$base=$null;$applied=$false
 try{
  if(-not(Test-Path -LiteralPath (Join-Path $Workspace ".git"))){throw "Not a Git workspace."}
  if($Workspace -eq $Live -or $Workspace.StartsWith($Live.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)){throw "Live installation protected."}
  $lock=[IO.File]::Open((Join-Path (Split-Path -Parent $Workspace) "jarvis-worker.lock"),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
- if((GitText @("remote","get-url","origin")) -ne $Origin){throw "Origin not allowlisted."}
+ if((Get-GitText @("remote","get-url","origin")) -ne $Origin){throw "Origin not allowlisted."}
  if((GitText @("branch","--show-current")) -ne $Branch){throw "Wrong branch."}
  if(-not [string]::IsNullOrWhiteSpace((GitText @("status","--porcelain","--untracked-files=all")))){throw "Workspace dirty; refusing to overwrite."}
- Git @("fetch","origin",$Branch)
+ Invoke-Git @("fetch","origin",$Branch)
  $base=GitText @("rev-parse","HEAD");$remote=GitText @("rev-parse","refs/remotes/origin/$Branch")
- if($base -ne $remote){& git -C $Workspace merge-base --is-ancestor $base $remote;if($LASTEXITCODE -ne 0){throw "Remote branch diverged."};Git @("merge","--ff-only",$remote);$base=$remote}
+ if($base -ne $remote){& git.exe -C $Workspace merge-base --is-ancestor $base $remote;if($LASTEXITCODE -ne 0){throw "Remote branch diverged."};Git @("merge","--ff-only",$remote);$base=$remote}
  $tags=Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/tags" -TimeoutSec 8
  if(-not($tags.models|Where-Object{$_.name -like "$Model*"})){throw "Local Ollama model unavailable."}
  $inventory=GitText @("ls-files","app","tests","docs")
@@ -67,6 +67,6 @@ $($ctx.ToString())
  Write-Output "BACKUP=$bundle"
 }catch{
  Write-Warning ("WORKER_ERROR="+$_.Exception.Message)
- if($applied -and $base){& git -C $Workspace reset --hard $base;if($LASTEXITCODE -eq 0){Write-Warning "ROLLBACK=PASS"}else{Write-Warning "ROLLBACK_FAILED; backup retained."}}
+ if($applied -and $base){& git.exe -C $Workspace reset --hard $base;if($LASTEXITCODE -eq 0){Write-Warning "ROLLBACK=PASS"}else{Write-Warning "ROLLBACK_FAILED; backup retained."}}
  throw
 }finally{if($lock){$lock.Dispose()};Stop-Transcript|Out-Null}
