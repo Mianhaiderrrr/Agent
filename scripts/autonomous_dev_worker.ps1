@@ -18,14 +18,14 @@ try{
  if($Workspace -eq $Live -or $Workspace.StartsWith($Live.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)){throw "Live installation protected."}
  $lock=[IO.File]::Open((Join-Path (Split-Path -Parent $Workspace) "jarvis-worker.lock"),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
  if((Get-GitText @("remote","get-url","origin")) -ne $Origin){throw "Origin not allowlisted."}
- if((GitText @("branch","--show-current")) -ne $Branch){throw "Wrong branch."}
- if(-not [string]::IsNullOrWhiteSpace((GitText @("status","--porcelain","--untracked-files=all")))){throw "Workspace dirty; refusing to overwrite."}
+ if((Get-GitText @("branch","--show-current")) -ne $Branch){throw "Wrong branch."}
+ if(-not [string]::IsNullOrWhiteSpace((Get-GitText @("status","--porcelain","--untracked-files=all")))){throw "Workspace dirty; refusing to overwrite."}
  Invoke-Git @("fetch","origin",$Branch)
- $base=GitText @("rev-parse","HEAD");$remote=GitText @("rev-parse","refs/remotes/origin/$Branch")
- if($base -ne $remote){& git.exe -C $Workspace merge-base --is-ancestor $base $remote;if($LASTEXITCODE -ne 0){throw "Remote branch diverged."};Git @("merge","--ff-only",$remote);$base=$remote}
+ $base=Get-GitText @("rev-parse","HEAD");$remote=Get-GitText @("rev-parse","refs/remotes/origin/$Branch")
+ if($base -ne $remote){& git.exe -C $Workspace merge-base --is-ancestor $base $remote;if($LASTEXITCODE -ne 0){throw "Remote branch diverged."};Invoke-Git @("merge","--ff-only",$remote);$base=$remote}
  $tags=Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/tags" -TimeoutSec 8
  if(-not($tags.models|Where-Object{$_.name -like "$Model*"})){throw "Local Ollama model unavailable."}
- $inventory=GitText @("ls-files","app","tests","docs")
+ $inventory=Get-GitText @("ls-files","app","tests","docs")
  $selected=@($inventory -split "\r?\n"|Where-Object{$_ -match '^(app/agent_.*\.py|app/task_.*\.py|tests/test_agent_.*\.py|tests/test_task_.*\.py|docs/AUTONOMOUS_DEVELOPMENT_PIPELINE\.md)$'}|Select-Object -First 10)
  $ctx=[Text.StringBuilder]::new()
  [void]$ctx.AppendLine("Tracked files: "+$inventory)
@@ -44,14 +44,14 @@ $($ctx.ToString())
  $newPaths=@([regex]::Matches($patch,'(?m)^\+\+\+ b/(.+)$')|ForEach-Object{$_.Groups[1].Value}|Select-Object -Unique)
  $oldPaths=@([regex]::Matches($patch,'(?m)^--- a/(.+)$')|ForEach-Object{$_.Groups[1].Value}|Select-Object -Unique)
  if($newPaths.Count -lt 1 -or $newPaths.Count -gt $MaxFiles -or $oldPaths.Count -ne $newPaths.Count){throw "Patch file count/preservation validation failed."}
- foreach($p in $newPaths){if($p -match '(^/|\\|(^|/)\.\.(/|$)|:)' -or $p -notmatch '^(app/|tests/|docs/)'){throw "Path outside allowlist: $p"};[void](GitText @("ls-files","--error-unmatch",$p))}
+ foreach($p in $newPaths){if($p -match '(^/|\\|(^|/)\.\.(/|$)|:)' -or $p -notmatch '^(app/|tests/|docs/)'){throw "Path outside allowlist: $p"};[void](Get-GitText @("ls-files","--error-unmatch",$p))}
  if(($patch -split "\n").Count -gt ($MaxPatchLines+100)){throw "Patch exceeds size bound."}
  $patchFile=Join-Path $Logs "candidate-$stamp.patch";[IO.File]::WriteAllText($patchFile,$patch,[Text.UTF8Encoding]::new($false))
  Invoke-Git @("apply","--check",$patchFile)
- $bundle=Join-Path $Backups "before-$stamp.bundle";Git @("bundle","create",$bundle,"--all");Git @("bundle","verify",$bundle)
+ $bundle=Join-Path $Backups "before-$stamp.bundle";Invoke-Git @("bundle","create",$bundle,"--all");Invoke-Git @("bundle","verify",$bundle)
  Invoke-Git @("apply","--index",$patchFile);$applied=$true
  Invoke-Git @("diff","--cached","--check")
- $actual=@((GitText @("diff","--cached","--name-only")) -split "\r?\n"|Where-Object{$_})
+ $actual=@((Get-GitText @("diff","--cached","--name-only")) -split "\r?\n"|Where-Object{$_})
  if($actual.Count -gt $MaxFiles){throw "Applied patch exceeded file bound."}
  foreach($p in $actual){if($p -notmatch '^(app/|tests/|docs/)'){throw "Applied path outside allowlist."}}
  $python=Join-Path $Workspace ".venv\Scripts\python.exe";if(-not(Test-Path -LiteralPath $python)){throw "Workspace venv missing."}
@@ -62,7 +62,7 @@ $($ctx.ToString())
  Invoke-Git @("push","origin","HEAD:refs/heads/$Branch")
  $applied=$false
  Write-Output "AUTONOMOUS_CYCLE=PASS"
- Write-Output "COMMIT=$(GitText @('rev-parse','HEAD'))"
+ Write-Output "COMMIT=$(Get-GitText @('rev-parse','HEAD'))"
  Write-Output "FILES=$($actual -join ',')"
  Write-Output "BACKUP=$bundle"
 }catch{
