@@ -26,7 +26,7 @@ try{
  $tags=Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/tags" -TimeoutSec 8
  if(-not($tags.models|Where-Object{$_.name -like "$Model*"})){throw "Local Ollama model unavailable."}
  $inventory=Get-GitText @("ls-files","app","tests","docs")
- $selected=@($inventory -split "\r?\n"|Where-Object{$_ -match '^(app/agent_.*\.py|app/task_.*\.py|tests/test_agent_.*\.py|tests/test_task_.*\.py|docs/AUTONOMOUS_DEVELOPMENT_PIPELINE\.md)$'}|Select-Object -First 10)
+ $selected=@($inventory -split "\r?\n"|Where-Object{$_ -match '^(app/agent_.*\.py|app/task_.*\.py|tests/test_agent_.*\.py|tests/test_task_.*\.py|docs/AUTONOMOUS_DEVELOPMENT_PIPELINE\.md)$'}|Get-Random -Count 2)
  $ctx=[Text.StringBuilder]::new()
  [void]$ctx.AppendLine("Tracked files: "+$inventory)
  foreach($rel in $selected){$p=Join-Path $Workspace $rel.Replace('/','\');if(Test-Path -LiteralPath $p){$s=Get-Content -LiteralPath $p -Raw;if($s.Length -gt 6000){$s=$s.Substring(0,6000)};[void]$ctx.AppendLine("FILE: "+$rel);[void]$ctx.AppendLine($s)};if($ctx.Length -gt 32000){break}}
@@ -36,8 +36,8 @@ Only edit existing tracked files under app/, tests/, or docs/. Maximum $MaxFiles
 SOURCE:
 $($ctx.ToString())
 "@
- $body=@{model=$Model;prompt=$prompt;stream=$false;format="json";options=@{temperature=0.1;num_ctx=8192;num_predict=1024}}|ConvertTo-Json -Depth 8
- $reply=Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:11434/api/generate" -ContentType "application/json" -Body $body -TimeoutSec 1800
+ $body=@{model=$Model;prompt=$prompt;stream=$false;format="json";options=@{temperature=0.1;num_ctx=8192;num_predict=1024;repeat_penalty=1.15}}|ConvertTo-Json -Depth 8
+ try{$reply=Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:11434/api/generate" -ContentType "application/json" -Body $body -TimeoutSec 1800}catch{if("$($_.ErrorDetails.Message)" -match "token repeat limit"){Write-Output "AUTONOMOUS_CYCLE=NO_SAFE_CHANGE (MODEL_REPEATED)";return};throw}
  $patch=[string](($reply.response|ConvertFrom-Json -ErrorAction Stop).patch)
  if([string]::IsNullOrWhiteSpace($patch)){Write-Output "AUTONOMOUS_CYCLE=NO_SAFE_CHANGE";return}
  if($patch -match '(?m)^(--- /dev/null|\+\+\+ /dev/null)'){throw "File creation/deletion prohibited."}
