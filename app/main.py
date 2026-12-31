@@ -384,6 +384,11 @@ def status():
 
 
 
+@app.get("/api/creatorstudio/health")
+def creatorstudio_health():
+    from app.creator_studio import check_creator_studio
+    return check_creator_studio()
+
 @app.get("/api/tasks")
 
 def get_tasks():
